@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node 2.0 — your packet node as a real application — LiaisonOS Blog</title>
+  <meta name="description" content="Node 2.0, new in QtTermTCP with LiaisonOS 2.5: the applications of a LinBPQ node as tabs with Connect and Disconnect buttons, a real BBS mail reader with compose and reply, bulletins readable offline from any node you visited, and node applications with their own view.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
+      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(125,232,176,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #7de8b0; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a;
+      color: #7de8b0; text-decoration: none;
+    }
+    .lang-link:hover { background: #1f4432; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #5ab887; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #7de8b0; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #5ab887; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(125,232,176,0.08); color: #7de8b0;
+      border: 1px solid rgba(125,232,176,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #7de8b0; }
+    .article-byline { font-size: 12px; color: #5ab887; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e8f5ee; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(125,232,176,0.1); }
+    h2 span { color: #7de8b0; }
+    h3 { font-size: 14px; font-weight: 500; color: #c8e8d8; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #9dbfad; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #5ab887; text-decoration: none; }
+    a:hover { color: #7de8b0; }
+    strong { color: #e8f5ee; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #9dbfad; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(125,232,176,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #16231a; border-left: 3px solid #7de8b0;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #9dbfad; margin: 1rem 0;
+    }
+    .note strong { color: #7de8b0; }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      background: #16231a; border: 1px solid rgba(125,232,176,0.15);
+      border-radius: 4px; padding: 1px 6px; color: #7de8b0;
+    }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 1rem 0; }
+    .feature-card {
+      background: #16231a; border: 1px solid rgba(125,232,176,0.1);
+      border-radius: 8px; padding: 1rem 1.25rem;
+    }
+    .feature-card-icon { font-size: 20px; margin-bottom: 6px; }
+    .feature-card-title { font-size: 13px; font-weight: 500; color: #e8f5ee; margin-bottom: 4px; }
+    .feature-card-desc { font-size: 12px; color: #6a9a7a; line-height: 1.5; }
+
+    .marks { display: flex; gap: 6px; flex-wrap: wrap; margin: 1rem 0; }
+    .mark { flex: 1; min-width: 110px; background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 8px; padding: 0.7rem 0.6rem; text-align: center; }
+    .mark .s { font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #7de8b0; }
+    .mark .l { font-size: 11px; color: #6a9a7a; margin-top: 4px; line-height: 1.4; }
+    .mark.bad .s { color: #ff8a8a; }
+
+    .shot { margin: 1.25rem 0 1.5rem; }
+    .shot img { max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 10px; border: 1px solid rgba(125,232,176,0.12); }
+    .shot .ph { display: none; background: #16231a; border: 1px dashed rgba(125,232,176,0.25); border-radius: 10px; padding: 3rem 1rem; text-align: center; font-size: 12px; color: #3a6a4a; font-family: 'IBM Plex Mono', monospace; }
+    .shot.missing img { display: none; }
+    .shot.missing .ph { display: block; }
+    .shot figcaption { font-size: 12px; color: #6a9a7a; text-align: center; margin-top: 0.5rem; line-height: 1.5; }
+
+    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
+    footer a { color: #6a9a7a; }
+    footer a:hover { color: #7de8b0; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../download.html">Download</a>
+    <a href="index.html" class="active">Blog</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="node2_fr.html" class="lang-link">🇫🇷 FR</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Back to Blog</a>
+  <div class="article-meta">
+    <span class="article-date">2026-11-30</span>
+    <span class="article-tag">QtTermTCP &middot; Node 2.0 &middot; BBS</span>
+  </div>
+  <h1 class="article-title">Node 2.0 — <span>your packet node as a real application</span></h1>
+  <p style="font-size:15px; color:#9dbfad; margin-bottom:0.3rem">A LinBPQ node is a whole set of applications &mdash; BBS, chat, weather, files &mdash; that until now you reached by typing in a terminal. Node 2.0 keeps the terminal and puts a real application on top: one tab per application, a BBS you read like mail, and bulletins you can read offline.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 2.5</p>
+</div>
+
+<div class="article-body">
+
+  <h2>From a terminal <span>to a station</span></h2>
+  <p>A LinBPQ node is a small world of applications: a BBS, a chat, a weather service, file areas, gateways. Until now you reached all of it through a terminal &mdash; type the application's name, read the text scroll by, remember each one's commands and how to get back out. It works, it's very ham radio, and it's hard on a newcomer, or on a tired operator at 2 a.m. during an exercise.</p>
+  <p><strong>Node 2.0</strong>, new in QtTermTCP with LiaisonOS 2.5, keeps the terminal but puts a real application on top of it. Connect to a node as usual, open <strong>Node 2.0</strong> from the new top toolbar, and press <strong>Menu</strong>: the node's applications appear as tabs.</p>
+
+  <h2>One tab <span>per application</span></h2>
+  <figure class="shot">
+    <img src="imgs/node2-menu.png" alt="Node 2.0 — the node menu as application tabs" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Screenshot to come &middot; imgs/node2-menu.png &middot; Node menu as tabs</div>
+    <figcaption>Press <strong>Menu</strong> at the node: its applications become tabs, each with its own Connect button.</figcaption>
+  </figure>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-card-icon">🗂️</div>
+      <div class="feature-card-title">Tabs follow the node</div>
+      <div class="feature-card-desc">BBS, WX, CHAT, QRZ, VOACAP&hellip; whatever the node offers. Each tab keeps its own conversation, and the tabs are remembered for your next visit.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">🟢</div>
+      <div class="feature-card-title">Connect / Disconnect</div>
+      <div class="feature-card-desc">A green <strong>Connect</strong> enters the application; it turns orange while connecting, then red <strong>Disconnect</strong>, which sends that application's own quit command (Q, BYE, QUIT&hellip;) &mdash; no more guessing.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">⌨️</div>
+      <div class="feature-card-title">Typing still works</div>
+      <div class="feature-card-desc">Every tab has a command field. The commands you know still work, and the views follow what you type.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">🌙</div>
+      <div class="feature-card-title">Dark mode, no terminal</div>
+      <div class="feature-card-desc">A dark theme for night operating, and a <strong>No terminal</strong> option that keeps your commands out of the classic terminal window.</div>
+    </div>
+  </div>
+
+  <h2>The BBS, <span>as a mail reader</span></h2>
+  <p>The BBS tab is where Node 2.0 changes the most. Instead of a scrolling list, you get a real reader:</p>
+  <ul>
+    <li><strong>a bulletin list</strong> with number, date, type, to/at, from, title and size &mdash; click a row to read it;</li>
+    <li><strong>a reading pane</strong> with a proper header &mdash; From, To and Type on the left, Date and BID on the right, the Title underneath &mdash; then the message;</li>
+    <li><strong>Compose</strong> and <strong>Reply</strong> buttons, and <strong>Bulletins&hellip;</strong> for your own bulletins: pending, sent, failed and scheduled;</li>
+    <li>the lists you already know, one click away: latest (LL), <strong>My mail</strong> (LM), to / from / at a callsign (L&gt; L&lt; L@), by number, and the node's <strong>Files</strong>;</li>
+    <li>a horizontal or vertical layout, to suit a wide screen or a tall one.</li>
+  </ul>
+  <figure class="shot">
+    <img src="imgs/node2-bbs-reading.png" alt="Node 2.0 — the BBS tab: bulletin list and reading pane" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Screenshot to come &middot; imgs/node2-bbs-reading.png &middot; BBS list + reading pane</div>
+    <figcaption>The BBS tab: the bulletin list, with already-read bulletins in green, and the reading pane with its From, To, Date and Title header. The same view works offline.</figcaption>
+  </figure>
+
+  <p>And typing still drives it: type <code>R 16920</code> and the message opens in the reading pane; type <code>L&lt; VA2OPS</code> and the list shows that station's bulletins.</p>
+
+  <h2>Read <span>offline</span></h2>
+  <p>Every bulletin you read is kept on your machine, and shown in <strong>green</strong> in the list. When you're not connected, the BBS tab shows a node picker: choose any node you have visited and its whole cache is there, to read with no connection at all &mdash; exactly what you want on a laptop in the field.</p>
+  <p>To keep the cache tidy, select a bulletin and press <strong>Clear older&hellip;</strong> to remove everything older than it, or, with nothing selected, <strong>Clear all&hellip;</strong> for that node. A confirmation always tells you what will go, and the BBS itself is never touched.</p>
+
+  <h2>Applications <span>that speak Node 2.0</span></h2>
+  <p>A node application can do better than raw text. When an application on the node announces that it speaks Node 2.0, QtTermTCP answers, and the tab switches to that application's own view &mdash; with the raw text still one click away. The first one is a <strong>weather forecast</strong> app: pick a state or province and a city, press Get, and the forecast is laid out properly instead of scrolling by. More node applications can follow the same way.</p>
+
+  <figure class="shot">
+    <img src="imgs/node2-wx.png" alt="Node 2.0 — the WX application with its own forecast view" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Screenshot to come &middot; imgs/node2-wx.png &middot; WX forecast view</div>
+    <figcaption>The WX application speaks Node 2.0: pick a state or province and a city, press Get, and the forecast is laid out in its own view.</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>Nothing changes on the air.</strong> Node 2.0 talks to the node exactly like a terminal does, so it works with any LinBPQ node, today. Everything new happens on your screen.
+  </div>
+
+  <h2>Also <span>in QtTermTCP</span></h2>
+  <p>A new top toolbar holds the essentials &mdash; <strong>Disconnect</strong>, <strong>Node 2.0</strong> and the <strong>BBS Directory</strong>, with icons and text &mdash; and the old BBS menu is gone. The BBS Directory refreshes reliably from the online list, and its station editor accepts frequencies in MHz, kHz or Hz.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#6a9a7a;">QtTermTCP ships in LiaisonOS &middot; Node 2.0 added in LiaisonOS 2.5 &middot; Built by VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

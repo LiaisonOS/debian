@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node 2.0 — votre nœud packet devient une vraie application — Blogue LiaisonOS</title>
+  <meta name="description" content="Node 2.0, nouveau dans QtTermTCP avec LiaisonOS 2.5 : les applications d'un nœud LinBPQ en onglets avec des boutons Connect et Disconnect, un vrai lecteur de courrier BBS avec Compose et Reply, des bulletins lisibles hors ligne pour tout nœud visité, et des applications de nœud avec leur propre vue.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
+      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(125,232,176,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #7de8b0; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a;
+      color: #7de8b0; text-decoration: none;
+    }
+    .lang-link:hover { background: #1f4432; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #5ab887; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #7de8b0; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #5ab887; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(125,232,176,0.08); color: #7de8b0;
+      border: 1px solid rgba(125,232,176,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #7de8b0; }
+    .article-byline { font-size: 12px; color: #5ab887; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e8f5ee; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(125,232,176,0.1); }
+    h2 span { color: #7de8b0; }
+    h3 { font-size: 14px; font-weight: 500; color: #c8e8d8; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #9dbfad; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #5ab887; text-decoration: none; }
+    a:hover { color: #7de8b0; }
+    strong { color: #e8f5ee; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #9dbfad; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(125,232,176,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #16231a; border-left: 3px solid #7de8b0;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #9dbfad; margin: 1rem 0;
+    }
+    .note strong { color: #7de8b0; }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      background: #16231a; border: 1px solid rgba(125,232,176,0.15);
+      border-radius: 4px; padding: 1px 6px; color: #7de8b0;
+    }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 1rem 0; }
+    .feature-card {
+      background: #16231a; border: 1px solid rgba(125,232,176,0.1);
+      border-radius: 8px; padding: 1rem 1.25rem;
+    }
+    .feature-card-icon { font-size: 20px; margin-bottom: 6px; }
+    .feature-card-title { font-size: 13px; font-weight: 500; color: #e8f5ee; margin-bottom: 4px; }
+    .feature-card-desc { font-size: 12px; color: #6a9a7a; line-height: 1.5; }
+
+    .marks { display: flex; gap: 6px; flex-wrap: wrap; margin: 1rem 0; }
+    .mark { flex: 1; min-width: 110px; background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 8px; padding: 0.7rem 0.6rem; text-align: center; }
+    .mark .s { font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #7de8b0; }
+    .mark .l { font-size: 11px; color: #6a9a7a; margin-top: 4px; line-height: 1.4; }
+    .mark.bad .s { color: #ff8a8a; }
+    .shot { margin: 1.25rem 0 1.5rem; }
+    .shot img { max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 10px; border: 1px solid rgba(125,232,176,0.12); }
+    .shot .ph { display: none; background: #16231a; border: 1px dashed rgba(125,232,176,0.25); border-radius: 10px; padding: 3rem 1rem; text-align: center; font-size: 12px; color: #3a6a4a; font-family: 'IBM Plex Mono', monospace; }
+    .shot.missing img { display: none; }
+    .shot.missing .ph { display: block; }
+    .shot figcaption { font-size: 12px; color: #6a9a7a; text-align: center; margin-top: 0.5rem; line-height: 1.5; }
+
+    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
+    footer a { color: #6a9a7a; }
+    footer a:hover { color: #7de8b0; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index_fr.html">Accueil</a>
+    <a href="../download_fr.html">Télécharger</a>
+    <a href="index_fr.html" class="active">Blogue</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="node2.html" class="lang-link">🇬🇧 EN</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index_fr.html">← Retour au blogue</a>
+  <div class="article-meta">
+    <span class="article-date">2026-11-30</span>
+    <span class="article-tag">QtTermTCP &middot; Node 2.0 &middot; BBS</span>
+  </div>
+  <h1 class="article-title">Node 2.0 — <span>votre nœud packet devient une vraie application</span></h1>
+  <p style="font-size:15px; color:#9dbfad; margin-bottom:0.3rem">Un nœud LinBPQ, c'est tout un ensemble d'applications &mdash; BBS, clavardage, météo, fichiers &mdash; qu'on rejoignait jusqu'ici en tapant dans un terminal. Node 2.0 garde le terminal et ajoute une vraie application par-dessus : un onglet par application, un BBS qui se lit comme du courriel, et des bulletins que vous pouvez lire hors ligne.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 2.5</p>
+</div>
+
+<div class="article-body">
+
+  <h2>D'un terminal <span>à une station</span></h2>
+  <p>Un nœud LinBPQ, c'est tout un petit monde d'applications : un BBS, un clavardage, un service météo, des zones de fichiers, des passerelles. Jusqu'ici, on y accédait par un terminal &mdash; taper le nom de l'application, lire le texte qui défile, se souvenir des commandes de chacune et de la façon d'en sortir. Ça fonctionne, c'est très radioamateur, et c'est dur pour un nouveau venu, ou pour un opérateur fatigué à 2 h du matin pendant un exercice.</p>
+  <p><strong>Node 2.0</strong>, nouveau dans QtTermTCP avec LiaisonOS 2.5, garde le terminal mais ajoute une vraie application par-dessus. Connectez-vous à un nœud comme d'habitude, ouvrez <strong>Node 2.0</strong> dans la nouvelle barre d'outils du haut, et appuyez sur <strong>Menu</strong> : les applications du nœud apparaissent en onglets.</p>
+
+  <h2>Un onglet <span>par application</span></h2>
+  <figure class="shot">
+    <img src="imgs/node2-menu.png" alt="Node 2.0 — le menu du nœud en onglets d'applications" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Capture à venir &middot; imgs/node2-menu.png &middot; Menu du nœud en onglets</div>
+    <figcaption>Appuyez sur <strong>Menu</strong> au nœud : ses applications deviennent des onglets, chacun avec son bouton Connect.</figcaption>
+  </figure>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-card-icon">🗂️</div>
+      <div class="feature-card-title">Les onglets suivent le nœud</div>
+      <div class="feature-card-desc">BBS, WX, CHAT, QRZ, VOACAP&hellip; tout ce que le nœud offre. Chaque onglet garde sa propre conversation, et les onglets sont mémorisés pour votre prochaine visite.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">🟢</div>
+      <div class="feature-card-title">Connect / Disconnect</div>
+      <div class="feature-card-desc">Un bouton vert <strong>Connect</strong> entre dans l'application; il devient orange pendant la connexion, puis rouge <strong>Disconnect</strong>, qui envoie la commande de sortie propre à cette application (Q, BYE, QUIT&hellip;) &mdash; fini les devinettes.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">⌨️</div>
+      <div class="feature-card-title">Taper fonctionne toujours</div>
+      <div class="feature-card-desc">Chaque onglet a son champ de commande. Les commandes que vous connaissez fonctionnent toujours, et l'affichage suit ce que vous tapez.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">🌙</div>
+      <div class="feature-card-title">Mode sombre, sans terminal</div>
+      <div class="feature-card-desc">Un thème sombre pour opérer la nuit, et une option <strong>No terminal</strong> qui garde vos commandes hors de la fenêtre du terminal classique.</div>
+    </div>
+  </div>
+
+  <h2>Le BBS, <span>comme un lecteur de courriel</span></h2>
+  <p>C'est dans l'onglet BBS que Node 2.0 change le plus de choses. Au lieu d'une liste qui défile, vous avez un vrai lecteur :</p>
+  <ul>
+    <li><strong>une liste des bulletins</strong> avec le numéro, la date, le type, à/@, de, le titre et la taille &mdash; cliquez sur une ligne pour la lire;</li>
+    <li><strong>un volet de lecture</strong> avec un vrai en-tête &mdash; De, À et Type à gauche, Date et BID à droite, le Titre en dessous &mdash; puis le message;</li>
+    <li>des boutons <strong>Compose</strong> et <strong>Reply</strong>, et <strong>Bulletins&hellip;</strong> pour vos propres bulletins : en attente, envoyés, en échec et programmés;</li>
+    <li>les listes que vous connaissez déjà, à un clic : les plus récents (LL), <strong>My mail</strong> (LM), à / de / @ un indicatif (L&gt; L&lt; L@), par numéro, et les <strong>fichiers</strong> du nœud;</li>
+    <li>une disposition horizontale ou verticale, selon que l'écran est large ou haut.</li>
+  </ul>
+  <figure class="shot">
+    <img src="imgs/node2-bbs-reading.png" alt="Node 2.0 — l'onglet BBS : liste des bulletins et volet de lecture" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Capture à venir &middot; imgs/node2-bbs-reading.png &middot; Liste BBS + volet de lecture</div>
+    <figcaption>L'onglet BBS : la liste des bulletins, avec en vert ceux déjà lus, et le volet de lecture avec son en-tête De, À, Date et Titre. La même vue fonctionne hors ligne.</figcaption>
+  </figure>
+
+  <p>Et ce que vous tapez pilote toujours l'affichage : tapez <code>R 16920</code> et le message s'ouvre dans le volet de lecture; tapez <code>L&lt; VA2OPS</code> et la liste montre les bulletins de cette station.</p>
+
+  <h2>Lire <span>hors ligne</span></h2>
+  <p>Chaque bulletin que vous lisez est conservé sur votre machine, et affiché en <strong>vert</strong> dans la liste. Quand vous n'êtes pas connecté, l'onglet BBS affiche un sélecteur de nœud : choisissez n'importe quel nœud déjà visité et tout son cache est là, à lire sans aucune connexion &mdash; exactement ce qu'on veut sur un portable sur le terrain.</p>
+  <p>Pour garder le cache en ordre, sélectionnez un bulletin et appuyez sur <strong>Clear older&hellip;</strong> pour effacer tout ce qui est plus ancien, ou, sans rien sélectionner, sur <strong>Clear all&hellip;</strong> pour ce nœud. Une confirmation vous dit toujours ce qui sera effacé, et le BBS lui-même n'est jamais touché.</p>
+
+  <h2>Des applications <span>qui parlent Node 2.0</span></h2>
+  <p>Une application de nœud peut faire mieux que du texte brut. Quand une application du nœud annonce qu'elle parle Node 2.0, QtTermTCP lui répond, et l'onglet passe à la vue propre à cette application &mdash; le texte brut restant à un clic. La première est une application de <strong>prévisions météo</strong> : choisissez un État ou une province et une ville, appuyez sur Get, et la prévision s'affiche proprement au lieu de défiler. D'autres applications de nœud pourront suivre le même chemin.</p>
+  <figure class="shot">
+    <img src="imgs/node2-wx.png" alt="Node 2.0 — l'application WX avec sa propre vue des prévisions" onerror="this.parentNode.classList.add('missing')">
+    <div class="ph">Capture à venir &middot; imgs/node2-wx.png &middot; Vue des prévisions WX</div>
+    <figcaption>L'application WX parle Node 2.0 : choisissez un État ou une province et une ville, appuyez sur Get, et la prévision s'affiche dans sa propre vue.</figcaption>
+  </figure>
+
+  <div class="note">
+    <strong>Rien ne change en ondes.</strong> Node 2.0 parle au nœud exactement comme un terminal, donc il fonctionne avec n'importe quel nœud LinBPQ, dès aujourd'hui. Tout ce qui est nouveau se passe sur votre écran.
+  </div>
+
+  <h2>Aussi <span>dans QtTermTCP</span></h2>
+  <p>Une nouvelle barre d'outils en haut regroupe l'essentiel &mdash; <strong>Disconnect</strong>, <strong>Node 2.0</strong> et le <strong>BBS Directory</strong>, avec icônes et texte &mdash; et l'ancien menu BBS a disparu. Le répertoire BBS se met à jour de façon fiable à partir de la liste en ligne, et son éditeur de stations accepte les fréquences en MHz, kHz ou Hz.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#6a9a7a;">QtTermTCP est inclus dans LiaisonOS &middot; Node 2.0 ajouté dans LiaisonOS 2.5 &middot; Réalisé par VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

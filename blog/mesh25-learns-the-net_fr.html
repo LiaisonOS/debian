@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesh25 1.2 — un réseau qui apprend sa propre forme — Blogue LiaisonOS</title>
+  <meta name="description" content="Mesh25 1.2 dans LiaisonOS 2.5 apprend qui entend qui à partir du trafic déjà en ondes, confirme chaque message privé saut par saut, fait arriver le trafic des rooms aux stations qui ne s'entendent pas, met de côté les sauts qui échouent, et ajoute le traceroute et le test de portée.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
+      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(125,232,176,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #7de8b0; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a;
+      color: #7de8b0; text-decoration: none;
+    }
+    .lang-link:hover { background: #1f4432; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #5ab887; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #7de8b0; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #5ab887; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(125,232,176,0.08); color: #7de8b0;
+      border: 1px solid rgba(125,232,176,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #7de8b0; }
+    .article-byline { font-size: 12px; color: #5ab887; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e8f5ee; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(125,232,176,0.1); }
+    h2 span { color: #7de8b0; }
+    h3 { font-size: 14px; font-weight: 500; color: #c8e8d8; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #9dbfad; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #5ab887; text-decoration: none; }
+    a:hover { color: #7de8b0; }
+    strong { color: #e8f5ee; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #9dbfad; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(125,232,176,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #16231a; border-left: 3px solid #7de8b0;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #9dbfad; margin: 1rem 0;
+    }
+    .note strong { color: #7de8b0; }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      background: #16231a; border: 1px solid rgba(125,232,176,0.15);
+      border-radius: 4px; padding: 1px 6px; color: #7de8b0;
+    }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 1rem 0; }
+    .feature-card {
+      background: #16231a; border: 1px solid rgba(125,232,176,0.1);
+      border-radius: 8px; padding: 1rem 1.25rem;
+    }
+    .feature-card-icon { font-size: 20px; margin-bottom: 6px; }
+    .feature-card-title { font-size: 13px; font-weight: 500; color: #e8f5ee; margin-bottom: 4px; }
+    .feature-card-desc { font-size: 12px; color: #6a9a7a; line-height: 1.5; }
+
+    .marks { display: flex; gap: 6px; flex-wrap: wrap; margin: 1rem 0; }
+    .mark { flex: 1; min-width: 110px; background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 8px; padding: 0.7rem 0.6rem; text-align: center; }
+    .mark .s { font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #7de8b0; }
+    .mark .l { font-size: 11px; color: #6a9a7a; margin-top: 4px; line-height: 1.4; }
+    .mark.bad .s { color: #ff8a8a; }
+    .shot { margin: 1.25rem 0 1.5rem; }
+    .shot img { max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 10px; border: 1px solid rgba(125,232,176,0.12); }
+    .shot .ph { display: none; background: #16231a; border: 1px dashed rgba(125,232,176,0.25); border-radius: 10px; padding: 3rem 1rem; text-align: center; font-size: 12px; color: #3a6a4a; font-family: 'IBM Plex Mono', monospace; }
+    .shot.missing img { display: none; }
+    .shot.missing .ph { display: block; }
+    .shot figcaption { font-size: 12px; color: #6a9a7a; text-align: center; margin-top: 0.5rem; line-height: 1.5; }
+
+    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
+    footer a { color: #6a9a7a; }
+    footer a:hover { color: #7de8b0; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index_fr.html">Accueil</a>
+    <a href="../download_fr.html">Télécharger</a>
+    <a href="index_fr.html" class="active">Blogue</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="mesh25-learns-the-net.html" class="lang-link">🇬🇧 EN</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index_fr.html">← Retour au blogue</a>
+  <div class="article-meta">
+    <span class="article-date">2026-11-30</span>
+    <span class="article-tag">Mesh25 &middot; Paquet &middot; EMCOMM</span>
+  </div>
+  <h1 class="article-title">Mesh25 1.2 — <span>un réseau qui apprend sa propre forme</span></h1>
+  <p style="font-size:15px; color:#9dbfad; margin-bottom:0.3rem">Jusqu'ici, Mesh25 envoyait chaque message à tout le monde en espérant qu'il se rende. Mesh25 1.2 apprend la forme du réseau &mdash; qui entend qui, dans quel sens, par quelle station &mdash; et s'en sert : chaque saut est confirmé, les rooms rejoignent les stations qui ne s'entendent pas, les sauts qui échouent sont mis de côté, et plus rien n'échoue en silence.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 2.5</p>
+</div>
+
+<div class="article-body">
+
+  <h2>Tout envoyer en espérant &mdash; <span>et pourquoi ça ne suffisait pas</span></h2>
+  <p>Jusqu'ici, Mesh25 réglait la portée de la façon la plus simple : chaque station est aussi un relais, donc un message qui ne se rend pas directement est retransmis par qui l'entend, sur quelques sauts au plus. Ça fonctionne &mdash; mais chaque message est traité de la même façon, Mesh25 n'apprend rien du trafic qu'elle transporte, et quand une ligne ne se rend pas, rien ne vous le dit.</p>
+  <p>Les vrais réseaux ne sont pas bien rangés. Prenez un réseau typique sur le terrain : deux stations de base avec de bonnes antennes, et quelques portables qui rejoignent les bases mais pas les autres portables. Les liens sont souvent <strong>à sens unique</strong> &mdash; une base puissante entend un portable qui, lui, ne l'entend pas. Sur un réseau comme celui-là, « tout envoyer en espérant » veut dire des lignes perdues, du trafic en trop, et des opérateurs qui ne savent jamais s'ils ont été entendus.</p>
+  <p>Mesh25 1.2, dans LiaisonOS 2.5, s'attaque exactement à ça. Certaines idées viennent de l'étude de deux autres projets maillés, <strong>MeshCore</strong> et <strong>Meshtastic</strong> &mdash; apprendre le chemin à partir du trafic, confirmer chaque saut, laisser passer en premier le relais le mieux placé &mdash; adaptées à ce qu'est Mesh25 : des stations radioamateurs sur la radio par paquet ordinaire. Aucun code n'a été repris; seulement les idées.</p>
+
+  <h2>Apprendre le réseau <span>avec ce qui est déjà en ondes</span></h2>
+  <p>La première règle : <strong>aucun temps d'antenne de plus</strong>. Tout ce que Mesh25 doit savoir passe déjà sur les ondes :</p>
+  <ul>
+    <li>chaque trame entendue vous dit que cette station vous rejoint;</li>
+    <li>un message relayé transporte la chaîne des stations par lesquelles il est passé;</li>
+    <li>une confirmation de livraison rapporte maintenant le chemin qu'a pris le message, donc l'expéditeur apprend tout le trajet &mdash; même les sauts qu'il ne pourrait jamais entendre lui-même;</li>
+    <li>les balises listent maintenant les stations que chacune entend, donc une seule ronde de balises donne à chaque station une vue du réseau sur deux sauts.</li>
+  </ul>
+  <p>Mesh25 garde tout ça dans une table de <strong>liens orientés</strong>, A&rarr;B, sans jamais supposer le sens inverse. Un chemin de retour n'est fiable que lorsque le trafic a vraiment prouvé ce sens-là. Vous pouvez regarder à l'intérieur : <strong>Network ▸ Learned routes</strong> montre les liens, les routes, et si chacune est confirmée ou seulement supposée. La carte réseau montre aussi maintenant les stations qu'entendent vos voisins, en violet, marquées <em>via</em> la station qui les entend.</p>
+
+  <h2>Une livraison <span>que vous voyez</span></h2>
+  <p>Chaque ligne privée demande maintenant une confirmation, et son état est affiché juste à côté :</p>
+  <div class="marks">
+    <div class="mark"><div class="s">⏳</div><div class="l">envoyée, en attente de la station</div></div>
+    <div class="mark"><div class="s">↪ at B1</div><div class="l">le relais a été entendu la retransmettre</div></div>
+    <div class="mark"><div class="s">✓</div><div class="l">livrée et confirmée</div></div>
+    <div class="mark"><div class="s">↻ 1/3</div><div class="l">pas de réponse : renvoyée</div></div>
+    <div class="mark bad"><div class="s">✗</div><div class="l">non livrée après 3 essais</div></div>
+  </div>
+  <p>Quand vous ne rejoignez pas une station directement, votre ligne va à une station qui la rejoint, et celle-ci retransmet <strong>exactement</strong> la ligne que vous avez signée &mdash; votre signature reste valide jusqu'au bout. La marque <strong>↪</strong> est la confirmation du saut : dès que votre radio entend le relais retransmettre la ligne, vous savez que le premier saut a fonctionné. Si le relais n'est jamais entendu le faire, la ligne est renvoyée tout de suite au lieu d'attendre le délai complet. La confirmation finale revient par le même chemin.</p>
+  <p>Pour commencer une conversation, faites un clic droit sur une station dans la liste ▸ <strong>Message&hellip;</strong>. Mesh25 choisit le chemin &mdash; en direct quand ce sens est prouvé, par un relais qui fonctionne, ou par tout le maillage quand rien n'est encore connu &mdash; et vous dit lequel.</p>
+
+  <h2>Des rooms qui rejoignent <span>les stations cachées</span></h2>
+  <p>Les rooms comme CQ étaient le cas le plus difficile : deux portables dans la même room qui ne s'entendent pas manquaient tout simplement les lignes l'un de l'autre. Maintenant, une station qui entend l'auteur, et qui voit grâce aux balises quelqu'un qui l'entend mais n'entend pas l'auteur, retransmet la ligne.</p>
+  <p>Une <strong>seule copie</strong> doit partir, donc les stations qui pourraient relayer passent chacune leur tour &mdash; et l'ordre vient de la position : le relais <strong>le plus éloigné de l'auteur</strong> passe en premier, parce que c'est lui qui couvre le plus de nouveau terrain. Les autres entendent sa copie et s'abstiennent. S'il reste muet, le suivant prend la relève.</p>
+
+  <h2>Quand un saut <span>échoue</span></h2>
+  <p>Des stations quittent les ondes; des liens faiblissent. Quand les messages privés par un même saut échouent à répétition, ce saut est mis de côté et le message suivant cherche un autre chemin. Mesh25 trouve même <em>quel</em> saut a échoué : si le relais a été entendu retransmettre votre ligne, le problème est après le relais, pas avant. Dès que la station manquante est entendue de nouveau, son saut a droit à une autre chance.</p>
+
+  <h2>Deux nouveaux <span>outils</span></h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-card-icon">🛰️</div>
+      <div class="feature-card-title">Traceroute</div>
+      <div class="feature-card-desc"><strong>Network ▸ Traceroute&hellip;</strong> (Ctrl+T) ou clic droit sur une station : le chemin aller et le chemin du retour &mdash; sur un vrai réseau, ils diffèrent souvent &mdash; et le temps de l'aller-retour.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-card-icon">📏</div>
+      <div class="feature-card-title">Test de portée</div>
+      <div class="feature-card-desc"><strong>Network ▸ Range test&hellip;</strong> envoie des pings numérotés avec votre position (le GPS si vous avez un fix). Chaque station liste ceux qu'elle a reçus et à quelle distance vous étiez. Éloignez-vous à pied ou en voiture et voyez votre couverture réelle; les résultats sont enregistrés en CSV.</div>
+    </div>
+  </div>
+
+  <h2>Un lien radio <span>qui n'échoue plus en silence</span></h2>
+  <p>Le pire bogue, c'est celui qui ne dit rien. Pendant les essais, un Kenwood TH-D72 éteint puis rallumé revenait à l'invite de commande de son TNC au lieu du mode KISS : l'écran avait l'air normal, et rien n'entrait ni ne sortait. Mesh25 surveille maintenant le lien :</p>
+  <ul>
+    <li>un bandeau montre son état &mdash; <strong>rouge</strong> quand le TNC n'est plus là, <strong>orange</strong> en attendant d'entendre la radio à nouveau, <strong>vert</strong> dès qu'une station est entendue &mdash; avec un bouton <strong>Reconnect</strong>;</li>
+    <li>elle vérifie que le TNC est vraiment en mode KISS, et remet d'elle-même un TH-D72 en KISS après un arrêt-redémarrage;</li>
+    <li>elle se reconnecte seule après une perte du Bluetooth ou un redémarrage de Direwolf;</li>
+    <li>un message qui ne peut pas partir affiche <em>NOT SENT</em> &mdash; jamais le silence.</li>
+  </ul>
+
+  <h2>Testé <span>en ondes</span></h2>
+  <p>Tout ça a été mis à l'épreuve avec un exercice scénarisé sur cinq vraies stations &mdash; deux bases et trois portables qui ne s'entendaient pas entre eux &mdash; couvrant les relais de room, les messages privés par un relais, le traceroute, le test de portée, et une station éteinte puis rallumée en plein réseau. L'exercice a aussi montré où passe le temps sur un vrai canal à 1200 bauds : c'est la prochaine chose à améliorer.</p>
+
+  <div class="note">
+    <strong>Jour J.</strong> Toutes les stations d'un réseau doivent rouler Mesh25 1.2 : les confirmations, le traceroute et le test de portée utilisent de nouveaux types de messages qu'une station plus ancienne ne comprend pas. Mettez toutes vos stations à jour ensemble.
+  </div>
+
+  <p>Plus de détails sur la <a href="../mesh25_fr.html">page Mesh25</a>, avec les vidéos de démonstration &mdash; dont une nouvelle qui montre le courriel entre trois stations.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#6a9a7a;">Mesh25 est incluse dans LiaisonOS &middot; Apprentissage des routes, livraison confirmée, traceroute et test de portée ajoutés dans Mesh25 1.2 (LiaisonOS 2.5) &middot; Réalisé par VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>
