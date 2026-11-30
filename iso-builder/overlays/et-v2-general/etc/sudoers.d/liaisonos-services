@@ -8,11 +8,11 @@
 # Scope is intentionally tight: only the exact commands the recovery
 # path needs, only for user va2ops.
 
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl start rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl stop rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl restart rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl reset-failed rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl is-active rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/systemctl is-enabled rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/killall rigctld
-va2ops ALL=(root) NOPASSWD: /usr/bin/true
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl start rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl stop rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl restart rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl reset-failed rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl is-active rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/systemctl is-enabled rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/killall rigctld
+%dialout ALL=(root) NOPASSWD: /usr/bin/true

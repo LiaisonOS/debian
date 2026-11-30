@@ -24,6 +24,21 @@ RULE="/etc/udev/rules.d/86-et-kiss-local.rules"
 log(){ echo "et-kiss-detect: $*"; }
 err(){ echo "et-kiss-detect: ERROR: $*" >&2; }
 
+# --clear: a NON-KISS radio was applied in the dashboard. Drop this station's
+# USB-KISS claim so the adapter goes back to its normal rules (a DigiRig or
+# similar CP210x interface gets /dev/et-cat and rigctld again). No-op if there
+# is no claim.
+if [ "${1:-}" = "--clear" ]; then
+    if [ -f "$RULE" ]; then
+        rm -f "$RULE"
+        log "removed $RULE (a non-KISS radio was selected)"
+        udevadm control --reload-rules
+        udevadm trigger --action=add --subsystem-match=tty >/dev/null 2>&1
+        udevadm settle --timeout=5 >/dev/null 2>&1
+    fi
+    exit 0
+fi
+
 # --- find connected CP210x (10c4:ea60) serial ports --------------------------
 candidates=()
 serials=()

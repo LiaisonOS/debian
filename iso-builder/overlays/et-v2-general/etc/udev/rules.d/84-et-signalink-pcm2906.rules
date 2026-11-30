@@ -1,0 +1,22 @@
+# Author   : Sylvain Deguire (VA2OPS)
+# Date     : 26 November 2026
+# Purpose  : udev rule for the newer Tigertronics SignaLink USB units.
+#            Field-validated by a LiaisonOS user with a Yaesu FTM-200D
+#            (radio profile: yaesu-ftm200d-signalink.json, VOX PTT).
+#
+# Newer SignaLink USB units use the TI PCM2906C codec (USB ID 08bb:29c6)
+# instead of the PCM2904 (08bb:2904) handled by 84-et-signalink.rules, so they
+# were not tagged as ET_AUDIO. Same audio-only treatment: PTT is keyed by the
+# radio's CAT or by the SignaLink's own internal VOX.
+#
+# The ENV{ET_DEVICE}=="" guard means we only claim it if no earlier, more
+# specific rule already tagged this device.
+#
+# Postconditions:
+# 1. /dev/et-audio created
+# 2. ALSA card id = ET_AUDIO
+
+SUBSYSTEM=="sound", ATTRS{idVendor}=="08bb", ATTRS{idProduct}=="29c6", ENV{ET_DEVICE}=="", \
+    ACTION=="add", \
+    ATTR{id}="ET_AUDIO", \
+    ENV{ET_DEVICE}="SIGNALINK", ENV{ET_SUBDEVICE}="AUDIO", GROUP="audio", MODE="0660", SYMLINK+="et-audio"
