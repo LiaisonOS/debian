@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mesh25 — Messagerie maillée signée sur les ondes · LiaisonOS</title>
-  <meta name="description" content="Mesh25 — une station de messagerie maillée radioamateur native en C++/Qt pour LiaisonOS : clavardage, courriel différé, mise en attente, balises, routage par relais et carte réseau géographique hors ligne sur radio par paquet AX.25/KISS, avec signature Ed25519.">
+  <meta name="description" content="Mesh25 — une station de messagerie maillée radioamateur native en C++/Qt pour LiaisonOS : clavardage, courriel différé, mise en attente, balises, routes apprises avec livraison confirmée, traceroute, test de portée et carte réseau géographique hors ligne sur radio par paquet AX.25/KISS, avec signature Ed25519.">
   <link rel="canonical" href="https://liaisonos.com/mesh25_fr.html">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
@@ -93,11 +93,17 @@
     .callout p { margin-bottom: 0.5rem; }
     .callout p:last-child { margin-bottom: 0; }
 
+    .sub-title { font-size: 14px; font-weight: 500; color: #7de8b0; margin: 1.6rem 0 0.2rem; letter-spacing: 0.02em; }
+    .diagram { background: #16231a; border: 1px solid rgba(125,232,176,0.12); border-radius: 8px; padding: 10px; margin: 1rem 0; overflow-x: auto; }
+    .diagram svg { display: block; width: 100%; min-width: 480px; height: auto; }
+
     footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
     footer a { color: #5ab887; }
     footer a:hover { color: #7de8b0; }
     code { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #a8f0cc; background: #16231a; padding: 1px 5px; border-radius: 3px; }
-    .video-grid { margin-top: 1rem; max-width: 860px; }
+    .video-grid { margin-top: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+    @media (max-width: 640px) { .video-grid { grid-template-columns: 1fr; } }
+    .video-card p { font-size: 13px; line-height: 1.4; min-height: 2.8em; }
     .video-card p { margin: 0 0 0.5rem 0; font-weight: 600; }
     .video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; border: 1px solid rgba(125,232,176,0.35); background: #000; }
     .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -154,9 +160,16 @@
 
   <div class="section">
     <h2 class="section-title">Voyez-la <span>en ondes</span></h2>
-    <p>Un réseau Mesh25 filmé sur quatre portables, chacun avec sa propre radio : les stations envoient leur balise de position, s'enregistrent et clavardent dans les salons WX et CQ. La conversation a été scénarisée pour la caméra, mais chaque message que vous voyez est réellement passé sur les ondes en radio par paquet.</p>
+    <p>Filmé sur des ordinateurs portables, chacun avec sa propre radio. Le trafic a été scénarisé pour la caméra, mais chaque message que vous voyez est réellement passé sur les ondes en radio par paquet.</p>
     <div class="video-grid">
-      <div class="video-card"><div class="video-frame"><button type="button" class="video-thumb" data-id="pwq7HHYdvE8" aria-label="Démo Mesh25 (français)"><img src="https://i.ytimg.com/vi/pwq7HHYdvE8/maxresdefault.jpg" alt="Démo Mesh25 (français)" loading="lazy"><span class="video-play"></span></button></div></div>
+      <div class="video-card">
+        <p>Un réseau à quatre stations &mdash; balises, enregistrements, clavardage dans les rooms WX et CQ</p>
+        <div class="video-frame"><button type="button" class="video-thumb" data-id="pwq7HHYdvE8" aria-label="Démo Mesh25 (français)"><img src="https://i.ytimg.com/vi/pwq7HHYdvE8/maxresdefault.jpg" alt="Démo Mesh25 (français)" loading="lazy"><span class="video-play"></span></button></div>
+      </div>
+      <div class="video-card">
+        <p>Courriel entre trois stations &mdash; enregistrements, réponses et répliques, chacun confirmé</p>
+        <div class="video-frame"><button type="button" class="video-thumb" data-id="lx2v3hkhP0g" aria-label="Démo courriel Mesh25 (français)"><img src="https://i.ytimg.com/vi/lx2v3hkhP0g/maxresdefault.jpg" alt="Démo courriel Mesh25 (français)" loading="lazy"><span class="video-play"></span></button></div>
+      </div>
     </div>
   </div>
 
@@ -166,7 +179,7 @@
       <div class="feature-card">
         <div class="feature-card-icon">💬</div>
         <div class="feature-card-title">Clavardage</div>
-        <div class="feature-card-desc">Un salon ouvert « CQ » plus des conversations directes, de personne à personne, avec toute station entendue.</div>
+        <div class="feature-card-desc">Une room ouverte « CQ » plus des conversations directes, de personne à personne, avec toute station entendue.</div>
       </div>
       <div class="feature-card">
         <div class="feature-card-icon">✉️</div>
@@ -202,6 +215,153 @@
   </div>
 
   <div class="section">
+    <h2 class="section-title">Nouveau dans la <span>1.2</span></h2>
+    <p>Mesh25 1.2 arrive avec <strong>LiaisonOS 2.5</strong>. Jusqu'ici, Mesh25 envoyait chaque message à tout le monde en espérant qu'il se rende. Avec LiaisonOS 2.5, elle <strong>apprend la forme du réseau</strong> &mdash; qui entend qui, dans quel sens, par quelle station &mdash; et s'en sert : les messages prennent un chemin connu, chaque saut est confirmé, une station qui n'en entend pas une autre reçoit quand même ses lignes, et plus rien n'échoue en silence. Portables et stations de base forment enfin un seul réseau, même quand ils ne s'entendent pas tous. Tous les détails sont dans l'aide de Mesh25 (<strong>F1</strong>).</p>
+
+    <h3 class="sub-title">Des messages qui arrivent &mdash; et qui le disent</h3>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">✅</div>
+        <div class="feature-card-title">Chaque message privé confirmé</div>
+        <div class="feature-card-desc">Une ligne envoyée à une station affiche <strong>⏳</strong> jusqu'à ce que cette station la confirme, puis <strong>✓</strong>. Sans confirmation, elle est renvoyée (<strong>↻ 1/3</strong>&hellip;) jusqu'à trois fois, puis marquée <strong>✗ non livré</strong>. Vous le savez toujours.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">↪️</div>
+        <div class="feature-card-title">Par un relais, saut par saut</div>
+        <div class="feature-card-desc">Vous ne rejoignez pas une station directement? Votre ligne va à une station qui la rejoint, et celle-ci transmet la ligne signée <em>telle quelle</em> &mdash; la signature de l'auteur reste valide. Vous voyez <strong>↪ à VA2XXX</strong> dès que le relais est entendu la retransmettre, puis <strong>✓</strong> quand elle est livrée. La confirmation revient par le même chemin.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📣</div>
+        <div class="feature-card-title">Les rooms rejoignent les stations cachées</div>
+        <div class="feature-card-desc">Deux portables qui ne s'entendent pas peuvent quand même échanger dans la même room : une station qui entend les deux retransmet la ligne. Une <strong>seule</strong> copie part &mdash; les autres l'entendent et s'abstiennent.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📍</div>
+        <div class="feature-card-title">Le relais le mieux placé passe en premier</div>
+        <div class="feature-card-desc">Quand plusieurs stations peuvent retransmettre un message, celle qui est la plus <strong>éloignée</strong> de l'expéditeur (selon les positions dans les balises) passe en premier &mdash; c'est elle qui couvre le plus de nouveau terrain. Les autres attendent leur tour et n'ont généralement jamais à émettre.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🩺</div>
+        <div class="feature-card-title">Santé des routes</div>
+        <div class="feature-card-desc">Quand les messages par un même saut échouent à répétition (une station est hors ondes, un lien s'est affaibli), ce saut est mis de côté et le message suivant cherche un autre chemin. Il revient de lui-même dès que la station est entendue à nouveau.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🔐</div>
+        <div class="feature-card-title">Les clés par le maillage</div>
+        <div class="feature-card-desc">Il vous manque la clé d'une station que vous n'entendez pas? Elle est obtenue par une station qui l'entend &mdash; à partir de ses propres clés, ou demandée en votre nom.</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Un réseau qui apprend sa propre forme</h3>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">🧭</div>
+        <div class="feature-card-title">Apprentissage des routes</div>
+        <div class="feature-card-desc">Chaque trame entendue, chaque message relayé et chaque confirmation apprend quelque chose à Mesh25 sur le réseau &mdash; sans aucun temps d'antenne de plus. <strong>Network ▸ Learned routes</strong> montre ce qu'elle sait : les liens, les routes, et si chacun est confirmé ou supposé.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">↔️</div>
+        <div class="feature-card-title">Les liens à sens unique compris</div>
+        <div class="feature-card-desc">Une station de base puissante entend souvent un portable qui, lui, ne l'entend pas. Mesh25 ne suppose jamais qu'un lien fonctionne dans les deux sens : une réponse part en direct seulement quand ce sens a été prouvé.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📶</div>
+        <div class="feature-card-title">Des balises qui cartographient le réseau</div>
+        <div class="feature-card-desc">Chaque balise liste maintenant les stations qu'elle entend. Une seule ronde de balises donne à chaque station une vue du réseau sur deux sauts. Une nouvelle station entendue déclenche une balise hâtive : la carte se remplit vite.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🕸️</div>
+        <div class="feature-card-title">Les stations à deux sauts sur la carte</div>
+        <div class="feature-card-desc">La carte réseau montre aussi les stations que vous n'entendez pas mais que vos voisins entendent, en violet, marquées <em>via</em> la station qui les entend.</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">De nouveaux outils</h3>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">🛰️</div>
+        <div class="feature-card-title">Traceroute</div>
+        <div class="feature-card-desc"><strong>Network ▸ Traceroute&hellip;</strong> (Ctrl+T), ou clic droit sur une station : montre le chemin vers elle <em>et</em> le chemin du retour &mdash; ils peuvent différer &mdash; et le temps de l'aller-retour.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📏</div>
+        <div class="feature-card-title">Test de portée</div>
+        <div class="feature-card-desc"><strong>Network ▸ Range test&hellip;</strong> envoie des pings numérotés avec votre position (le GPS si vous avez un fix). Chaque station liste les pings reçus et à quelle distance vous étiez &mdash; éloignez-vous à pied ou en voiture et voyez votre couverture. Les résultats sont enregistrés dans un fichier CSV.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">✉️</div>
+        <div class="feature-card-title">Écrire à n'importe quelle station</div>
+        <div class="feature-card-desc">Clic droit sur une station dans la liste ▸ <strong>Message&hellip;</strong> (ou double-clic) ouvre sa conversation; Mesh25 choisit le chemin &mdash; direct, par un relais ou par tout le maillage &mdash; et vous dit lequel. <strong>Network ▸ Send a message&hellip;</strong> fait tout dans une seule fenêtre.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🔎</div>
+        <div class="feature-card-title">Un meilleur Pathfinder</div>
+        <div class="feature-card-desc">Plusieurs stations qui répondent en même temps ne se brouillent plus, et chercher un indicatif sans SSID trouve toutes les stations de cet opérateur.</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Un lien radio fiable</h3>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">🔌</div>
+        <div class="feature-card-title">Surveillance du lien KISS</div>
+        <div class="feature-card-desc">Un bandeau vous avertit quand le TNC n'est pas là : <strong>rouge</strong> quand le lien est coupé, <strong>orange</strong> en attendant d'entendre la radio à nouveau, <strong>vert</strong> dès qu'une station est entendue. Un bouton <strong>Reconnect</strong> est toujours à portée de main, et un message qui ne peut pas partir affiche <em>NOT SENT</em> &mdash; jamais le silence.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📻</div>
+        <div class="feature-card-title">Des radios qui se rétablissent seules</div>
+        <div class="feature-card-desc">Éteignez puis rallumez votre radio, débranchez-la, perdez le Bluetooth ou redémarrez Direwolf : Mesh25 le remarque et se reconnecte d'elle-même. Un Kenwood TH-D72 qui revient à son invite de commande est remis en mode KISS automatiquement.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🤫</div>
+        <div class="feature-card-title">Une fermeture plus discrète</div>
+        <div class="feature-card-desc">Fermer Mesh25 quand vous n'avez rien dit et n'avez entendu personne n'envoie rien sur les ondes &mdash; il n'y a personne à prévenir.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">⚠️</div>
+        <div class="feature-card-title">Jour J</div>
+        <div class="feature-card-desc">Toutes les stations d'un réseau doivent rouler Mesh25 1.2 : les confirmations, le traceroute et le test de portée utilisent de nouveaux types de messages qu'une station plus ancienne ne comprend pas. Mettez toutes vos stations à jour ensemble.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">Comment un message <span>trouve son chemin</span></h2>
+    <p>Imaginez un réseau typique sur le terrain : deux stations de base avec de bonnes antennes, et trois portables qui rejoignent les bases mais pas les autres portables.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 640 250" role="img" aria-label="Deux stations de base entendent trois portables; les portables ne s'entendent pas entre eux">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5ab887"/></marker>
+        </defs>
+        <g stroke="#2f5a43" stroke-width="1.5">
+          <line x1="230" y1="70" x2="100" y2="190"/><line x1="230" y1="70" x2="320" y2="190"/><line x1="230" y1="70" x2="540" y2="190"/>
+          <line x1="410" y1="70" x2="100" y2="190"/><line x1="410" y1="70" x2="320" y2="190"/><line x1="410" y1="70" x2="540" y2="190"/>
+          <line x1="230" y1="70" x2="410" y2="70"/>
+        </g>
+        <g stroke="#a14b4b" stroke-width="1.2" stroke-dasharray="4 5">
+          <line x1="125" y1="200" x2="295" y2="200"/><line x1="345" y1="200" x2="515" y2="200"/>
+        </g>
+        <path d="M110,178 Q170,95 222,82" fill="none" stroke="#7de8b0" stroke-width="2.2" marker-end="url(#arr)"/>
+        <path d="M238,82 Q290,110 312,176" fill="none" stroke="#7de8b0" stroke-width="2.2" marker-end="url(#arr)"/>
+        <g font-family="IBM Plex Sans, sans-serif" font-size="12" text-anchor="middle">
+          <circle cx="230" cy="62" r="16" fill="#1a3a2a" stroke="#7de8b0"/><text x="230" y="66" fill="#e8f5ee">B1</text>
+          <text x="230" y="32" fill="#9dbfad">Base 1</text>
+          <circle cx="410" cy="62" r="16" fill="#1a3a2a" stroke="#7de8b0"/><text x="410" y="66" fill="#e8f5ee">B2</text>
+          <text x="410" y="32" fill="#9dbfad">Base 2</text>
+          <circle cx="100" cy="198" r="14" fill="#16231a" stroke="#5ab887"/><text x="100" y="202" fill="#e8f5ee">A</text>
+          <circle cx="320" cy="198" r="14" fill="#16231a" stroke="#5ab887"/><text x="320" y="202" fill="#e8f5ee">B</text>
+          <circle cx="540" cy="198" r="14" fill="#16231a" stroke="#5ab887"/><text x="540" y="202" fill="#e8f5ee">C</text>
+          <text x="320" y="238" fill="#6a9a7a">trois portables · ne s'entendent pas entre eux</text>
+          <text x="166" y="120" fill="#7de8b0">1</text><text x="290" y="128" fill="#7de8b0">2</text>
+        </g>
+      </svg>
+    </div>
+    <p><strong>1.</strong> Le portable&nbsp;A écrit au portable&nbsp;B. Grâce aux balises, A sait que la Base&nbsp;1 entend B; sa ligne part donc vers la Base&nbsp;1 &mdash; et A affiche <strong>↪ à B1</strong> dès qu'il entend la Base&nbsp;1 la retransmettre.</p>
+    <p><strong>2.</strong> La Base&nbsp;1 remet la même ligne signée à B. B la confirme; la confirmation revient par la Base&nbsp;1, et la ligne de A passe à <strong>✓</strong>. En chemin, tous ceux qui ont entendu le trafic en ont appris un peu plus sur le réseau.</p>
+    <p>Dans une room (CQ, un réseau), la ligne de A est retransmise par <em>une</em> base pour que B et C la reçoivent aussi &mdash; et si la Base&nbsp;1 se tait, la Base&nbsp;2 prend le relais. Si C est éteint, les messages qui lui sont destinés sont marqués <strong>✗</strong>, son saut est mis de côté, et le réseau se rétablit dès que C revient en ondes.</p>
+  </div>
+
+  <div class="section">
     <h2 class="section-title">Nouveau dans la <span>1.1</span></h2>
     <p>Mesh25 1.1 arrive avec <strong>LiaisonOS 2.4.9</strong>. La radio par paquet peut perdre une trame sans que personne s'en aperçoive &mdash; la 1.1 rend chaque perte visible, la récupère, et garde une fréquence chargée utilisable. Tous les détails sont dans l'aide de Mesh25 (<strong>F1</strong>).</p>
     <div class="feature-grid">
@@ -218,7 +378,7 @@
       <div class="feature-card">
         <div class="feature-card-icon">👋</div>
         <div class="feature-card-title">QRT à la fermeture</div>
-        <div class="feature-card-desc">Fermer Mesh25, ou arrêter son mode, vous annonce QRT sur les ondes : les autres stations voient <em>QRT</em> dans vos salons et votre indicatif passe au gris dans leur liste jusqu'à ce qu'on vous entende de nouveau.</div>
+        <div class="feature-card-desc">Fermer Mesh25, ou arrêter son mode, vous annonce QRT sur les ondes : les autres stations voient <em>QRT</em> dans vos rooms et votre indicatif passe au gris dans leur liste jusqu'à ce qu'on vous entende de nouveau.</div>
       </div>
       <div class="feature-card">
         <div class="feature-card-icon">⏳</div>
