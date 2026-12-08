@@ -11,16 +11,67 @@
           "type": "multi",
           "label": "Winlink",
           "modes": [
-            { "id": "winlink-vara-hf", "label": "VARA HF", "label_abbr": "WL-VH", "strip_icon": "📧" },
-            { "id": "winlink-ardop",   "label": "ARDOP",   "label_abbr": "WL-AR", "strip_icon": "📧" },
-            { "id": "winlink-mercury", "label": "Mercury", "label_abbr": "WL-MC", "strip_icon": "📧" },
-            { "id": "winlink-vara-fm", "label": "VARA FM", "label_abbr": "WL-VF", "strip_icon": "📧" },
-            { "id": "winlink-packet",  "label": "Packet",  "label_abbr": "WL-PK", "strip_icon": "📧" }
+            {
+              "id": "winlink-vara-hf",
+              "label": "VARA HF",
+              "label_abbr": "WL-VH",
+              "strip_icon": "📧"
+            },
+            {
+              "id": "winlink-ardop",
+              "label": "ARDOP",
+              "label_abbr": "WL-AR",
+              "strip_icon": "📧"
+            },
+            {
+              "id": "winlink-mercury",
+              "label": "Mercury",
+              "label_abbr": "WL-MC",
+              "strip_icon": "📧"
+            },
+            {
+              "id": "winlink-vara-fm",
+              "label": "VARA FM",
+              "label_abbr": "WL-VF",
+              "strip_icon": "📧"
+            },
+            {
+              "id": "winlink-packet",
+              "label": "Packet",
+              "label_abbr": "WL-PK",
+              "strip_icon": "📧"
+            },
+            {
+              "id": "winlink-data2g",
+              "label": "Data2G β",
+              "label_abbr": "WL-D2G",
+              "strip_icon": "📧"
+            }
           ]
         },
-        { "type": "mode", "id": "varac",              "label": "VarAC (VARA Chat)", "label_touch": "VARAC",     "label_abbr": "VRAC", "strip_icon": "💬" },
-        { "type": "mode", "id": "js8call",            "label": "JS8Call",           "label_abbr": "JS8",   "strip_icon": "📻" },
-        { "type": "mode", "id": "fldigi",             "label": "fldigi",            "label_touch": "Fldigi",    "label_abbr": "FLD",   "strip_icon": "〰️" },
+        {
+          "type": "mode",
+          "id": "varac",
+          "label": "VarAC (VARA Chat)",
+          "label_touch": "VARAC",
+          "label_abbr": "VRAC",
+          "strip_icon": "💬"
+        },
+        {
+          "type": "mode",
+          "id": "js8call",
+          "label": "JS8Call",
+          "label_abbr": "JS8",
+          "strip_icon": "📻"
+        },
+        {
+          "type": "mode",
+          "id": "fldigi",
+          "label": "fldigi",
+          "label_touch": "Fldigi",
+          "label_abbr": "FLD",
+          "strip_icon": "〰️"
+        },
         {
           "type": "auto",
           "label": "Mesh25",
@@ -34,7 +85,6 @@
         }
       ]
     },
-
     {
       "id": "aprs",
       "title_en": "APRS",
@@ -52,11 +102,22 @@
             "default": "aprs-client"
           }
         },
-        { "type": "mode", "id": "aprs-beacon",     "label": "Beacon",             "label_abbr": "BCON",  "strip_icon": "📶" },
-        { "type": "mode", "id": "aprs-digipeater", "label": "Digipeater",          "label_abbr": "DIGI",  "strip_icon": "📡" }
+        {
+          "type": "mode",
+          "id": "aprs-beacon",
+          "label": "Beacon",
+          "label_abbr": "BCON",
+          "strip_icon": "📶"
+        },
+        {
+          "type": "mode",
+          "id": "aprs-digipeater",
+          "label": "Digipeater",
+          "label_abbr": "DIGI",
+          "strip_icon": "📡"
+        }
       ]
     },
-
     {
       "id": "bbs",
       "title_en": "BBS",
@@ -71,12 +132,30 @@
           "strip_icon": "🖥️",
           "param_key": "modem",
           "options": [
-            { "value": "vara-hf", "label": "VARA HF" },
-            { "value": "vara-fm", "label": "VARA FM" },
-            { "value": "mercury", "label": "Mercury" },
-            { "value": "300",     "label": "HF 300" },
-            { "value": "1200",    "label": "Pkt 1200" },
-            { "value": "9600",    "label": "Pkt 9600" }
+            {
+              "value": "vara-hf",
+              "label": "VARA HF"
+            },
+            {
+              "value": "vara-fm",
+              "label": "VARA FM"
+            },
+            {
+              "value": "mercury",
+              "label": "Mercury"
+            },
+            {
+              "value": "300",
+              "label": "HF 300"
+            },
+            {
+              "value": "1200",
+              "label": "Pkt 1200"
+            },
+            {
+              "value": "9600",
+              "label": "Pkt 9600"
+            }
           ]
         },
         {
@@ -87,9 +166,18 @@
           "strip_icon": "🖥️",
           "param_key": "modem",
           "options": [
-            { "value": "300",  "label": "HF 300" },
-            { "value": "1200", "label": "Pkt 1200" },
-            { "value": "9600", "label": "Pkt 9600" }
+            {
+              "value": "300",
+              "label": "HF 300"
+            },
+            {
+              "value": "1200",
+              "label": "Pkt 1200"
+            },
+            {
+              "value": "9600",
+              "label": "Pkt 9600"
+            }
           ]
         },
         {
@@ -100,33 +188,106 @@
           "strip_icon": "🏢",
           "param_key": "modem",
           "options": [
-            { "value": "vara-hf", "label": "VARA HF" },
-            { "value": "vara-fm", "label": "VARA FM" },
-            { "value": "mercury", "label": "Mercury" },
-            { "value": "300",     "label": "HF 300" },
-            { "value": "1200",    "label": "Pkt 1200" },
-            { "value": "9600",    "label": "Pkt 9600" }
+            {
+              "value": "vara-hf",
+              "label": "VARA HF"
+            },
+            {
+              "value": "vara-fm",
+              "label": "VARA FM"
+            },
+            {
+              "value": "mercury",
+              "label": "Mercury"
+            },
+            {
+              "value": "300",
+              "label": "HF 300"
+            },
+            {
+              "value": "1200",
+              "label": "Pkt 1200"
+            },
+            {
+              "value": "9600",
+              "label": "Pkt 9600"
+            }
           ]
         }
       ]
     },
-
     {
       "id": "tools",
       "title_en": "TOOLS",
       "title_fr": "OUTILS",
       "icon": "🛠",
       "items": [
-        { "type": "mode", "id": "ft8",               "label": "FT8/FT4 (WSJT-X)",       "label_touch": "FT8 / FT4",    "label_abbr": "FT8",   "strip_icon": "〰️" },
-        { "type": "mode", "id": "direwolf-tnc",      "label": "Direwolf KISS TNC",      "label_touch": "Direwolf TNC", "label_abbr": "DIRE",  "strip_icon": "🐺" },
-        { "type": "mode", "id": "packet-digipeater", "label": "Packet Digipeater",      "label_touch": "Digipeater",   "label_abbr": "PKDGI", "strip_icon": "📦" },
-        { "type": "mode", "id": "vara-hf",           "label": "VARA HF (Standalone)",   "label_touch": "VARA HF",      "label_abbr": "V-HF",  "strip_icon": "⚡" },
-        { "type": "mode", "id": "vara-fm",           "label": "VARA FM (Standalone)",   "label_touch": "VARA FM",      "label_abbr": "V-FM",  "strip_icon": "⚡" },
-        { "type": "mode", "id": "mercury",           "label": "Mercury HF (Standalone)","label_touch": "Mercury HF",   "label_abbr": "MERC",  "strip_icon": "⚡" },
-        { "type": "mode", "id": "qtscanner",         "label": "QtScanner (auto QSY)",   "label_touch": "Scanner",      "label_abbr": "SCAN",  "strip_icon": "🔍" },
-        { "type": "toggle", "id": "automation",      "label": "Automation",             "label_touch": "AUTOMATION",   "label_abbr": "AUTO",  "strip_icon": "🤖",
+        {
+          "type": "mode",
+          "id": "ft8",
+          "label": "FT8/FT4 (WSJT-X)",
+          "label_touch": "FT8 / FT4",
+          "label_abbr": "FT8",
+          "strip_icon": "〰️"
+        },
+        {
+          "type": "mode",
+          "id": "direwolf-tnc",
+          "label": "Direwolf KISS TNC",
+          "label_touch": "Direwolf TNC",
+          "label_abbr": "DIRE",
+          "strip_icon": "🐺"
+        },
+        {
+          "type": "mode",
+          "id": "packet-digipeater",
+          "label": "Packet Digipeater",
+          "label_touch": "Digipeater",
+          "label_abbr": "PKDGI",
+          "strip_icon": "📦"
+        },
+        {
+          "type": "mode",
+          "id": "vara-hf",
+          "label": "VARA HF (Standalone)",
+          "label_touch": "VARA HF",
+          "label_abbr": "V-HF",
+          "strip_icon": "⚡"
+        },
+        {
+          "type": "mode",
+          "id": "vara-fm",
+          "label": "VARA FM (Standalone)",
+          "label_touch": "VARA FM",
+          "label_abbr": "V-FM",
+          "strip_icon": "⚡"
+        },
+        {
+          "type": "mode",
+          "id": "mercury",
+          "label": "Mercury HF (Standalone)",
+          "label_touch": "Mercury HF",
+          "label_abbr": "MERC",
+          "strip_icon": "⚡"
+        },
+        {
+          "type": "mode",
+          "id": "qtscanner",
+          "label": "QtScanner (auto QSY)",
+          "label_touch": "Scanner",
+          "label_abbr": "SCAN",
+          "strip_icon": "🔍"
+        },
+        {
+          "type": "toggle",
+          "id": "automation",
+          "label": "Automation",
+          "label_touch": "AUTOMATION",
+          "label_abbr": "AUTO",
+          "strip_icon": "🤖",
           "state_file": "~/.cache/liaisonos/automation-paused",
-          "off_when_file_exists": true }
+          "off_when_file_exists": true
+        }
       ]
     }
   ]

@@ -783,6 +783,19 @@ if [[ -d "${PERSISTENCE_PATH}/configs/mesh25" ]]; then
     if restore_dir "${PERSISTENCE_PATH}/configs/mesh25/parked" "${HOME}/.local/share/liaisonos/mesh25" "Mesh25 parked mail"; then
         ((RESTORED++)) || true
     fi
+    # Mesh25 QSettings: station SSID, window positions, map options; plus the
+    # theme/colours file. Old-path copy restored too so a pre-Dec-2026 build
+    # still finds its SSID (new builds migrate it to LiaisonOS/Mesh25.conf).
+    mkdir -p "${HOME}/.config/LiaisonOS" "${HOME}/.config/Unknown Organization"
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/Mesh25.conf" "${HOME}/.config/LiaisonOS/Mesh25.conf" "Mesh25 settings (SSID, windows)"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/Mesh25-old.conf" "${HOME}/.config/Unknown Organization/Mesh25.conf" "Mesh25 settings (old path)"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/QtChattervox.conf" "${HOME}/.config/LiaisonOS/QtChattervox.conf" "Mesh25 theme/colours"; then
+        ((RESTORED++)) || true
+    fi
 else
     log "⏭ Skip: Mesh25 (not found on USB)"
 fi

@@ -709,6 +709,12 @@ fi
 save_file "${HOME}/.config/liaisonos/mesh25/keystore.txt"            "${PERSISTENCE_PATH}/configs/mesh25/keystore.txt" "Mesh25 keystore (Ed25519 identity + peer keys)"
 save_file "${HOME}/.local/share/liaisonos/qtchattervox/history.json" "${PERSISTENCE_PATH}/configs/mesh25/history.json" "Mesh25 chat history"
 save_file "${HOME}/.local/share/liaisonos/qtchattervox/mail.json"    "${PERSISTENCE_PATH}/configs/mesh25/mail.json"    "Mesh25 mailbox"
+# Mesh25 QSettings: station SSID (the station's wire identity!), window
+# positions, map options — new builds write LiaisonOS/Mesh25.conf, older
+# builds wrote the no-organization path. Save both plus the theme file.
+save_file "${HOME}/.config/LiaisonOS/Mesh25.conf"            "${PERSISTENCE_PATH}/configs/mesh25/Mesh25.conf"       "Mesh25 settings (SSID, windows)"
+save_file "${HOME}/.config/Unknown Organization/Mesh25.conf" "${PERSISTENCE_PATH}/configs/mesh25/Mesh25-old.conf"   "Mesh25 settings (old path)"
+save_file "${HOME}/.config/LiaisonOS/QtChattervox.conf"      "${PERSISTENCE_PATH}/configs/mesh25/QtChattervox.conf" "Mesh25 theme/colours"
 if [[ -d "${HOME}/.local/share/liaisonos/mesh25" ]]; then
     mkdir -p "${PERSISTENCE_PATH}/configs/mesh25/parked"
     save_dir "${HOME}/.local/share/liaisonos/mesh25" "${PERSISTENCE_PATH}/configs/mesh25/parked" "Mesh25 parked mail"
