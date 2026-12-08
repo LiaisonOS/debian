@@ -97,6 +97,11 @@
     .diagram { background: #16231a; border: 1px solid rgba(125,232,176,0.12); border-radius: 8px; padding: 10px; margin: 1rem 0; overflow-x: auto; }
     .diagram svg { display: block; width: 100%; min-width: 480px; height: auto; }
 
+    .app-shot { background:#16231a; border:1px dashed rgba(125,232,176,0.35); border-radius:10px; min-height:280px; display:flex; align-items:center; justify-content:center; text-align:center; color:#6a9a7a; font-size:14px; margin:1.2rem 0; padding:2rem; }
+    .app-shot em { color:#5ab887; font-style:normal; font-size:12px; }
+    .app-dl-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:1.2rem; }
+    .app-dl { display:inline-flex; align-items:center; gap:8px; background:#1a3a2a; border:1px solid rgba(125,232,176,0.3); color:#7de8b0; border-radius:8px; padding:11px 18px; font-size:13px; font-weight:500; text-decoration:none; }
+    .app-dl:hover { background:#1f4432; color:#7de8b0; }
     footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
     footer a { color: #5ab887; }
     footer a:hover { color: #7de8b0; }
@@ -147,6 +152,7 @@
     <span class="badge">📻 <span>AX.25 / KISS</span></span>
     <span class="badge">⚙ <span>C++ / Qt</span></span>
     <span class="badge">📄 libre <span>MIT</span></span>
+    <span class="badge">📱 <span>Android</span></span>
   </div>
 </div>
 
@@ -212,6 +218,96 @@
         <div class="feature-card-desc">Basculez la carte vers un vrai fond de carte lu directement dans les jeux de tuiles hors ligne de LiaisonOS &mdash; sans serveur de cartes ni Internet. Cliquez sur une station pour le nom et la localité de l'opérateur selon la base d'indicatifs embarquée. Le bouton Tuiles montre les régions installées et vous laisse en choisir une.</div>
       </div>
     </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">Maintenant sur <span>Android</span></h2>
+    <p>Mesh25 a quitté le bureau. Deux nouvelles applications Android mettent le réseau dans votre main &mdash; l'une pour <strong>piloter la station de votre shack depuis le téléphone</strong>, l'autre qui <strong>est</strong> la station. Les deux sont gratuites; prenez-les sur la <a href="download_fr.html">page Téléchargements</a>.</p>
+
+    <div style="text-align:center;">
+      <img src="imgs/mesh25-android.jpg" alt="Mesh25 sur Android" style="width:100%;max-width:420px;border-radius:10px;border:1px solid rgba(125,232,176,0.2);">
+    </div>
+
+    <h3 class="sub-title">Mesh25 Remote &mdash; votre station, depuis le téléphone</h3>
+    <p>La radio reste au shack; votre téléphone devient ses yeux et son clavier par votre propre réseau &mdash; à la maison en Wi-Fi, ou à distance. <strong>Mesh25 Remote</strong> se connecte à une station Mesh25 sous LiaisonOS et montre tout le réseau en direct, sans activer de radio à lui.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">👀</div>
+        <div class="feature-card-title">Surveiller le réseau en direct</div>
+        <div class="feature-card-desc">Les stations en ondes, chaque salon et conversation, et les messages à mesure qu'ils arrivent &mdash; la même vue que la station, sur votre téléphone.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">✉️</div>
+        <div class="feature-card-title">Lire et envoyer du courrier</div>
+        <div class="feature-card-desc">Boîte de réception, envoyés et courrier parqué; ouvrez un message, répondez, ou composez-en un nouveau et confiez-le à la station.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">⌨️</div>
+        <div class="feature-card-title">Clavarder et baliser</div>
+        <div class="feature-card-desc">Écrivez dans n'importe quel salon, écrivez à une station, ou envoyez une balise &mdash; quand l'opérateur a autorisé une tête distante à transmettre. Sinon, la vue reste en lecture seule.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🗺️</div>
+        <div class="feature-card-title">Carte en direct</div>
+        <div class="feature-card-desc">Tout le réseau placé par position, votre station repérée, les épingles tracées depuis les balises &mdash; la carte fonctionne même là où le téléphone n'a pas de données.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🔔</div>
+        <div class="feature-card-title">Notifications</div>
+        <div class="feature-card-desc">Garde le lien en arrière-plan et vous avertit d'un message privé, d'un salon, d'un nouveau courrier ou d'une station tout juste entendue &mdash; à votre choix.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📇</div>
+        <div class="feature-card-title">Stations enregistrées</div>
+        <div class="feature-card-desc">Gardez vos stations dans une liste &mdash; touchez-en une pour vous connecter. Fini de retaper une adresse et un jeton chaque fois.</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Mesh25 pour Android &mdash; une station complète dans la poche</h3>
+    <p>Aucun PC. Branchez un <strong>TNC KISS</strong> à votre téléphone et il devient une station Mesh25 complète et signée, en ondes &mdash; le même moteur C++ que le bureau, le même réseau.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">🔌</div>
+        <div class="feature-card-title">TNC Bluetooth ou USB</div>
+        <div class="feature-card-desc">Jumelez une radio KISS Bluetooth (Kenwood TH-D74 / D75), ou branchez un TNC KISS USB (TH-D72 et autres TNC série USB) &mdash; une voie filaire pour un portatif sans Bluetooth, ou quand le Bluetooth fait des siennes.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">💬</div>
+        <div class="feature-card-title">Tout le maillage</div>
+        <div class="feature-card-desc">Clavardage, courrier en stockage et retransmission, balises, routes apprises avec livraison confirmée, sauts par relais &mdash; tout ce que fait Mesh25 1.2, signé avec votre clé Ed25519.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🪖</div>
+        <div class="feature-card-title">Passerelle ATAK / TAK</div>
+        <div class="feature-card-desc">Lancez ATAK à côté et votre réseau RF apparaît sur la carte ATAK, avec le clavardage relayé dans les deux sens (optionnel) &mdash; le tout sur un seul téléphone, hors ligne, sans serveur au milieu.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🛰️</div>
+        <div class="feature-card-title">Baliser maintenant, avec un accusé</div>
+        <div class="feature-card-desc">Un bouton Beacon now envoie votre locator et votre statut sur-le-champ, et un court message confirme que c'est parti.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🗺️</div>
+        <div class="feature-card-title">Carte du réseau</div>
+        <div class="feature-card-desc">Voyez qui est en ondes et où, placé depuis les balises &mdash; la même image géographique que la station de bureau.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🎒</div>
+        <div class="feature-card-title">Pensée pour le terrain</div>
+        <div class="feature-card-desc">Une station packet complète qui tient dans une poche avec un portatif &mdash; rien à démarrer, aucun portable à transporter.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <p><strong>Ce qu'il vous faut.</strong> <strong>Mesh25 Remote</strong> parle à une station Mesh25 de bureau sous LiaisonOS dont l'accès distant est activé (<em>Station &#9656; Remote access</em>). <strong>Mesh25 pour Android</strong> a besoin d'un TNC KISS &mdash; un TNC Bluetooth (p. ex. un Kenwood TH-D74 / D75) ou un TNC USB (TH-D72 et autres TNC série USB) &mdash; et rien d'autre.</p>
+    </div>
+
+    <div class="app-dl-row">
+      <a class="app-dl" href="https://releases.liaisonos.com/APK/Mesh25Remote.apk">⬇ Mesh25 Remote (APK)</a>
+      <a class="app-dl" href="https://releases.liaisonos.com/APK/Mesh25.apk">⬇ Mesh25 pour Android (APK)</a>
+      <a class="app-dl" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v2.5.1.iso">⬇ LiaisonOS 2.5.1 (ISO)</a>
+    </div>
+    <p style="font-size:12px;color:#6a9a7a;margin-top:0.6rem;">Android 8.0+ &middot; installé depuis l'APK (autorisez « installer des applications inconnues » pour votre navigateur). Aussi listé sur la <a href="download_fr.html">page Téléchargements</a>.</p>
   </div>
 
   <div class="section">

@@ -97,6 +97,11 @@
     .diagram { background: #16231a; border: 1px solid rgba(125,232,176,0.12); border-radius: 8px; padding: 10px; margin: 1rem 0; overflow-x: auto; }
     .diagram svg { display: block; width: 100%; min-width: 480px; height: auto; }
 
+    .app-shot { background:#16231a; border:1px dashed rgba(125,232,176,0.35); border-radius:10px; min-height:280px; display:flex; align-items:center; justify-content:center; text-align:center; color:#6a9a7a; font-size:14px; margin:1.2rem 0; padding:2rem; }
+    .app-shot em { color:#5ab887; font-style:normal; font-size:12px; }
+    .app-dl-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:1.2rem; }
+    .app-dl { display:inline-flex; align-items:center; gap:8px; background:#1a3a2a; border:1px solid rgba(125,232,176,0.3); color:#7de8b0; border-radius:8px; padding:11px 18px; font-size:13px; font-weight:500; text-decoration:none; }
+    .app-dl:hover { background:#1f4432; color:#7de8b0; }
     footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
     footer a { color: #5ab887; }
     footer a:hover { color: #7de8b0; }
@@ -147,6 +152,7 @@
     <span class="badge">📻 <span>AX.25 / KISS</span></span>
     <span class="badge">⚙ <span>C++ / Qt</span></span>
     <span class="badge">📄 <span>MIT</span> open source</span>
+    <span class="badge">📱 <span>Android</span></span>
   </div>
 </div>
 
@@ -212,6 +218,96 @@
         <div class="feature-card-desc">Switch the map to a real basemap read straight from LiaisonOS's offline map tilesets &mdash; no map server, no internet. Click a station for the operator's name and location from the on-board callsign database. The Tiles button shows which regions are installed and lets you choose one.</div>
       </div>
     </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">Now on <span>Android</span></h2>
+    <p>Mesh25 has left the desk. Two new Android apps put the net in your hand &mdash; one to <strong>run your shack station from your phone</strong>, and one that <strong>is the station</strong>. Both are free; grab them on the <a href="download.html">Downloads page</a>.</p>
+
+    <div style="text-align:center;">
+      <img src="imgs/mesh25-android.jpg" alt="Mesh25 on Android" style="width:100%;max-width:420px;border-radius:10px;border:1px solid rgba(125,232,176,0.2);">
+    </div>
+
+    <h3 class="sub-title">Mesh25 Remote &mdash; your station, from your phone</h3>
+    <p>The radio stays in the shack; your phone becomes its eyes and keyboard over your own network &mdash; at home on Wi-Fi, or from away. <strong>Mesh25 Remote</strong> connects to a Mesh25 station running on LiaisonOS and shows the whole net live, without keying a radio of its own.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">👀</div>
+        <div class="feature-card-title">Watch the net live</div>
+        <div class="feature-card-desc">Stations on air, every room and conversation, and messages as they arrive &mdash; the same view as the station, on your phone.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">✉️</div>
+        <div class="feature-card-title">Read and send mail</div>
+        <div class="feature-card-desc">Inbox, sent and parked mail; open a message, reply, or compose a new one and hand it to the station to send.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">⌨️</div>
+        <div class="feature-card-title">Chat &amp; beacon</div>
+        <div class="feature-card-desc">Type into any room, message a station, or fire a beacon &mdash; when the operator has allowed a remote head to transmit. Otherwise it stays watch-only.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🗺️</div>
+        <div class="feature-card-title">Live map</div>
+        <div class="feature-card-desc">The whole net plotted by position, your station marked, pins drawn from the beacons &mdash; the map works even where the phone has no data.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🔔</div>
+        <div class="feature-card-title">Notifications</div>
+        <div class="feature-card-desc">Keeps the link in the background and tells you about a direct message, a room, new mail or a station just heard &mdash; your choice of which.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">📇</div>
+        <div class="feature-card-title">Saved stations</div>
+        <div class="feature-card-desc">Keep your stations in a list &mdash; tap one to connect. No retyping an address and token every time.</div>
+      </div>
+    </div>
+
+    <h3 class="sub-title">Mesh25 for Android &mdash; a full station in your pocket</h3>
+    <p>No PC at all. Connect a <strong>KISS TNC</strong> to your phone and it becomes a complete, signed Mesh25 station on the air &mdash; the same C++ engine as the desktop, the same net.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-card-icon">🔌</div>
+        <div class="feature-card-title">Bluetooth or USB TNC</div>
+        <div class="feature-card-desc">Pair a Bluetooth KISS radio (Kenwood TH-D74 / D75), or plug in a USB KISS TNC (TH-D72 and other USB serial TNCs) &mdash; a wired path for a handheld with no Bluetooth, or when Bluetooth plays up.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">💬</div>
+        <div class="feature-card-title">The whole mesh</div>
+        <div class="feature-card-desc">Chat, store-and-forward mail, beacons, learned routes with confirmed delivery, relay hops &mdash; everything Mesh25 1.2 does, signed with your Ed25519 key.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🪖</div>
+        <div class="feature-card-title">ATAK / TAK bridge</div>
+        <div class="feature-card-desc">Run ATAK beside it and your RF net appears on the ATAK map, with chat bridged both ways (opt-in) &mdash; all on the one phone, offline, no server in the middle.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🛰️</div>
+        <div class="feature-card-title">Beacon now, with a nod</div>
+        <div class="feature-card-desc">A Beacon-now button sends your grid and status on the spot, and a quick toast confirms it went out.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🗺️</div>
+        <div class="feature-card-title">Map of the net</div>
+        <div class="feature-card-desc">See who is on air and where, plotted from the beacons &mdash; the same geographic picture as the desktop station.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-icon">🎒</div>
+        <div class="feature-card-title">Made for the field</div>
+        <div class="feature-card-desc">A whole packet station that fits in a pocket with an HT &mdash; nothing to boot, no laptop to carry.</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <p><strong>What you need.</strong> <strong>Mesh25 Remote</strong> talks to a desktop Mesh25 station on LiaisonOS with remote access turned on (<em>Station &#9656; Remote access</em>). <strong>Mesh25 for Android</strong> needs a KISS TNC &mdash; a Bluetooth one (e.g. a Kenwood TH-D74 / D75) or a USB one (TH-D72 and other USB serial TNCs) &mdash; and nothing else.</p>
+    </div>
+
+    <div class="app-dl-row">
+      <a class="app-dl" href="https://releases.liaisonos.com/APK/Mesh25Remote.apk">⬇ Mesh25 Remote (APK)</a>
+      <a class="app-dl" href="https://releases.liaisonos.com/APK/Mesh25.apk">⬇ Mesh25 for Android (APK)</a>
+      <a class="app-dl" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v2.5.1.iso">⬇ LiaisonOS 2.5.1 (ISO)</a>
+    </div>
+    <p style="font-size:12px;color:#6a9a7a;margin-top:0.6rem;">Android 8.0+ &middot; installed from the APK (allow &ldquo;install unknown apps&rdquo; for your browser). Also listed on the <a href="download.html">Downloads page</a>.</p>
   </div>
 
   <div class="section">
