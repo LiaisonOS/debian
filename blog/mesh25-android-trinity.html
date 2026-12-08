@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Mesh25 trinity — a packet station in your pocket — LiaisonOS Blog</title>
+  <meta name="description" content="Three new Android apps bring Mesh25 to the phone: Mesh25 Remote controls your shack station over the network, Mesh25 for Android is a full station on the phone, and TNC25 turns the phone itself into the TNC with a DigiRig Lite — no hardware TNC at all.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
+      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(125,232,176,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #7de8b0; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a;
+      color: #7de8b0; text-decoration: none;
+    }
+    .lang-link:hover { background: #1f4432; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #5ab887; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #7de8b0; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #5ab887; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(125,232,176,0.08); color: #7de8b0;
+      border: 1px solid rgba(125,232,176,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #7de8b0; }
+    .article-byline { font-size: 12px; color: #5ab887; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e8f5ee; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(125,232,176,0.1); }
+    h2 span { color: #7de8b0; }
+    h3 { font-size: 14px; font-weight: 500; color: #c8e8d8; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #9dbfad; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #5ab887; text-decoration: none; }
+    a:hover { color: #7de8b0; }
+    strong { color: #e8f5ee; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #9dbfad; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(125,232,176,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #16231a; border-left: 3px solid #7de8b0;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #9dbfad; margin: 1rem 0;
+    }
+    .note strong { color: #7de8b0; }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+      background: #16231a; border: 1px solid rgba(125,232,176,0.15);
+      border-radius: 4px; padding: 1px 6px; color: #7de8b0;
+    }
+
+    .shot { margin: 1.25rem 0; }
+    .shot img { width: 50%; margin: 0 auto; border: 1px solid rgba(125,232,176,0.15); border-radius: 8px; display: block; }
+    .shot figcaption { font-size: 12px; color: #6a9a7a; text-align: center; margin-top: 0.5rem; }
+
+    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
+    footer a { color: #6a9a7a; }
+    footer a:hover { color: #7de8b0; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../download.html">Download</a>
+    <a href="index.html" class="active">Blog</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="mesh25-android-trinity_fr.html" class="lang-link">🇫🇷 FR</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Back to Blog</a>
+  <div class="article-meta">
+    <span class="article-date">2026-12-08</span>
+    <span class="article-tag">Mesh25 &middot; Android &middot; TNC25 &middot; 2.5.1</span>
+  </div>
+  <h1 class="article-title">The Mesh25 trinity — <span>a packet station in your pocket</span></h1>
+  <p style="font-size:15px; color:#9dbfad; margin-bottom:0.3rem">LiaisonOS 2.5.1 brings Mesh25 to Android with three apps that each answer a different question. <strong>Mesh25 Remote</strong>: what is my shack station doing while I'm away? <strong>Mesh25 for Android</strong>: can the phone <em>be</em> the station? And <strong>TNC25</strong>: do I even need a TNC anymore? (No. You don't.)</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 2.5.1</p>
+</div>
+
+<div class="article-body">
+
+  <h2>Three apps, <span>one idea</span></h2>
+  <p>Mesh25 was built as a desktop station: a radio, a KISS TNC, a computer in the shack. That station works — but packet radio belongs in the field, and the computer everyone already carries is a phone. So instead of one big port, 2.5.1 ships <strong>three small apps that stack</strong>: a remote head for the station you have, a full station for the pocket, and a software modem so the pocket station needs almost no hardware at all.</p>
+
+  <h2>Mesh25 Remote — <span>your shack in your pocket</span></h2>
+  <p><strong>Mesh25 Remote</strong> is the simplest of the three: a watch-and-talk head for the Mesh25 station already running in your shack. It connects over your own network (WebSocket, token-authorized), shows the net as the station sees it, and lets you read and send mail, chat in the rooms and trigger a beacon — while the radio, the antenna and the TNC stay exactly where they work best.</p>
+  <figure class="shot">
+    <img src="imgs/mesh25-remote-action.jpg" alt="Mesh25 Remote in action">
+    <figcaption>Mesh25 Remote in action</figcaption>
+  </figure>
+
+  <h2>Mesh25 for Android — <span>the full station, on the phone</span></h2>
+  <p><strong>Mesh25 for Android</strong> is not a companion — it is the <em>whole</em> Mesh25 station, the same C++ engine as the desktop, running on the phone: signed messages, rooms, store-and-forward, the station map, the learned routes. Pair a <strong>Bluetooth KISS TNC</strong> (a TH-D74/D75, a Mobilinkd), plug a <strong>USB</strong> one, or connect to any <strong>TCP KISS</strong> server, and the phone is on the air as a first-class station.</p>
+  <p>It also carries the <strong>ATAK/TAK bridge</strong>: a local TAK server on the phone that puts every Mesh25 station on the ATAK map and carries GeoChat both ways over RF — fully offline, no server machine anywhere. As of this release the bridge generates its own TLS identity on the device and drops the two certificates ATAK needs straight into your Downloads folder.</p>
+  <p><strong>Connecting ATAK</strong> takes two minutes: start the TAK bridge in Mesh25, and the two files land in <strong>Downloads</strong> — <code>mesh25-truststore.p12</code> and <code>mesh25-client.p12</code>, both with password <code>atakatak</code>. In ATAK, add a server with address <code>127.0.0.1</code>, port <strong>18087</strong>, protocol <strong>SSL</strong>, then open the server's <em>Advanced Options</em>, uncheck <em>Use default SSL/TLS certificates</em>, and import the truststore and the client certificate from Downloads. Leave <em>Use Authentication</em> and <em>Enroll for Client Certificate</em> unchecked — and if ATAK pops up a credentials dialog anyway, just hit <strong>Cancel</strong>: the connection goes green without it.</p>
+  <figure class="shot">
+    <img src="imgs/mesh25-android-action.jpg" alt="Mesh25 for Android in action">
+    <figcaption>Mesh25 for Android in action</figcaption>
+  </figure>
+
+  <h2>TNC25 — <span>the phone is the TNC now</span></h2>
+  <p>And then the piece that closes the loop. A full station on the phone still needed one box: the TNC. <strong>TNC25</strong> removes it. It is the proven <a href="https://github.com/wb2osz/direwolf">Dire Wolf</a> modem — the same DSP that runs half the packet world — compiled natively for Android, with AFSK <strong>300</strong> and <strong>1200</strong> baud and <strong>9600</strong> baud G3RUH.</p>
+  <p>Plug a <strong>DigiRig Lite</strong> between the phone and the radio: TNC25 takes the radio's audio in over USB, keys PTT through the DigiRig's CM108 line, and serves standard <strong>KISS over TCP</strong> on the phone. Mesh25 for Android lists it as <strong>"TNC25 (this phone)"</strong> — one tap and the phone, a $20 interface and an HT are a complete packet station. And because TNC25 speaks plain TCP KISS, it is not married to Mesh25: APRSdroid, Woad or anything else that speaks KISS can use it too.</p>
+  <p>TNC25 is free software under the GPL-2, like Dire Wolf itself — the source is at <a href="https://github.com/LiaisonOS/TNC25">github.com/LiaisonOS/TNC25</a>. 1200 baud is validated on the air; 300 and 9600 pass loopback and await their RF bench time.</p>
+  <figure class="shot">
+    <img src="imgs/tnc25-action.jpg" alt="TNC25 in action">
+    <figcaption>TNC25 in action — DigiRig Lite on the USB port</figcaption>
+  </figure>
+
+  <h2>How they <span>stack</span></h2>
+  <ul>
+    <li><strong>At home:</strong> the shack station runs as always — Mesh25 Remote keeps it in your pocket.</li>
+    <li><strong>In the field with a hardware TNC:</strong> Mesh25 for Android + your Bluetooth or USB TNC.</li>
+    <li><strong>In the field with almost nothing:</strong> Mesh25 for Android + TNC25 + a DigiRig Lite + an HT. The phone does the rest.</li>
+  </ul>
+
+  <div class="note">
+    <strong>Early access.</strong> The Android apps are pre-official releases, available only on the <a href="../download.html">Downloads page</a> for the LiaisonOS followers — not on Google Play. Android 8.0+ (64-bit). Install the APK directly (allow &ldquo;install unknown apps&rdquo; for your browser).
+  </div>
+
+  <p>Get all three on the <a href="../download.html">Downloads page</a>, and the full Android story on the <a href="../mesh25.html">Mesh25 page</a>.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#6a9a7a;">Mesh25 for Android 1.1 &middot; Mesh25 Remote 1.0 &middot; TNC25 1.0 (Dire Wolf 1.8.1 core, GPL-2) &middot; Shipped with LiaisonOS 2.5.1 &middot; Built by VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>
