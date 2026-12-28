@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=EmComm Display Settings
+Comment=Set display resolution for LiaisonOS
+Exec=/opt/liaisonos/bin/li-set-display
+Icon=preferences-desktop-display
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-XFCE-Autostart-enabled=true
+StartupNotify=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=2

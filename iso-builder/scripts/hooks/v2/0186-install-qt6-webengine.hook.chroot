@@ -19,6 +19,7 @@ apt-get install -y \
   libqt6webenginewidgets6 \
   libqt6webengine6-data \
   libqt6webchannel6 \
-  libqt6serialport6
+  libqt6serialport6 \
+  libqt6websockets6
 
 echo "Qt6 runtime library installation complete"

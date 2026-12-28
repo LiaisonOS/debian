@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} - {{ t.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+    <style>
+    /* Theme-follow: the active LiaisonOS theme accent drives this app too. */
+    :root { --accent-primary: {{ colors.accent }}; --accent-secondary: {{ colors.mid }}; }
+    ::selection { background: {{ colors.accent }}; color: #1a1a1a; }
+    /* Sticky action bar: the form body scrolls, the Cancel / Delete / Save As /
+       Save row stays pinned and visible at the bottom of the window. */
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    .container { height: 100vh; }
+    .card { display: flex; flex-direction: column; height: 100vh; }
+    .card-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+    .card-footer { flex: 0 0 auto; box-shadow: 0 -4px 12px rgba(0,0,0,0.35); }
+    /* Diagnostic helpers (Find model + Test CAT) — additive, self-contained;
+       they never touch the save path. */
+    .id-find-row { display: flex; gap: 8px; align-items: center; }
+    .id-find-row input { flex: 1; }
+    .btn-find, .btn-test {
+        background: var(--bg-input, #2d2d2d); color: var(--accent-primary, #FFA500);
+        border: 1px solid var(--accent-primary, #FFA500); border-radius: 6px;
+        padding: 8px 14px; cursor: pointer; white-space: nowrap; font-size: 0.9rem;
+    }
+    .btn-find:hover, .btn-test:hover:enabled { background: var(--bg-hover, #353535); }
+    .btn-test:disabled { opacity: 0.5; cursor: default; }
+    .find-model-panel {
+        margin-top: 8px; border: 1px solid var(--border-color, #404040);
+        border-radius: 6px; background: var(--bg-input, #2d2d2d); padding: 8px;
+    }
+    .find-model-panel.hidden { display: none; }
+    .find-model-panel input { width: 100%; margin-bottom: 6px; }
+    .find-model-results { max-height: 220px; overflow-y: auto; }
+    .fm-row { padding: 6px 8px; border-radius: 4px; cursor: pointer;
+              color: var(--text-primary, #e0e0e0); font-size: 0.9rem; }
+    .fm-row:hover { background: var(--bg-hover, #353535); }
+    .fm-id { color: var(--accent-primary, #FFA500); font-weight: 700; margin-right: 6px; }
+    .fm-status { color: var(--text-secondary, #9e9e9e); font-size: 0.8rem; }
+    .fm-empty { color: var(--text-secondary, #9e9e9e); padding: 6px 8px; font-size: 0.9rem; }
+    .test-cat-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .test-result { font-size: 0.9rem; }
+    .test-result.test-ok  { color: var(--accent-success, #4ade80); }
+    .test-result.test-bad { color: var(--accent-danger, #f87171); }
+    .test-note { color: var(--text-secondary, #9e9e9e); font-size: 0.8rem; margin-top: 4px; }
+    .detect-com-row { margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-detect {
+        background: var(--bg-input, #2d2d2d); color: var(--accent-primary, #FFA500);
+        border: 1px solid var(--accent-primary, #FFA500); border-radius: 6px;
+        padding: 6px 12px; cursor: pointer; white-space: nowrap; font-size: 0.85rem;
+    }
+    .btn-detect:hover:enabled { background: var(--bg-hover, #353535); }
+    .btn-detect:disabled { opacity: 0.5; cursor: default; }
+    .detect-hint { display: block; color: var(--text-secondary, #9e9e9e); font-size: 0.8rem; margin-top: 4px; }
+    .btn-ptt {
+        background: var(--bg-input, #2d2d2d); color: var(--accent-primary, #FFA500);
+        border: 1px solid var(--accent-primary, #FFA500); border-radius: 6px;
+        padding: 8px 18px; cursor: pointer; white-space: nowrap; font-size: 0.9rem;
+        font-weight: 700; min-width: 64px; letter-spacing: 0.05em;
+    }
+    .btn-ptt:hover:enabled { background: var(--bg-hover, #353535); }
+    .btn-ptt:disabled { opacity: 0.6; cursor: default; }
+    .btn-ptt.ptt-on  { background: var(--accent-success, #4ade80); color: #0a0a0a; border-color: var(--accent-success, #4ade80); }
+    .btn-ptt.ptt-bad { background: var(--accent-danger, #f87171); color: #0a0a0a; border-color: var(--accent-danger, #f87171); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h1>{{ page_title }}</h1>
+            </div>
+            <div class="card-body">
+                <div id="alert" class="alert"></div>
+
+                <!-- Core Settings (always visible) -->
+                <div class="section">
+                    <div class="section-header">
+                        <h3>{{ t.core_section }}</h3>
+                    </div>
+                    <div class="section-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.vendor }} *</label>
+                                <input type="text" id="vendor" value="{{ radio.get('vendor', '') }}" placeholder="Icom, Yaesu, Kenwood...">
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.model }} *</label>
+                                <input type="text" id="model" value="{{ radio.get('model', '') }}" placeholder="IC-705, FT-891...">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>ID</label>
+                            <div class="id-preview" id="idPreview">{{ radio.get('id', '') }}</div>
+                        </div>
+                        <div class="form-group">
+                            <div class="toggle-label" style="justify-content:flex-start; gap:10px;">
+                                <label class="toggle">
+                                    <input type="checkbox" id="radio_enabled"
+                                        {% if radio.get('enabled', True) != false %}checked{% endif %}>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span>{{ t.radio_enabled }}</span>
+                            </div>
+                            <div class="id-preview">{{ t.radio_enabled_hint }}</div>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.bands }}</label>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" id="band_hf" {% if 'HF' in radio.get('bands', []) %}checked{% endif %}>
+                                    HF
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="band_vhf" {% if 'VHF' in radio.get('bands', []) %}checked{% endif %}>
+                                    VHF
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="band_uhf" {% if 'UHF' in radio.get('bands', []) %}checked{% endif %}>
+                                    UHF
+                                </label>
+                            </div>
+                        </div>
+                        <style>
+                        /* Native-select dark fix (see flask-select memory): appearance:none +
+                           background-color !important force our colours on the CLOSED box; the
+                           option rules colour the OS popup; chevron redrawn in-theme. */
+                        #usb_device, #audio_device, #kiss_baud, #bt_mac {
+                            -webkit-appearance:none !important; -moz-appearance:none !important; appearance:none !important;
+                            background-color:#0d0f0a !important; color:#e0e0e0 !important;
+                            border:1px solid #888; border-radius:4px; padding:7px 26px 7px 8px; font-size:14px;
+                            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23{{ colors.accent[1:] }}' d='M6 8.5L1.5 4h9z'/%3E%3C/svg%3E");
+                            background-repeat:no-repeat; background-position:right 8px center; background-size:11px;
+                        }
+                        #usb_device:focus, #audio_device:focus, #kiss_baud:focus, #bt_mac:focus { border-color:var(--accent-primary); outline:none; }
+                        #usb_device option, #audio_device option, #kiss_baud option, #bt_mac option { background:#0d0f0a !important; color:#e0e0e0 !important; }
+                        #usb_device option:checked, #audio_device option:checked, #kiss_baud option:checked, #bt_mac option:checked { background:{{ colors.mid }} !important; color:#fff !important; }
+                        </style>
+                        <div class="form-group">
+                            <label>{{ t.usb_device or 'USB Device (this rig)' }}</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="usb_device" style="flex:1;" onchange="updateTestButtons()"></select>
+                                <button type="button" class="btn-test" onclick="loadUsbDevices()" title="Rescan">&#8635;</button>
+                            </div>
+                            <div class="id-preview" id="usbSavedNote"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.sound_device }}</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="audio_device" style="flex:1;"></select>
+                                <button type="button" class="btn-test" onclick="loadSoundDevices()" title="Rescan">&#8635;</button>
+                            </div>
+                            <div class="id-preview">{{ t.sound_device_hint }}</div>
+                            <div class="id-preview" id="audioSavedNote"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="kiss_usb" onchange="updateTestButtons()" {% if radio.get('kiss_usb') %}checked{% endif %}>
+                                {{ t.kiss_usb }}
+                            </label>
+                            <div class="id-preview">{{ t.kiss_usb_hint }}</div>
+                            <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+                                <span>{{ t.kiss_baud }}</span>
+                                <select id="kiss_baud" style="width:140px;">
+                                    {% set _kb = ((radio.get('kiss_usb') or {}).get('baud', 9600))|string %}
+                                    {% for b in ['1200', '2400', '4800', '9600', '19200', '38400', '57600', '115200'] %}
+                                    <option value="{{ b }}" {% if b == _kb %}selected{% endif %}>{{ b }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- rigctrl Section -->
+                <div class="section">
+                    <div class="section-header" onclick="toggleSection('rigctrl')">
+                        <h3>{{ t.rigctrl_section }}</h3>
+                        <div class="toggle-label">
+                            <span>{{ t.enable_section }}</span>
+                            <label class="toggle" onclick="event.stopPropagation()">
+                                <input type="checkbox" id="enable_rigctrl" onchange="toggleSection('rigctrl')"
+                                    {% if radio.get('rigctrl') %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="section-body {% if not radio.get('rigctrl') %}hidden{% endif %}" id="section_rigctrl">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.hamlib_id }} *</label>
+                                <div class="id-find-row">
+                                    <input type="text" id="rigctrl_id" value="{{ radio.get('rigctrl', {}).get('id', '') }}" placeholder="3085">
+                                    <button type="button" class="btn-find" onclick="toggleFindModel()">{{ t.find_model }}</button>
+                                </div>
+                                <div class="find-model-panel hidden" id="findModelPanel">
+                                    <input type="text" id="findModelSearch" placeholder="{{ t.find_model_search }}" oninput="searchModels(this.value)" autocomplete="off">
+                                    <div class="find-model-results" id="findModelResults"></div>
+                                </div>
+                                <div class="input-hint">rigctld -m ID</div>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.baud_rate }}</label>
+                                <div class="custom-select" id="cs_rigctrl_baud" data-value="{{ radio.get('rigctrl', {}).get('baud', '') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_rigctrl_baud')">
+                                        <span class="cs-label">{{ radio.get('rigctrl', {}).get('baud', '--') or '--' }}</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        <div class="custom-select-option{% if not radio.get('rigctrl', {}).get('baud') %} selected{% endif %}" data-val="" onclick="selectOption('cs_rigctrl_baud','','--')">--</div>
+                                        {% for baud in ['4800', '9600', '19200', '38400', '57600', '115200'] %}
+                                        <div class="custom-select-option{% if radio.get('rigctrl', {}).get('baud') == baud %} selected{% endif %}" data-val="{{ baud }}" onclick="selectOption('cs_rigctrl_baud','{{ baud }}','{{ baud }}')">{{ baud }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.ptt_method }}</label>
+                                <div class="custom-select" id="cs_rigctrl_ptt" data-value="{{ radio.get('rigctrl', {}).get('ptt', 'RIG') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_rigctrl_ptt')">
+                                        <span class="cs-label">{{ radio.get('rigctrl', {}).get('ptt', 'RIG') }}</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        {% for ptt in ['RIG', 'RTS', 'DTR', 'NONE'] %}
+                                        <div class="custom-select-option{% if radio.get('rigctrl', {}).get('ptt', 'RIG') == ptt %} selected{% endif %}" data-val="{{ ptt }}" onclick="selectOption('cs_rigctrl_ptt','{{ ptt }}','{{ ptt }}')">{{ ptt }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.conf }}</label>
+                                <input type="text" id="rigctrl_conf" value="{{ radio.get('rigctrl', {}).get('conf', '') }}" placeholder="dcd_type=NONE">
+                            </div>
+                        </div>
+                        <div class="checkbox-group" style="margin-top: 4px;">
+                            <label>
+                                <input type="checkbox" id="rigctrl_pttOnly" {% if radio.get('rigctrl', {}).get('pttOnly') %}checked{% endif %}>
+                                {{ t.ptt_only }}
+                            </label>
+                            <label>
+                                <input type="checkbox" id="rigctrl_primeRig" {% if radio.get('rigctrl', {}).get('primeRig') %}checked{% endif %}>
+                                {{ t.prime_rig }}
+                            </label>
+                        </div>
+                        <div class="test-cat-row">
+                            <button type="button" class="btn-test" id="testCatBtn" onclick="testCat()">{{ t.test_cat }}</button>
+                            <span class="test-result" id="testCatResult"></span>
+                        </div>
+                        <div class="test-note" id="testNote">{{ t.test_hint }}</div>
+                        <div class="test-cat-row">
+                            <button type="button" class="btn-test" id="diagCatBtn" onclick="diagCat()">{{ t.diag_cat }}</button>
+                            <span class="test-result" id="diagCatResult"></span>
+                        </div>
+                        <div class="test-note">{{ t.diag_hint }}</div>
+                        <div class="test-cat-row">
+                            <button type="button" class="btn-ptt" id="pttBtn" onclick="togglePtt()">{{ t.ptt_test }}</button>
+                            <span class="test-result" id="pttResult"></span>
+                        </div>
+                        <div class="test-note">{{ t.ptt_hint }}</div>
+                    </div>
+                </div>
+
+                <!-- VARA FM Section -->
+                <div class="section">
+                    <div class="section-header" onclick="toggleSection('varafm')">
+                        <h3>{{ t.varafm_section }}</h3>
+                        <div class="toggle-label">
+                            <span>{{ t.enable_section }}</span>
+                            <label class="toggle" onclick="event.stopPropagation()">
+                                <input type="checkbox" id="enable_varafm" onchange="toggleSection('varafm')"
+                                    {% if radio.get('varafm') %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="section-body {% if not radio.get('varafm') %}hidden{% endif %}" id="section_varafm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.varafm_rig }}</label>
+                                <input type="text" id="varafm_rig" value="{{ radio.get('varafm', {}).get('rig', '') }}" placeholder="51">
+                                <small class="detect-hint">{{ t.varafm_rig_hint }}</small>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.ptt_port }}</label>
+                                <input type="text" id="varafm_pttPort" value="{{ radio.get('varafm', {}).get('pttPort', 'COM10') }}" placeholder="COM10">
+                                <div class="detect-com-row">
+                                    <button type="button" class="btn-detect" onclick="detectVaraCom()">{{ t.detect_com }}</button>
+                                    <span class="test-result" id="detectComResult"></span>
+                                </div>
+                                <small class="detect-hint">{{ t.detect_hint }}</small>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.ptt_via }}</label>
+                                {# VARA FM's PTTMode INI values — the OLD UI mislabeled
+                                   these as RTS/DTR, but 1 is actually CAT mode. The
+                                   RTS vs DTR line choice lives in the rts/dtr fields
+                                   below and only matters when pttVia = 2. #}
+                                <div class="custom-select" id="cs_varafm_pttVia" data-value="{{ radio.get('varafm', {}).get('pttVia', '2') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_varafm_pttVia')">
+                                        <span class="cs-label">{% set _v = radio.get('varafm', {}).get('pttVia', '2') %}{{ _v }} ({{ {'0':'VOX','1':'CAT','2':'COM (RTS/DTR)','3':'CM108'}.get(_v, '?') }})</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('pttVia') == '0' %} selected{% endif %}" data-val="0" onclick="selectOption('cs_varafm_pttVia','0','0 (VOX)')">0 (VOX)</div>
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('pttVia') == '1' %} selected{% endif %}" data-val="1" onclick="selectOption('cs_varafm_pttVia','1','1 (CAT)')">1 (CAT)</div>
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('pttVia', '2') == '2' %} selected{% endif %}" data-val="2" onclick="selectOption('cs_varafm_pttVia','2','2 (COM RTS/DTR)')">2 (COM RTS/DTR)</div>
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('pttVia') == '3' %} selected{% endif %}" data-val="3" onclick="selectOption('cs_varafm_pttVia','3','3 (CM108)')">3 (CM108)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.baud_rate }}</label>
+                                <input type="text" id="varafm_baud" value="{{ radio.get('varafm', {}).get('baud', '') }}" placeholder="19200">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.dtr }}</label>
+                                <div class="custom-select" id="cs_varafm_dtr" data-value="{{ radio.get('varafm', {}).get('dtr', '0') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_varafm_dtr')">
+                                        <span class="cs-label">{{ radio.get('varafm', {}).get('dtr', '0') }}</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('dtr', '0') == '0' %} selected{% endif %}" data-val="0" onclick="selectOption('cs_varafm_dtr','0','0')">0</div>
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('dtr') == '1' %} selected{% endif %}" data-val="1" onclick="selectOption('cs_varafm_dtr','1','1')">1</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.rts }}</label>
+                                <div class="custom-select" id="cs_varafm_rts" data-value="{{ radio.get('varafm', {}).get('rts', '0') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_varafm_rts')">
+                                        <span class="cs-label">{{ radio.get('varafm', {}).get('rts', '0') }}</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('rts', '0') == '0' %} selected{% endif %}" data-val="0" onclick="selectOption('cs_varafm_rts','0','0')">0</div>
+                                        <div class="custom-select-option{% if radio.get('varafm', {}).get('rts') == '1' %} selected{% endif %}" data-val="1" onclick="selectOption('cs_varafm_rts','1','1')">1</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bluetooth Section -->
+                <div class="section">
+                    <div class="section-header" onclick="toggleSection('bluetooth')">
+                        <h3>{{ t.bluetooth_section }}</h3>
+                        <div class="toggle-label">
+                            <span>{{ t.enable_section }}</span>
+                            <label class="toggle" onclick="event.stopPropagation()">
+                                <input type="checkbox" id="enable_bluetooth" onchange="toggleSection('bluetooth')"
+                                    {% if radio.get('bluetooth') %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="section-body {% if not radio.get('bluetooth') %}hidden{% endif %}" id="section_bluetooth">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.bt_device }}</label>
+                                <input type="text" id="bt_deviceName" value="{{ radio.get('bluetooth', {}).get('deviceName', '') }}" placeholder="TH-D74">
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.bt_channel }}</label>
+                                <div class="custom-select" id="cs_bt_channel" data-value="{{ radio.get('bluetooth', {}).get('channel', '1') }}">
+                                    <div class="custom-select-trigger" onclick="toggleDropdown('cs_bt_channel')">
+                                        <span class="cs-label">{{ radio.get('bluetooth', {}).get('channel', '1') }}</span>
+                                    </div>
+                                    <div class="custom-select-options">
+                                        <div class="custom-select-option{% if radio.get('bluetooth', {}).get('channel', '1') == '1' %} selected{% endif %}" data-val="1" onclick="selectOption('cs_bt_channel','1','1')">1</div>
+                                        <div class="custom-select-option{% if radio.get('bluetooth', {}).get('channel') == '2' %} selected{% endif %}" data-val="2" onclick="selectOption('cs_bt_channel','2','2')">2</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.bt_mac }}</label>
+                            <div class="id-find-row">
+                                <select id="bt_mac" data-saved="{{ radio.get('bluetooth', {}).get('mac', '') }}"
+                                        onchange="onBtMacPick()" style="flex:1;"></select>
+                                <button type="button" class="btn-test" onclick="loadBtDevices()" title="Rescan">&#8635;</button>
+                            </div>
+                            <div class="id-preview">{{ t.bt_mac_hint }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audio Section -->
+                <div class="section">
+                    <div class="section-header">
+                        <h3>{{ t.audio_section }}</h3>
+                        <input type="checkbox" id="enable_audio" checked style="display:none;">
+                    </div>
+                    <div class="section-body" id="section_audio">
+                        {% set av = audio_view(radio) %}
+                        {% set lv = av.levels %}
+                        <style>
+                        #audio_out_ctl, #audio_agc {
+                            -webkit-appearance:none !important; -moz-appearance:none !important; appearance:none !important;
+                            background-color:#0d0f0a !important; color:#e0e0e0 !important;
+                            border:1px solid #888; border-radius:4px; padding:7px 26px 7px 8px; font-size:14px; min-width:180px;
+                            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23{{ colors.accent[1:] }}' d='M6 8.5L1.5 4h9z'/%3E%3C/svg%3E");
+                            background-repeat:no-repeat; background-position:right 8px center; background-size:11px;
+                        }
+                        #audio_out_ctl:focus, #audio_agc:focus { border-color:var(--accent-primary); outline:none; }
+                        #audio_out_ctl option, #audio_agc option { background:#0d0f0a !important; color:#e0e0e0 !important; }
+                        #audio_out_ctl option:checked, #audio_agc option:checked { background:{{ colors.mid }} !important; color:#fff !important; }
+                        .audio-num { width:110px; padding:7px 8px; background-color:#0d0f0a !important; color:#e0e0e0 !important;
+                                     border:1px solid #888; border-radius:4px; font-size:14px; }
+                        .audio-num:focus { border-color:var(--accent-primary); outline:none; }
+                        .audio-num::placeholder { color:#777; }
+                        </style>
+                        <div class="test-note" style="margin-bottom:10px;">{{ t.audio_hint }}</div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.audio_out }}</label>
+                                <input type="number" class="audio-num" id="audio_out" min="0" max="100" step="1" value="{{ lv.get('out', '') }}" placeholder="42">
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.audio_in }}</label>
+                                <input type="number" class="audio-num" id="audio_in" min="0" max="100" step="1" value="{{ lv.get('in', '') }}" placeholder="31">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>{{ t.audio_monitor }}</label>
+                                <input type="number" class="audio-num" id="audio_monitor" min="0" max="100" step="1" value="{{ lv.get('monitor', '') }}" placeholder="52">
+                                <small class="detect-hint">{{ t.audio_monitor_hint }}</small>
+                            </div>
+                            <div class="form-group">
+                                <label>{{ t.audio_agc }}</label>
+                                <select id="audio_agc">
+                                    <option value="" {% if not lv.get('agc') %}selected{% endif %}>{{ t.audio_asis }}</option>
+                                    <option value="off" {% if lv.get('agc') == 'off' %}selected{% endif %}>{{ t.audio_off }}</option>
+                                    <option value="on" {% if lv.get('agc') == 'on' %}selected{% endif %}>{{ t.audio_on }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>{{ t.audio_out_ctl }}</label>
+                            <select id="audio_out_ctl">
+                                <option value="Speaker" {% if lv.get('out_control') != 'PCM' %}selected{% endif %}>Speaker</option>
+                                <option value="PCM" {% if lv.get('out_control') == 'PCM' %}selected{% endif %}>PCM</option>
+                            </select>
+                            <small class="detect-hint">{{ t.audio_out_ctl_hint }}</small>
+                        </div>
+                        {% if av.own_script %}
+                        <div class="test-note" id="audioOwnScript" data-script="{{ av.own_script }}">
+                            {{ t.audio_own_script }} <code>{{ av.own_script }}</code><br>{{ t.audio_own_script_hint }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Notes Section (always visible) -->
+                <div class="section">
+                    <div class="section-header">
+                        <h3>{{ t.notes_section }}</h3>
+                    </div>
+                    <div class="section-body">
+                        <div class="form-group">
+                            <textarea id="notes" placeholder="{{ t.notes_hint }}">{% for note in radio.get('notes', []) %}{{ note }}{% if not loop.last %}
+{% endif %}{% endfor %}</textarea>
+                            <div class="input-hint">{{ t.notes_hint }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field Notes Section (always visible) -->
+                <div class="section">
+                    <div class="section-header">
+                        <h3>{{ t.fieldnotes_section }}</h3>
+                    </div>
+                    <div class="section-body">
+                        <div class="form-group">
+                            <textarea id="fieldNotes" placeholder="{{ t.fieldnotes_hint }}">{% for note in radio.get('fieldNotes', []) %}{{ note }}{% if not loop.last %}
+{% endif %}{% endfor %}</textarea>
+                            <div class="input-hint">{{ t.fieldnotes_hint }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <a href="/" class="btn btn-secondary">{{ t.cancel }}</a>
+                {% if mode == 'edit' %}
+                <button class="btn btn-danger" onclick="deleteRadioFromEditor(this)">{{ t.delete }}</button>
+                <button class="btn btn-secondary" onclick="saveRadio(true)">{{ t.save_as }}</button>
+                {% endif %}
+                <button class="btn btn-primary" onclick="saveRadio(false)">{{ t.save }}</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const MODE = '{{ mode }}';
+    const ORIGINAL_FILENAME = '{{ filename }}';
+
+    /* ---- USB device binding (rig pool) ---- */
+    const SAVED_USB = {{ radio.get('usb', {}) | tojson }};
+    var USB_DEVICES = [];
+    function usbMatches(d, s) {
+        if (!s) return false;
+        if (s.serial && d.serial && s.serial === d.serial) return true;
+        // The node (/dev/ttyUSBn) is NOT an identity: unplug an adapter and its
+        // name goes to another one. Matching on it made the form select ANOTHER
+        // radio's adapter for an unplugged radio, and Save then stored that
+        // adapter as this radio's own. It only counts when neither side has a
+        // serial number or a by-id name to go by.
+        if (!s.serial && !s.by_id && !d.serial && s.node && d.node && s.node === d.node) return true;
+        if (s.by_id && d.by_id && s.by_id === d.by_id) return true;
+        return false;
+    }
+    /* Sent here from the list because this radio's USB device was not detected:
+       say so and highlight the USB list, so the operator picks the device that
+       IS connected. */
+    function guideRebind() {
+        if (!/[?&]rebind=1/.test(window.location.search)) return;
+        var sel = document.getElementById('usb_device');
+        if (!sel) return;
+        var box = sel.closest('.form-group') || sel.parentNode;
+        box.style.cssText += ';border:2px solid #FFA500;border-radius:6px;padding:10px;box-shadow:0 0 12px rgba(255,165,0,.55);';
+        var n = document.getElementById('liRebindNote');
+        if (!n) {
+            n = document.createElement('div');
+            n.id = 'liRebindNote';
+            n.style.cssText = 'margin:0 0 8px 0;padding:8px 10px;background:#3a2a05;color:#ffd58a;border:1px solid #FFA500;border-radius:4px;font-size:14px;line-height:1.4;';
+            n.textContent = {{ t.rebind_notice|tojson }};
+            box.insertBefore(n, box.firstChild);
+        }
+        box.scrollIntoView({block: 'center'});
+        sel.focus();
+    }
+
+    function loadUsbDevices() {
+        var sel = document.getElementById('usb_device');
+        var note = document.getElementById('usbSavedNote');
+        fetch('/api/usb-devices?editing=' + encodeURIComponent(ORIGINAL_FILENAME || '')).then(function(r){ return r.json(); }).then(function(res){
+            USB_DEVICES = res.devices || [];
+            sel.innerHTML = '';
+            var none = document.createElement('option');
+            none.value = ''; none.textContent = '— none —';
+            sel.appendChild(none);
+            var matched = false;
+            USB_DEVICES.forEach(function(d){
+                var o = document.createElement('option');
+                o.value = d.node;
+                o.textContent = (d.name || d.by_id) + (d.serial ? ' [' + d.serial + ']' : '')
+                              + (d.port_path ? ' @' + d.port_path : '');
+                // An interface may serve several radios (one enabled at a time):
+                // say who already uses it instead of hiding it.
+                if (d.used_by && d.used_by.length) {
+                    o.textContent += '  \u2014 used by ' + d.used_by.map(function (u) {
+                        return u.model + (u.enabled ? '' : ' (disabled)'); }).join(', ');
+                }
+                sel.appendChild(o);
+                if (usbMatches(d, SAVED_USB)) { o.selected = true; matched = true; }
+            });
+            var hasSaved = SAVED_USB && (SAVED_USB.serial || SAVED_USB.node || SAVED_USB.by_id);
+            if (hasSaved && !matched) {
+                var o = document.createElement('option');
+                o.value = '__saved__';
+                o.textContent = '[saved] ' + (SAVED_USB.name || SAVED_USB.by_id || SAVED_USB.serial) + ' (not detected on this computer)';
+                o.selected = true;
+                sel.appendChild(o);
+                note.textContent = 'Bound device not detected now — plug it in and Rescan, or confirm with the CAT test.';
+            } else {
+                note.textContent = matched ? 'Matched the saved device.' : '';
+            }
+            updateTestButtons();
+        }).catch(function(){ note.textContent = 'Could not read USB devices.'; });
+    }
+    function getSelectedUsb() {
+        var v = document.getElementById('usb_device').value;
+        if (v === '') return null;
+        if (v === '__saved__') return SAVED_USB;
+        for (var i = 0; i < USB_DEVICES.length; i++) {
+            if (USB_DEVICES[i].node === v) return USB_DEVICES[i];
+        }
+        return null;
+    }
+    loadUsbDevices();
+    guideRebind();
+
+    /* ---- Sound interface: binds a radio that has NO CAT serial port (DigiRig
+           Lite, SignaLink, VOX). Identified by the USB port it is plugged into. ---- */
+    const SAVED_AUDIO = {{ radio.get('audio_usb', {}) | tojson }};
+    var SOUND_DEVICES = [];
+    function loadSoundDevices() {
+        var sel = document.getElementById('audio_device');
+        var note = document.getElementById('audioSavedNote');
+        fetch('/api/sound-devices?editing=' + encodeURIComponent(ORIGINAL_FILENAME || '')).then(function(r){ return r.json(); }).then(function(res){
+            SOUND_DEVICES = res.devices || [];
+            sel.innerHTML = '';
+            var none = document.createElement('option');
+            none.value = ''; none.textContent = '\u2014 none \u2014';
+            sel.appendChild(none);
+            var matched = false;
+            SOUND_DEVICES.forEach(function(d){
+                var o = document.createElement('option');
+                o.value = d.port_path;
+                o.textContent = d.name + ' [' + d.card_id + '] @' + d.port_path;
+                // A sound card that is part of another radio's CAT interface is
+                // not a free sound interface: say so.
+                if (d.part_of && d.part_of.length) {
+                    o.textContent += '  \u2014 sound card of ' + d.part_of.join(', ');
+                }
+                if (d.used_by && d.used_by.length) {
+                    o.textContent += '  \u2014 used by ' + d.used_by.map(function (u) {
+                        return u.model + (u.enabled ? '' : ' (disabled)'); }).join(', ');
+                }
+                sel.appendChild(o);
+                if (SAVED_AUDIO && SAVED_AUDIO.port_path && SAVED_AUDIO.port_path === d.port_path) { o.selected = true; matched = true; }
+            });
+            var hasSaved = SAVED_AUDIO && SAVED_AUDIO.port_path;
+            if (hasSaved && !matched) {
+                var o = document.createElement('option');
+                o.value = '__saved__';
+                o.textContent = '[saved] ' + (SAVED_AUDIO.name || 'sound interface') + ' @' + SAVED_AUDIO.port_path + ' (not plugged in)';
+                o.selected = true;
+                sel.appendChild(o);
+                note.textContent = 'Saved sound interface not detected now \u2014 plug it into the same USB port and Rescan, or pick it again.';
+            } else {
+                note.textContent = matched ? 'Matched the saved sound interface.' : '';
+            }
+        }).catch(function(){ note.textContent = 'Could not read the sound interfaces.'; });
+    }
+    function getSelectedAudio() {
+        var v = document.getElementById('audio_device').value;
+        if (v === '') return null;
+        if (v === '__saved__') return SAVED_AUDIO;
+        for (var i = 0; i < SOUND_DEVICES.length; i++) {
+            if (SOUND_DEVICES[i].port_path === v) {
+                return {port_path: SOUND_DEVICES[i].port_path, name: SOUND_DEVICES[i].name,
+                        card_id: SOUND_DEVICES[i].card_id};
+            }
+        }
+        return null;
+    }
+    loadSoundDevices();
+
+    /* A radio with no CAT/PTT serial device (sound interface only) has nothing
+       for the CAT and PTT tests to talk to: grey both buttons out and say why. */
+    function updateTestButtons() {
+        // A KISS TNC radio has no CAT either - and its port must never be opened
+        // and closed by a test (that drops a TH-D72 out of KISS).
+        var noCat = (document.getElementById('usb_device').value === '') ||
+                    document.getElementById('kiss_usb').checked;
+        var cat = document.getElementById('testCatBtn'), ptt = document.getElementById('pttBtn');
+        var note = document.getElementById('testNote');
+        if (cat) cat.disabled = noCat;
+        if (ptt) ptt.disabled = noCat;
+        var dg = document.getElementById('diagCatBtn');
+        if (dg) dg.disabled = noCat;
+        if (note) note.textContent = noCat ? {{ t.test_no_cat|tojson }} : {{ t.test_hint|tojson }};
+    }
+
+    /* ---- Bluetooth TNC: pick a PAIRED device instead of typing a MAC. The
+            picker binds the HT — selecting it also fills Device Name. ---- */
+    var BT_SELECT_LABEL = {{ t.select_bt|tojson }};
+    var BT_NOT_PAIRED = {{ t.not_paired|tojson }};
+    var BT_LIST_LOADED = false;
+    function loadBtDevices() {
+        var sel = document.getElementById('bt_mac');
+        if (!sel) return;
+        var saved = sel.getAttribute('data-saved') || '';
+        fetch('/api/bt-devices').then(function (r) { return r.json(); }).then(function (res) {
+            var devs = res.devices || [];
+            sel.innerHTML = '';
+            var o0 = document.createElement('option');
+            o0.value = ''; o0.textContent = BT_SELECT_LABEL; sel.appendChild(o0);
+            var savedSeen = false;
+            devs.forEach(function (d) {
+                var o = document.createElement('option');
+                o.value = d.mac; o.setAttribute('data-name', d.name || '');
+                o.textContent = (d.name || '?') + ' (' + d.mac + ')';
+                if (saved && d.mac.toLowerCase() === saved.toLowerCase()) { o.selected = true; savedSeen = true; }
+                sel.appendChild(o);
+            });
+            if (saved && !savedSeen) {   // keep an unpaired saved MAC visible/selectable
+                var os = document.createElement('option');
+                os.value = saved; os.textContent = saved + ' — ' + BT_NOT_PAIRED; os.selected = true;
+                sel.appendChild(os);
+            }
+            BT_LIST_LOADED = true;
+        }).catch(function () {});
+    }
+    function onBtMacPick() {
+        var sel = document.getElementById('bt_mac');
+        var opt = sel.options[sel.selectedIndex];
+        var name = opt ? opt.getAttribute('data-name') : '';
+        if (name) {
+            var dn = document.getElementById('bt_deviceName');
+            if (dn) dn.value = name;   // bind: Device Name follows the paired device
+        }
+    }
+    loadBtDevices();
+
+    /* ---- Custom dropdown logic ---- */
+    function toggleDropdown(id) {
+        var el = document.getElementById(id);
+        var wasOpen = el.classList.contains('open');
+        // Close all dropdowns first
+        document.querySelectorAll('.custom-select.open').forEach(function(s) {
+            s.classList.remove('open');
+        });
+        if (!wasOpen) {
+            el.classList.add('open');
+        }
+    }
+
+    function selectOption(selectId, value, label) {
+        var el = document.getElementById(selectId);
+        el.setAttribute('data-value', value);
+        el.querySelector('.cs-label').textContent = label;
+        // Update selected class
+        el.querySelectorAll('.custom-select-option').forEach(function(opt) {
+            opt.classList.toggle('selected', opt.getAttribute('data-val') === value);
+        });
+        el.classList.remove('open');
+    }
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.custom-select')) {
+            document.querySelectorAll('.custom-select.open').forEach(function(s) {
+                s.classList.remove('open');
+            });
+        }
+    });
+
+    /* ---- Helper to read custom select value ---- */
+    function getSelectValue(id) {
+        return document.getElementById(id).getAttribute('data-value') || '';
+    }
+
+    /* ---- Core logic ---- */
+    function slugify(text) {
+        return text.toLowerCase().trim()
+            .replace(/[()]+/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .replace(/-+/g, '-');
+    }
+
+    function updateIdPreview() {
+        var vendor = document.getElementById('vendor').value.trim();
+        var model = document.getElementById('model').value.trim();
+        var id = slugify(vendor + '-' + model);
+        document.getElementById('idPreview').textContent = id || '--';
+    }
+
+    document.getElementById('vendor').addEventListener('input', updateIdPreview);
+    document.getElementById('model').addEventListener('input', updateIdPreview);
+
+    function toggleSection(name) {
+        var checkbox = document.getElementById('enable_' + name);
+        var body = document.getElementById('section_' + name);
+        if (checkbox.checked) {
+            body.classList.remove('hidden');
+        } else {
+            body.classList.add('hidden');
+        }
+    }
+
+    function showAlert(message, type) {
+        var alert = document.getElementById('alert');
+        alert.textContent = message;
+        alert.className = 'alert alert-' + type + ' show';
+        alert.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    }
+
+    function getBands() {
+        var bands = [];
+        if (document.getElementById('band_hf').checked) bands.push('HF');
+        if (document.getElementById('band_vhf').checked) bands.push('VHF');
+        if (document.getElementById('band_uhf').checked) bands.push('UHF');
+        return bands;
+    }
+
+    function saveRadio(asNew) {
+        var data = {
+            vendor: document.getElementById('vendor').value.trim(),
+            model: document.getElementById('model').value.trim(),
+            bands: getBands(),
+        };
+
+        // Save overwrites/renames the original; Save As writes a NEW radio
+        // (duplicate) and leaves the original untouched.
+        if (!asNew && MODE === 'edit' && ORIGINAL_FILENAME) {
+            data._original_filename = ORIGINAL_FILENAME;
+        }
+        if (asNew) {
+            var _curSlug = slugify(data.vendor + '-' + data.model);
+            var _origBase = (ORIGINAL_FILENAME || '').replace(/\.bt\.json$|\.json$/, '');
+            // No ' (Copy)' here any more: the server numbers a name that is
+            // already used by another saved radio ('... 2', '... 3').
+        }
+
+        // rigctrl
+        if (document.getElementById('enable_rigctrl').checked) {
+            data.rigctrl = {
+                id: document.getElementById('rigctrl_id').value.trim(),
+                ptt: getSelectValue('cs_rigctrl_ptt'),
+            };
+            var baud = getSelectValue('cs_rigctrl_baud');
+            if (baud) data.rigctrl.baud = baud;
+            var conf = document.getElementById('rigctrl_conf').value.trim();
+            if (conf) data.rigctrl.conf = conf;
+            if (document.getElementById('rigctrl_pttOnly').checked) data.rigctrl.pttOnly = 'true';
+            if (document.getElementById('rigctrl_primeRig').checked) data.rigctrl.primeRig = true;
+        }
+
+        // varafm
+        if (document.getElementById('enable_varafm').checked) {
+            data.varafm = {
+                rig: document.getElementById('varafm_rig').value.trim(),
+                pttPort: document.getElementById('varafm_pttPort').value.trim(),
+                pttVia: getSelectValue('cs_varafm_pttVia'),
+                baud: document.getElementById('varafm_baud').value.trim(),
+                dtr: getSelectValue('cs_varafm_dtr'),
+                rts: getSelectValue('cs_varafm_rts'),
+            };
+        }
+
+        // bluetooth
+        if (document.getElementById('enable_bluetooth').checked) {
+            data.bluetooth = {
+                deviceName: document.getElementById('bt_deviceName').value.trim(),
+                channel: getSelectValue('cs_bt_channel'),
+                mac: document.getElementById('bt_mac').value.trim(),
+            };
+            // The address list is filled a moment AFTER the form opens. Saving
+            // before it arrived (or when it could not be read) sent an empty
+            // address and the saved one was lost. Until the list has loaded,
+            // the saved address stands.
+            if (!BT_LIST_LOADED) {
+                data.bluetooth.mac = (document.getElementById('bt_mac').getAttribute('data-saved') || '').trim();
+            }
+        }
+
+        // audio
+        if (document.getElementById('enable_audio').checked) {
+            var lv = {};
+            ['out', 'in', 'monitor'].forEach(function (k) {
+                var v = document.getElementById('audio_' + k).value.trim();
+                if (v !== '') lv[k] = v;
+            });
+            var agc = document.getElementById('audio_agc').value;
+            if (agc) lv.agc = agc;
+            if (lv.out !== undefined) lv.out_control = document.getElementById('audio_out_ctl').value;
+            var own = document.getElementById('audioOwnScript');
+            data.audio = {levels: lv, script: own ? own.getAttribute('data-script') : ''};
+        }
+
+        // USB bind (rig pool) — the device the operator matched to this rig
+        var usb = getSelectedUsb();
+        if (usb) data.usb = usb;
+        // No CAT serial port: the radio is bound by its sound interface instead.
+        var au = getSelectedAudio();
+        if (au && !usb) data.audio_usb = au;
+        // Radio with its own KISS TNC on USB (TH-D72...).
+        if (document.getElementById('kiss_usb').checked) {
+            data.kiss_usb = {enabled: true, baud: parseInt(document.getElementById('kiss_baud').value, 10) || 9600};
+        }
+
+        // Enabled switch: a disabled radio keeps its settings but is not offered.
+        data.enabled = document.getElementById('radio_enabled').checked;
+
+        // notes
+        data.notes = document.getElementById('notes').value;
+        data.fieldNotes = document.getElementById('fieldNotes').value;
+
+        postSave(data);
+    }
+
+    // The interface picked may already serve another enabled radio. The server
+    // then answers need_confirm with the question; on OK we save again with the
+    // confirmation, and the other radio is disabled (it keeps its settings).
+    function postSave(data) {
+        fetch('/api/save', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            if (result.success) {
+                window.location.href = '/';
+            } else if (result.need_confirm) {
+                if (window.confirm(result.error)) {
+                    data._confirm_disable_others = true;
+                    postSave(data);
+                }
+            } else {
+                showAlert(result.error, 'error');
+            }
+        })
+        .catch(function() {
+            showAlert('Error communicating with server', 'error');
+        });
+    }
+
+    /* ---- Delete (edit view only). Two-tap arm so a stray touch can't wipe a
+           rig; the button re-labels to the confirm prompt for 4 s. ---- */
+    var _delArmed = false, _delTimer = null;
+    function deleteRadioFromEditor(btn) {
+        if (!ORIGINAL_FILENAME) return;
+        if (!_delArmed) {
+            _delArmed = true;
+            btn.dataset.label = btn.textContent;
+            btn.textContent = {{ t.confirm_delete|tojson }};
+            _delTimer = setTimeout(function () {
+                _delArmed = false;
+                btn.textContent = btn.dataset.label || {{ t.delete|tojson }};
+            }, 4000);
+            return;
+        }
+        clearTimeout(_delTimer);
+        _delArmed = false;
+        fetch('/api/delete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({filename: ORIGINAL_FILENAME})
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res.success) { window.location.href = '/'; }
+            else {
+                showAlert(res.error, 'error');
+                btn.textContent = btn.dataset.label || {{ t.delete|tojson }};
+            }
+        })
+        .catch(function () { showAlert('Error communicating with server', 'error'); });
+    }
+
+    /* ---- Find model: read-only lookup; only fills the Rig ID field ---- */
+    var _findTimer = null;
+    function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function toggleFindModel() {
+        var p = document.getElementById('findModelPanel');
+        p.classList.toggle('hidden');
+        if (!p.classList.contains('hidden')) {
+            var s = document.getElementById('findModelSearch');
+            s.focus();
+            searchModels(s.value);
+        }
+    }
+    function searchModels(q) {
+        if (_findTimer) clearTimeout(_findTimer);
+        _findTimer = setTimeout(function () {
+            fetch('/api/rig-models?q=' + encodeURIComponent(q))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var box = document.getElementById('findModelResults');
+                    if (!d.available) { box.innerHTML = '<div class="fm-empty">rigctl not found on this system</div>'; return; }
+                    if (!d.models.length) { box.innerHTML = '<div class="fm-empty">No match</div>'; return; }
+                    box.innerHTML = d.models.map(function (m) {
+                        var st = m.status ? ' <span class="fm-status">' + escapeHtml(m.status) + '</span>' : '';
+                        return '<div class="fm-row" onclick="pickModel(\'' + m.id + '\')">' +
+                               '<span class="fm-id">' + escapeHtml(m.id) + '</span>' +
+                               escapeHtml(m.label || '') + st + '</div>';
+                    }).join('');
+                })
+                .catch(function () {});
+        }, 250);
+    }
+    function pickModel(id) {
+        document.getElementById('rigctrl_id').value = id;
+        document.getElementById('findModelPanel').classList.add('hidden');
+    }
+
+    /* ---- Test CAT: transient probe; never writes config ---- */
+    function testCat() {
+        var btn = document.getElementById('testCatBtn');
+        var res = document.getElementById('testCatResult');
+        btn.disabled = true;
+        res.className = 'test-result';
+        res.textContent = 'Testing… (a few seconds)';
+        fetch('/api/test-cat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                device: (getSelectedUsb() || {}).node || '',
+                id: document.getElementById('rigctrl_id').value.trim(),
+                baud: getSelectValue('cs_rigctrl_baud'),
+                ptt: getSelectValue('cs_rigctrl_ptt'),
+                conf: document.getElementById('rigctrl_conf').value.trim()
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            btn.disabled = false;
+            res.className = 'test-result ' + (d.ok ? 'test-ok' : 'test-bad');
+            res.textContent = d.message + (d.detail ? ('  [' + d.detail + ']') : '');
+        })
+        .catch(function () {
+            btn.disabled = false;
+            res.className = 'test-result test-bad';
+            res.textContent = 'Server communication error';
+        });
+    }
+
+    /* ---- Diagnostic report: the CAT test at full Hamlib debug, saved to a
+       file in Documents. Keys nothing; refused while a mode holds the radio. ---- */
+    function diagCat() {
+        var btn = document.getElementById('diagCatBtn');
+        var res = document.getElementById('diagCatResult');
+        btn.disabled = true;
+        res.className = 'test-result';
+        res.textContent = 'Running… (up to 12 seconds)';
+        fetch('/api/diag-cat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                device: (getSelectedUsb() || {}).node || '',
+                id: document.getElementById('rigctrl_id').value.trim(),
+                baud: getSelectValue('cs_rigctrl_baud'),
+                ptt: getSelectValue('cs_rigctrl_ptt'),
+                conf: document.getElementById('rigctrl_conf').value.trim(),
+                vendor: document.getElementById('vendor').value.trim(),
+                model: document.getElementById('model').value.trim()
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            btn.disabled = false;
+            res.className = 'test-result ' + (d.ok ? 'test-ok' : 'test-bad');
+            res.textContent = d.message;
+        })
+        .catch(function () {
+            btn.disabled = false;
+            res.className = 'test-result test-bad';
+            res.textContent = 'Server communication error';
+        });
+    }
+
+    /* ---- Test PTT: keys the rig through the live rigctld (no mode). Green =
+       actually transmitting, red = failed. Auto-releases after 10 s and on
+       leaving the page so a test can't leave the rig stuck keyed. ---- */
+    var PTT_LABEL = {{ t.ptt_test | tojson }};
+    var pttOn = false;
+    var pttTimer = null;
+    var PTT_MAX_MS = 10000;
+
+    function clearPttTimer() { if (pttTimer) { clearTimeout(pttTimer); pttTimer = null; } }
+
+    function renderPtt(d) {
+        var btn = document.getElementById('pttBtn');
+        var res = document.getElementById('pttResult');
+        btn.classList.remove('ptt-on', 'ptt-bad');
+        if (!d.ok) {
+            pttOn = false;
+            btn.classList.add('ptt-bad');
+            btn.textContent = PTT_LABEL;
+            res.className = 'test-result test-bad';
+        } else if (d.ptt) {
+            pttOn = true;
+            btn.classList.add('ptt-on');
+            btn.textContent = 'ON AIR';
+            res.className = 'test-result test-ok';
+        } else {
+            pttOn = false;
+            btn.textContent = PTT_LABEL;
+            res.className = 'test-result';
+        }
+        res.textContent = d.message || '';
+    }
+
+    function setPtt(on, cb) {
+        var u = getSelectedUsb() || {};
+        fetch('/api/ptt', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                on: on,
+                device: u.node || '',
+                id: document.getElementById('rigctrl_id').value.trim(),
+                baud: getSelectValue('cs_rigctrl_baud'),
+                ptt: getSelectValue('cs_rigctrl_ptt')
+            })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { cb(d); })
+        .catch(function () { cb({ok: false, ptt: false, message: 'Server communication error'}); });
+    }
+
+    function togglePtt() {
+        var btn = document.getElementById('pttBtn');
+        btn.disabled = true;
+        if (!pttOn) {
+            setPtt(true, function (d) {
+                btn.disabled = false;
+                renderPtt(d);
+                if (d.ok && d.ptt) {       // safety auto-release
+                    clearPttTimer();
+                    pttTimer = setTimeout(function () { if (pttOn) togglePtt(); }, PTT_MAX_MS);
+                }
+            });
+        } else {
+            clearPttTimer();
+            setPtt(false, function (d) { btn.disabled = false; renderPtt(d); });
+        }
+    }
+
+    // Hard safety: if the page is closed/navigated while keyed, release PTT.
+    window.addEventListener('beforeunload', function () {
+        if (pttOn && navigator.sendBeacon) {
+            navigator.sendBeacon('/api/ptt',
+                new Blob([JSON.stringify({on: false})], {type: 'application/json'}));
+        }
+    });
+
+    /* ---- Detect COM: read-only; finds which Wine COM reaches the rig and
+       fills the port field. Never writes config. ---- */
+    function detectVaraCom() {
+        var btn = document.querySelector('.btn-detect');
+        var res = document.getElementById('detectComResult');
+        btn.disabled = true;
+        res.className = 'test-result';
+        res.textContent = 'Detecting…';
+        fetch('/api/detect-vara-com?editing=' + encodeURIComponent(ORIGINAL_FILENAME || '') +
+              '&device=' + encodeURIComponent((getSelectedUsb() || {}).node || ''))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            btn.disabled = false;
+            if (!d.available) {
+                res.className = 'test-result test-bad';
+                res.textContent = d.message;
+                return;
+            }
+            if (d.recommended) {
+                document.getElementById('varafm_pttPort').value = d.recommended;
+            }
+            res.className = 'test-result ' + (d.etcat_exists ? 'test-ok' : 'test-result');
+            res.textContent = d.message;
+        })
+        .catch(function () {
+            btn.disabled = false;
+            res.className = 'test-result test-bad';
+            res.textContent = 'Server communication error';
+        });
+    }
+    </script>
+</body>
+</html>

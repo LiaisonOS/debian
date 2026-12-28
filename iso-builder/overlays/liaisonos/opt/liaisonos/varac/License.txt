@@ -1,0 +1,158 @@
+Hi guys,
+I know nobody likes reading legal text, so here's the short version. If you play fair, we're all good.
+
+- VarAC is free for licensed ham radio operators and CB operators. Use it under your own ham radio/CB callsign only.
+- If an organization wants to run it with staff who don't hold their own ham or CB callsign, that's what SafecomLink (a separate commercial product, not part of VarAC) is for: safecomlink.com.
+- Don't sell it or charge for it. Download it only from varac-hamradio.com, and please don't put it up anywhere else.
+- Don't copy it. No reverse engineering, no decompiling, and no cloning it with AI tools. Free to use doesn't mean free to copy.
+- Don't use the VarAC name or logo on your own product or project.
+- Your radio, your responsibility. VarAC keys your rig, sometimes for long stretches. Keep an eye on power, SWR and heat. I can't take responsibility for any damage to your radio, computer or anything else.
+- Use a legal copy of VARA (free or paid) or another VarAC official supported modem.
+- Be nice. No offensive language, no politics, and stay within the rules of your license.
+- These terms can change. VarAC is an off-grid tool, so it can't tell you when they do. Check the website now and then.
+
+That's it. Enjoy VarAC :)
+73, Irad 4Z1AC
+
+This summary is here to help. It doesn't replace the full Terms of Use below, and if the two ever differ, the full Terms apply.
+
+-----
+
+Terms of Use
+Last updated: October 31, 2026
+
+These Terms of Use ("Terms") govern your download, installation and use of VarAC ("Software/Website"), including the VarAC software, its on-air protocol, the varac-hamradio.com websites, VarAC Academy and the official VarAC online forums, Facebook group and Telegram group. VarAC is a free radio-messaging application for the amateur-radio and CB community. It is developed and owned by Irad Deutsch (4Z1AC) ("the Owner", "we", "us"). By downloading, installing, opening or using the Software/Website, or by clicking "I agree", you agree to be bound by these Terms and our Privacy Policy. If you do not agree with any part of these Terms, you must not download, install or use the Software/Website.
+
+1. Free Use of the Software
+
+1.1. VarAC is provided free of charge. No license is sold for it, and no payment, key or activation is needed to use it. Subject to these Terms, the Owner gives you a personal, free, non-exclusive, non-transferable and revocable permission to install and run the official, unmodified Software on computers you own or control, for radio use as described in sections 1.3 and 1.4.
+
+1.2. All rights not expressly granted in these Terms are reserved by the Owner. Your permission to use the Software gives you no rights in the Software's source code, object code, design, protocol, names or logos.
+
+1.3. Who may use VarAC. The Software is intended only for licensed amateur-radio operators and for Citizens Band (CB) operators. You may use it only if you hold a valid amateur-radio license, or if you operate on CB frequencies in accordance with the rules of your country. You may not use the Software on any other radio service.
+
+1.4. Use for organizations. You may use the Software to support any organization, such as a club, non-governmental organization, emergency group or government body, as long as each station is operated by a licensed amateur-radio operator under their own callsign, or by a CB operator on CB frequencies, and within the rules of that radio service. Any other use by or for an organization is not permitted under these Terms. This includes stations operated by staff without their own amateur-radio license or CB callsign, use under an organizational or commercial radio license, and use on any frequency outside the amateur-radio or CB bands. SafecomLink, a separate commercial product that is not part of VarAC and is not covered by these Terms, may suit these uses. Please see https://www.safecomlink.com.
+
+1.5. Because the Software is free, the Owner has no obligation to provide support, updates or any particular feature, and may change, suspend or discontinue the Software, or any version or feature of it, at any time.
+
+1.6. You agree to use the Software/Website only for lawful purposes and in a manner that does not infringe the rights of others, and not to use it in any way that could damage, disable, overburden or impair the Software/Website or interfere with any other party's use of it.
+
+2. Ownership and Intellectual Property
+
+2.1. VarAC is free to use, but it is not free to copy. The Software/Website and all rights in it are the property of the Owner and are protected by copyright, trademark, trade-secret and other laws. This includes:
+
+(a) the software in any form, including source code, object code, binaries, installers and updates;
+
+(b) its on-air and network protocol, including its message tags, packet and frame formats, command sequences, handshakes and the rules by which stations exchange data;
+
+(c) its features and their design, logic and workflows, such as last-heard peeking, relays, broadcasts, beacons, Vmail and file transfer;
+
+(d) its user interface, including screens, layouts, texts, icons, sounds and translations;
+
+(e) the varac-hamradio.com website content, screenshots and videos, VarAC Academy courses, and the official VarAC online forums, Facebook group and Telegram group, including their names, branding and the content the Owner publishes in them.
+
+2.2. Content written by community members, such as user manuals, guides and posts in the forums and groups, belongs to its authors. Members may not use their content to copy or describe the Software in breach of section 3.
+
+2.3. The non-public parts of the Software, including its source code, internal logic and any protocol details not published by the Owner, are the Owner's confidential information and trade secrets. You may observe VarAC transmissions on the air as amateur-radio regulations allow, but you may not use what you observe in breach of section 3.
+
+3. Prohibited Activities
+
+You may not, and may not help, instruct or allow any other person, or any artificial-intelligence system or automated tool, to:
+
+3.1. Copying and modification. Copy, reproduce, modify, patch, translate, port, adapt or create derivative works of the Software or any part of it, in any programming language or on any platform.
+
+3.2. Reverse engineering. Reverse engineer, decompile, disassemble, de-obfuscate, or otherwise attempt to obtain the Software's source code, internal logic, algorithms or non-public protocol details, including by running the Software under a debugger, decompiler or memory inspector, or by capturing and analysing its traffic in order to reconstruct its protocol.
+
+3.3. Artificial-intelligence analysis. Upload, paste, feed or submit the Software, or any material derived from it, to any artificial-intelligence or machine-learning system for the purpose of analysing, explaining, reproducing, translating, porting or generating software, protocols or documentation that copy or imitate the Software. "Material derived from it" includes binaries, decompiled or disassembled code, screenshots, user-interface texts, protocol captures and descriptions of the Software's behaviour. "Artificial-intelligence system" includes chatbots, code assistants, coding agents and model APIs.
+
+3.4. Artificial-intelligence training. Use the Software, its website content, VarAC Academy material, the official VarAC forums and groups, or its on-air traffic to train, fine-tune, evaluate, ground or build retrieval data for any artificial-intelligence or machine-learning model.
+
+3.5. Scraping. Use robots, crawlers, scrapers or other automated means to copy content from the varac-hamradio.com websites, VarAC Academy or the official VarAC forums and groups.
+
+3.6. Competing copies. Use the Software, or knowledge gained from using, inspecting or testing it, to design, specify or develop any product, feature, protocol or service that copies, imitates or substitutes for the Software or a substantial part of it, including by passing that knowledge to others, for example in "clean-room" arrangements where one person studies the Software and another builds from the description.
+
+3.7. Circumvention. Bypass, disable or tamper with any obfuscation, watermark, version check or other technical protection in the Software, or remove or alter any copyright, trademark or ownership notice. 
+
+3.8. Sale and distribution. Sell, rent, lease, lend, sublicense, charge any fee for, or otherwise commercially exploit the Software, whether standalone or integrated into other products or services, or distribute the Software by any means other than the official VarAC website, varac-hamradio.com. The fact that the Software is free does not give anyone the right to redistribute it.
+
+3.9. The restrictions in this section 3 apply to the fullest extent permitted by applicable law. Where a law that applies to you grants a right that cannot be excluded by contract, such as a limited right to decompile for interoperability, you may exercise that right only to the extent strictly required by that law, only after first requesting the necessary information from the Owner in writing, and never to create a product that is substantially similar to the Software.
+
+4. Trademarks
+
+4.1. The name "VarAC" and the VarAC logo are trademarks of the Owner.
+
+4.2. You may not use these trademarks, or any confusingly similar name or logo, in the name, branding, domain, app-store listing, code repository, project name, keywords or advertising of any product or service, and you may not describe any product as "VarAC-compatible", "based on VarAC", "a VarAC alternative" or endorsed by VarAC, without the Owner's prior written consent.
+
+4.3. You may refer to VarAC by name in honest, non-commercial discussion, reviews and reporting, including in community-written manuals and guides about using VarAC.
+
+5. Feedback
+
+5.1. If you send the Owner ideas, suggestions, bug reports or feature requests, including in the official VarAC forums and groups, you agree that the Owner may use them freely, in VarAC or in any other product, without payment, credit or any other obligation to you, and that you will not claim any right in the Software or its features because of them.
+
+6. Third-Party Software and Online Services
+
+6.1. You must use an authorized copy of the VARA modem software (either the free or paid version), or another modem supported by VarAC, obtained from its official source. The Software does not include any modem, and the Owner does not support modem copies or clones made in breach of their own licenses.
+
+6.2. The Software includes optional features that, when enabled, communicate with third-party services over the internet, such as PSK Reporter, QRZ.com, Google Gemini and Google Translate. Each feature can be enabled or disabled in the Software's settings. Each service is governed by its own terms and privacy policy, and the Owner is not responsible for any third-party service.
+
+6.3. The official VarAC Forum, VarAC Facebook group and Telegram group run on those platforms and are also governed by the platforms' own terms and privacy policies.
+
+7. Radio Licensing and Operator Conduct
+
+7.1. The Software controls radio equipment you supply. You are solely responsible for holding every license and authorization required for your equipment, frequencies, modes, power and location, as set out in section 1.3, and for every transmission made with the Software, including identification, permitted content, relays and unattended or automatic operation. The Owner does not check whether a transmission is permitted and is not liable for any transmission made with the Software.
+
+7.2. Please maintain a respectful and professional demeanor, on the air and in the official VarAC forums and groups. Offensive language, political discussions and any behavior that violates amateur-radio or CB regulations are strictly prohibited.
+
+8. Termination
+
+8.1. Your permission to use the Software ends automatically, without notice, if you breach section 3 or section 4. The Owner may also suspend or end your permission, block your callsign from VarAC features and networks, and remove you from the official VarAC forums and groups, at their sole discretion, for any other breach of these Terms.
+
+8.2. When your permission ends you must stop using the Software and delete all copies of it.
+
+8.3. Sections 2 to 5 and 8 to 15 survive the end of your permission and the uninstallation of the Software.
+
+9. Enforcement
+
+9.1. You acknowledge that a breach of section 3 or section 4 would cause the Owner irreparable harm for which monetary damages alone would not be an adequate remedy. The Owner may therefore seek an injunction or other urgent relief in any court of competent jurisdiction, in addition to any other remedy and, where the law allows, without posting a bond.
+
+9.2. If you breach these Terms, you agree to pay the Owner's reasonable costs of enforcing them, including legal fees, to the extent awarded by a court.
+
+9.3. The Owner may keep records of acceptance of these Terms, Software versions and callsigns, and may use them, together with publicly available information, to investigate and enforce breaches of these Terms.
+
+10. Disclaimer of Warranties
+
+10.1. The Software/Website is provided free of charge, on an "as is" and "as available" basis, without any representations or warranties of any kind, express or implied. The Owner does not warrant that the Software/Website will be uninterrupted, error-free or suitable for any particular purpose.
+
+11. Emergency and Safety-of-Life Use
+
+11.1. The Software depends on radio propagation, third-party equipment, power and operator configuration, none of which the Owner controls. Messages may be delayed, corrupted or not delivered. The Software is not certified as, and must not be used as, the sole or primary means of communication where a failure could lead to death, personal injury, or damage to property or the environment.
+
+12. Limitation of Liability
+
+12.1. You use the free Software at your own risk. To the fullest extent permitted by law, the Owner shall not be liable for any direct, indirect, incidental, special, consequential or exemplary damages, including damage to your computer, transceiver or other equipment, loss of data, profits or goodwill, arising out of or in connection with your use of, or inability to use, the Software/Website.
+
+12.2. Your equipment. The Software controls your transceiver, amplifier, antenna tuner, rotator, computer and other connected equipment through CAT, PTT, audio and similar interfaces, and may transmit for long periods or automatically, for example when sending beacons, relays or files. You are solely responsible for configuring, protecting and monitoring your equipment, including its power, duty cycle, cooling, SWR, ALC and audio levels. The Owner is not responsible for any damage to, or malfunction of, your radio, computer, antennas or any other equipment, however caused, arising from the installation or use of the Software.
+
+13. Indemnification
+
+13.1. You agree to indemnify, defend and hold harmless the Owner and VarAC's developers, contributors and community moderators from and against any and all claims, damages, liabilities, costs and expenses, including reasonable legal fees, arising out of or in connection with your use of the Software/Website or any breach of these Terms.
+
+14. Governing Law
+
+14.1. These Terms shall be governed by and construed in accordance with the laws of Israel, without regard to its conflict-of-law principles. The competent courts of Tel Aviv-Jaffa, Israel shall have exclusive jurisdiction over any dispute arising out of or in connection with these Terms or the Software/Website, except that the Owner may seek injunctive relief or enforce their intellectual-property rights in the courts of any country where a breach occurs or where you reside.
+
+14.2. If any provision of these Terms is found unenforceable, it shall be limited to the minimum extent necessary and the remaining provisions shall remain in full force. The Owner's failure to enforce any right shall not be a waiver of that right.
+
+14.3. The Owner may transfer VarAC, these Terms and any rights under them to another person or entity, for example a company or foundation set up to own VarAC, without your consent. You may not transfer your permission to use the Software.
+
+15. Changes to Terms
+
+15.1. The Owner may modify or revise these Terms at any time. The latest version is always published on the varac-hamradio.com website, and its date is shown at the top of these Terms. Because the Software is designed to work off-grid, the Owner is not required to notify users of changes. You are responsible for checking these Terms from time to time.
+
+15.2. Revised Terms apply from the date they are published. By downloading, installing or updating any version of the Software, or by continuing to use the Software/Website after revised Terms are published, you agree to be bound by the Terms in force at that time. The Owner may also announce changes on the VarAC websites, in the official VarAC forums and groups or by email, but is not required to do so.
+
+16. Contact Information
+
+16.1. If you have any questions about these Terms, please contact us at varac.hamradio@gmail.com.
+
+By downloading, installing or using the Software/Website, you acknowledge that you have read, understood, and agree to be bound by these Terms and our Privacy Policy.

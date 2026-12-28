@@ -1,0 +1,27 @@
+{
+  "id": "xiegu-x6100",
+  "vendor": "Xiegu",
+  "model": "X6100",
+  "bands": [
+    "HF"
+  ],
+  "rigctrl": {
+    "id": "3087",
+    "baud": "19200",
+    "ptt": "RIG",
+    "primeRig": true
+  },
+  "audio": {
+    "levels": {"out": 42, "monitor": 52, "in": 31, "agc": "off"}
+  },
+  "notes": [
+    "Turn on radio",
+    "Plug USB-C cable into the DEV port",
+    "Set mode to U-DIG",
+    "Set filter to FILTER1",
+    "Set AGC to AGC--"
+  ],
+  "fieldNotes": [
+    "Tested with firmware version: 1.1.9 APP / 1.1.8 BASE"
+  ]
+}

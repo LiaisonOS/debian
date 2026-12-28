@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HF Propagation (QtPredict)
+GenericName=HF Propagation
+Comment=Native VOACAP point-to-point propagation prediction
+Exec=/usr/local/bin/qtpredict
+Icon=/usr/share/pixmaps/LiaisonOS-HF-Prediction-128.png
+Terminal=false
+Categories=HamRadio;
+Keywords=propagation;voacap;hf;prediction;

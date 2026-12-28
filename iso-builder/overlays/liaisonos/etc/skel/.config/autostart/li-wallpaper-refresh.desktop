@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LiaisonOS Wallpaper Refresh
+Comment=Refresh wallpaper after display scaling is applied
+Exec=/opt/liaisonos/bin/li-wallpaper-refresh
+Hidden=false
+NoDisplay=true
+X-XFCE-Autostart-Override=true

@@ -3,10 +3,10 @@ set -e
 
 echo "Downloading offline maps (this will take a while)..."
 
-MAP_DIR="/etc/skel/.local/share/emcomm-tools/mbtileserver/tilesets"
+MAP_DIR="/etc/skel/.local/share/liaisonos/mbtileserver/tilesets"
 mkdir -p ${MAP_DIR}
 
-ET_BASE_URL="https://sourceforge.net/projects/emcomm-tools/files/MAPS"
+ET_BASE_URL="https://sourceforge.net/projects/liaisonos/files/MAPS"
 
 cd ${MAP_DIR}
 

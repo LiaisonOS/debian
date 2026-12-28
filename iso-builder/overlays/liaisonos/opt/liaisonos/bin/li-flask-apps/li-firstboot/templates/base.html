@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LiaisonOS{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+    <style>:root { --accent: {{ theme_accent }}; --accent-secondary: {{ theme_secondary }}; }</style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="close-btn-wrapper" style="display:none;">
+        <button onclick="fetch('/api/quit', {method: 'POST'});" style="background: none; border: none; color: #888; font-size: 1.2rem; cursor: pointer;">✕</button>
+    </div>
+    
+    {% block content %}{% endblock %}
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

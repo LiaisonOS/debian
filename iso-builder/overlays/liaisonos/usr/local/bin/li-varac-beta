@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+#
+# li-varac-beta - launch the NATIVE Linux VarAC (BETA) from ~/VarAC, fully
+# integrated: ZERO operator configuration at first start.
+#
+#   1. FIRST RUN (marker ~/VarAC/.li-migrated absent): the operator's Wine
+#      VarAC migrates COMPLETELY - VarAC.ini with every section (email
+#      gateway, AI, BBS, cluster, the whole lot), the QSO DATABASE, all logs,
+#      every *.conf customization, templates, vmail attachments, backup/,
+#      card/, log/. Only Windows binaries and the native bundle's own
+#      version-matched support files are skipped. Windows paths rewrite:
+#      known data dirs land under ~/VarAC (they were migrated), Z:\ paths
+#      become the real filesystem paths they always were, and any other
+#      C:\ path is pointed INTO the Wine prefix where the folder really
+#      lives - the BBS directory (C:\AIRBRIEF) stays SHARED between the
+#      Wine and native installs on purpose, so the BBS never diverges.
+#      The Wine originals are never modified: everything is a copy.
+#   2. EVERY RUN: callsign/locator/rig seeded from LiaisonOS (user.json +
+#      active-radio.json), CAT forced to HAMLIB-RIGCTLD on localhost:4532
+#      (always running under LiaisonOS), and the modem section pointed at the
+#      modem THE MODE ALREADY STARTED (li-vara-auto picked VARA HF or FM from
+#      the live dial; the choice is read from ~/.config/liaisonos/varac/
+#      modem-choice). VarAC's own modem-launching stays OFF - the supervisor
+#      owns the modem lifecycle, as LiaisonOS always does.
+#
+# The Wine VarAC mode is untouched by all of this. Optional argument
+# --software exports ICED_BACKEND=tiny-skia (known wgpu blank-window issue).
+#
+# Author : Sylvain Deguire (VA2OPS)
+#
+
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+
+APP_DIR = os.environ.get("LI_VARAC_BETA_DIR", os.path.expanduser("~/VarAC"))
+APP_BIN = os.path.join(APP_DIR, "VarAC")
+APP_INI = os.path.join(APP_DIR, "VarAC.ini")
+WINE_VARAC = os.path.expanduser("~/.wine32/drive_c/VarAC")
+WINE_VARA_EXE = os.path.expanduser("~/.wine32/drive_c/VARA/VARA.exe")
+USER_JSON = os.path.expanduser("~/.config/liaisonos/user.json")
+RADIO_JSON = "/opt/liaisonos/conf/radios.d/active-radio.json"
+# The rigctld of the radio this mode runs on (each radio has its own port).
+RIG_PORT = int(os.environ.get("LI_RIGCTLD_PORT") or 4532)
+CHOICE_FILE = os.path.expanduser("~/.config/liaisonos/varac/modem-choice")
+
+MARKER = os.path.join(APP_DIR, ".li-migrated")
+WINE_C = os.path.expanduser("~/.wine32/drive_c")
+
+# Data that MIGRATED into ~/VarAC: these keys relocate there (lower-cased
+# key -> path relative to ~/VarAC). Everything else with a drive letter is
+# handled generically: Z:\x -> /x (wine's Z: is the real root), other
+# drive letters -> the same file inside the wine prefix.
+PATH_KEYS = {
+    "logvaracommandspath":   "log/VarAC_vara_commands.log",
+    "backupdirectory":       "backup",
+    "qslcarddefaultsavedir": "card",
+    "writegpsdatatofilename": "VarAC_gps.log",
+    "adiflogpath":           "log/VarAC_qso_log.adi",
+    "attachmentsdirectory":  "vmail_attachments",
+}
+
+# Never migrated: Windows binaries, and the native bundle's own
+# version-matched support files (they ship with the kit).
+MIGRATE_SKIP = {"VarAC.exe", "Uninstall.exe", "VarAC.manifest",
+                "VarAC_UI_languages.ini", "License.txt", "README.txt",
+                "THIRD-PARTY-LICENSES.txt", "VarAC.ini.bak"}
+
+
+def loud(msg):
+    """A failure the operator can hit must say WHY, on screen (house rule)."""
+    sys.stderr.write("li-varac-beta: " + msg + "\n")
+    if os.environ.get("DISPLAY") and shutil.which("zenity"):
+        subprocess.run(["zenity", "--error", "--title", "VarAC BETA",
+                        "--text", msg], check=False)
+
+
+def ini_set_key(lines, key, value, section):
+    """Same contract as the supervisor's _ini_set_key: replace the key
+    case-insensitively, else add it under its section, else append both."""
+    key_lower = key.lower()
+    for i, line in enumerate(lines):
+        if line.strip().lower().startswith(key_lower + "="):
+            lines[i] = f"{key}={value}\n"
+            return lines
+    header = f"[{section}]"
+    for i, line in enumerate(lines):
+        if line.strip().lower() == header.lower():
+            lines.insert(i + 1, f"{key}={value}\n")
+            return lines
+    lines.append(f"\n{header}\n{key}={value}\n")
+    return lines
+
+
+def ini_update_rig(lines, myrig):
+    """Replace MyRIG's first word, keep any trailing description the
+    operator added (same behaviour as the supervisor's _ini_update_rig)."""
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.lower().startswith("myrig="):
+            current = stripped[stripped.index("=") + 1:]
+            parts = current.split(None, 1)
+            lines[i] = (f"MyRIG={myrig} {parts[1]}\n" if len(parts) > 1
+                        else f"MyRIG={myrig}\n")
+            return lines
+    return lines
+
+
+def migrate_from_wine():
+    """One time (until the marker exists): bring EVERYTHING over - settings,
+    database, logs, attachments, the lot. Copies only; Wine stays intact.
+    The marker means "this ~/VarAC has begun its life" and is written on
+    EVERY first start - also when there is no Wine folder - so a Wine VarAC
+    installed later can never migrate itself over real native data. The
+    marker rides in the persistence set for the same reason: a RESTORED
+    session arrives marker-in-hand and is never migrated over."""
+    if os.path.isfile(MARKER):
+        return
+    import datetime
+    stamp = datetime.datetime.now().isoformat(timespec="seconds")
+    if not os.path.isdir(WINE_VARAC):
+        with open(MARKER, "w") as f:
+            f.write("first start %s - no Wine VarAC found, began fresh\n"
+                    % stamp)
+        return
+    sys.stderr.write("li-varac-beta: migrating the COMPLETE Wine VarAC "
+                     "(settings, database, logs, attachments) - one time, "
+                     "may take a minute...\n")
+
+    def skip(_dir, names):
+        return [n for n in names if n in MIGRATE_SKIP or n.endswith(".dll")]
+
+    shutil.copytree(WINE_VARAC, APP_DIR, ignore=skip, dirs_exist_ok=True)
+    with open(MARKER, "w") as f:
+        f.write("migrated %s from %s\n" % (stamp, WINE_VARAC))
+    sys.stderr.write("li-varac-beta: migration done -> %s\n" % APP_DIR)
+
+
+def modem_choice():
+    """What li-vara-auto started ('hf'/'fm'); rigctld is the fallback so the
+    two always agree on the SAME dial."""
+    try:
+        with open(CHOICE_FILE) as f:
+            band = f.read().split()[0]
+            if band in ("hf", "fm"):
+                return band
+    except (OSError, IndexError):
+        pass
+    try:
+        with socket.create_connection(("127.0.0.1", RIG_PORT), timeout=5) as s:
+            s.sendall(b"f\n")
+            s.settimeout(5)
+            return "hf" if int(float(s.recv(64).split()[0])) < 30_000_000 else "fm"
+    except (OSError, ValueError, IndexError):
+        return "hf"
+
+
+def configure():
+    """Every start: personalize + wire CAT and the modem. Creates the ini
+    when neither a migration source nor a previous run left one."""
+    try:
+        with open(USER_JSON) as f:
+            user = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        user = {}
+    callsign = user.get("callsign", "")
+    grid = user.get("grid", "")
+    myrig = (os.environ.get("LI_RIG_MODEL") or "").strip()
+    try:
+        if myrig:
+            raise OSError("radio given by the supervisor")
+        with open(RADIO_JSON) as f:
+            model = json.load(f).get("model", "")
+        if model:
+            myrig = re.sub(r"\s*\([^)]*\)", "", model).replace(" ", "_")
+    except (OSError, json.JSONDecodeError):
+        pass
+
+    if os.path.isfile(APP_INI):
+        shutil.copy2(APP_INI, APP_INI + ".bak")
+        with open(APP_INI, encoding="latin-1") as f:
+            lines = f.readlines()
+    else:
+        lines = ["#VarAC ini file\n"]
+
+    if callsign and callsign.upper() != "N0CALL":
+        lines = ini_set_key(lines, "Mycall", callsign, "MY_INFO")
+        lines = ini_set_key(lines, "MyLocator", grid, "MY_INFO")
+        if myrig:
+            lines = ini_update_rig(lines, myrig)
+
+    # CAT: rigctld always runs under LiaisonOS - the one true rig path.
+    lines = ini_set_key(lines, "RigPTTControlType", "HAMLIB-RIGCTLD", "RIG_CONTROL")
+    lines = ini_set_key(lines, "RigFreqControlType", "HAMLIB-RIGCTLD", "RIG_CONTROL")
+    lines = ini_set_key(lines, "HamlibRigctldHost", "localhost", "RIG_HAMLIB_CONFIG")
+    lines = ini_set_key(lines, "HamlibRigctldPort", str(RIG_PORT), "RIG_HAMLIB_CONFIG")
+
+    # The modem: the MODE started the right one (dial-chosen) on 8300.
+    # VarAC must CONNECT, never launch - the supervisor owns the lifecycle.
+    band = modem_choice()
+    lines = ini_set_key(lines, "VaraModemType",
+                        "VaraHF" if band == "hf" else "VaraFM", "VARAHF_CONFIG")
+    lines = ini_set_key(lines, "VarahfMainHost", "127.0.0.1", "VARAHF_CONFIG")
+    lines = ini_set_key(lines, "VarahfMainPort", "8300", "VARAHF_CONFIG")
+    lines = ini_set_key(lines, "VarahfLaunchOnModemConnect", "OFF", "VARAHF_CONFIG")
+    # Keep the path TRUE anyway (unix path to the Wine modem), so even a
+    # manual relaunch from VarAC's own settings points somewhere real.
+    lines = ini_set_key(lines, "VarahfMainPath", WINE_VARA_EXE, "VARAHF_CONFIG")
+
+    # Windows paths from the migrated ini -> working Linux paths, ALL of them.
+    for i, line in enumerate(lines):
+        s = line.rstrip("\n")
+        if "=" not in s or s.lstrip().startswith(("#", "[")):
+            continue
+        key, _, val = s.partition("=")
+        k = key.strip()
+        if not re.match(r"^[A-Za-z]:[\\/]", val):
+            continue
+        if k.lower() == "varahfmainpath":
+            continue                       # set explicitly above, stays true
+        if k.lower() in PATH_KEYS:
+            # Migrated data: it now lives under ~/VarAC.
+            target = os.path.join(APP_DIR, PATH_KEYS[k.lower()])
+            leaf = os.path.basename(target)
+            os.makedirs(os.path.dirname(target) if "." in leaf else target,
+                        exist_ok=True)
+        elif val[0].upper() == "Z":
+            # Wine's Z: drive IS the real filesystem root.
+            target = "/" + val[2:].replace("\\", "/").lstrip("/")
+        else:
+            # Any other drive letter: the folder physically lives inside the
+            # Wine prefix - point there. The BBS directory (C:\AIRBRIEF) is
+            # the big one: SHARED with the Wine VarAC on purpose, so both
+            # installs serve the same BBS and nothing diverges.
+            target = os.path.join(WINE_C, val[3:].replace("\\", "/"))
+        lines[i] = f"{k}={target}\n"
+    with open(APP_INI, "w", encoding="latin-1") as f:
+        f.writelines(lines)
+
+
+def main():
+    if not os.path.isfile(APP_BIN):
+        # 2.5.2 integration: the ISO ships a pristine read-only bundle; a
+        # missing ~/VarAC (fresh Live boot, new operator) self-heals from it.
+        pristine = "/opt/liaisonos/varac"
+        if os.path.isfile(os.path.join(pristine, "VarAC")):
+            sys.stderr.write("li-varac-beta: first run - installing the app "
+                             "bundle from %s\n" % pristine)
+            shutil.copytree(pristine, APP_DIR, dirs_exist_ok=True)
+            os.chmod(APP_BIN, 0o755)
+    if not os.path.isfile(APP_BIN):
+        loud("VarAC BETA is not installed: expected " + APP_BIN
+             + "\nRun install-varac-beta.sh from the staging kit, or set "
+               "LI_VARAC_BETA_DIR to the folder that holds the VarAC binary.")
+        return 1
+    if not os.access(APP_BIN, os.X_OK):
+        loud(APP_BIN + " is not executable - chmod +x it and start the "
+             "mode again.")
+        return 1
+    migrate_from_wine()
+    configure()
+    if "--software" in sys.argv[1:]:
+        os.environ["ICED_BACKEND"] = "tiny-skia"   # wgpu-less renderer
+    os.chdir(APP_DIR)            # VarAC keeps db/logs next to the program
+    os.execv(APP_BIN, [APP_BIN])
+    return 1                     # not reached
+
+
+if __name__ == "__main__":
+    sys.exit(main())

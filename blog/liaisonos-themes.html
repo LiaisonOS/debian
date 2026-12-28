@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Theme App — Ten Looks, One Click — LiaisonOS Blog</title>
+  <meta name="description" content="LiaisonOS 3.0 ships ten desktop themes. Pick one in the Theme app and the whole system — wallpaper, panel icons, menu, and every themed app — follows, and your choice survives every reboot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12); position: sticky; top: 0; background: rgba(12,22,27,0.96); backdrop-filter: blur(8px); z-index: 10; }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon { width: 32px; height: 32px; background: #123440; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(95,217,234,0.25); }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #5fd9ea; }
+    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.22); background: #123440; color: #5fd9ea; text-decoration: none; }
+    .lang-link:hover { background: #173e4c; }
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #36b5c6; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #5fd9ea; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #36b5c6; }
+    .article-tag { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: rgba(95,217,234,0.08); color: #5fd9ea; border: 1px solid rgba(95,217,234,0.2); }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #5fd9ea; }
+    .article-byline { font-size: 12px; color: #36b5c6; }
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+    h2 { font-size: 16px; font-weight: 500; color: #e6f4f9; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(95,217,234,0.1); }
+    h2 span { color: #5fd9ea; }
+    h3 { font-size: 14px; font-weight: 500; color: #bde6f0; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #98bfcc; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #36b5c6; text-decoration: none; }
+    a:hover { color: #5fd9ea; }
+    strong { color: #e6f4f9; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #98bfcc; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(95,217,234,0.1); margin: 2rem 0; }
+    .note { background: #11222a; border-left: 3px solid #5fd9ea; padding: 0.75rem 1rem; border-radius: 4px; font-size: 13px; color: #98bfcc; margin: 1rem 0; }
+    .note strong { color: #5fd9ea; }
+    .flow { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 8px; padding: 1.25rem 1.5rem; margin: 1rem 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5fd9ea; line-height: 2; }
+    .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 1rem 0; }
+    .app-card { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 6px; padding: 0.6rem 0.9rem; }
+    .app-card-name { font-size: 13px; font-weight: 500; color: #e6f4f9; }
+    .app-card-desc { font-size: 11px; color: #679aa8; margin-top: 2px; }
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 1rem 0; }
+    .swatch-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 4px; margin-bottom: 0.5rem; border: 1px solid rgba(255,255,255,0.10); }
+    .swatch { border-radius: 6px; padding: 0.6rem 0.8rem; border: 1px solid rgba(255,255,255,0.08); }
+    .swatch-name { font-size: 12px; font-weight: 500; }
+    .swatch-sub { font-size: 10px; opacity: 0.8; margin-top: 1px; }
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; }
+    footer a:hover { color: #5fd9ea; }
+    @media (max-width: 600px) { nav { padding: 0.875rem 1rem; } .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; } .article-title { font-size: 20px; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../download.html">Download</a>
+    <a href="index.html" class="active">Blog</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="liaisonos-themes_fr.html" class="lang-link">🇫🇷 FR</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Back to Blog</a>
+  <div class="article-meta">
+    <span class="article-date">2026-12-28</span>
+    <span class="article-tag">Themes</span>
+    <span class="article-tag">Desktop</span>
+    <span class="article-tag">3.0</span>
+  </div>
+  <h1 class="article-title">The Theme App — <span>Ten Looks, One Click</span></h1>
+  <p style="font-size:15px; color:#98bfcc; margin-bottom:0.3rem">LiaisonOS 3.0 ships ten desktop themes. Open the Theme app, pick one, and the whole system — wallpaper, panel icons, menu, and every themed app — follows together. Your choice survives every reboot.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 3.0</p>
+</div>
+
+<div class="article-body">
+
+  <h2>Your station, your <span>look</span></h2>
+  <p>A field radio laptop is a personal tool. Some operators want calm and low-contrast; some want a high-visibility look for a bright tent; some just want their gear to look like <em>theirs</em>. LiaisonOS 3.0 makes that a one-click choice — and, more importantly, makes it <strong>consistent</strong>: the whole desktop moves as one, not a themed wallpaper over default icons.</p>
+
+  <h2>Ten <span>themes</span></h2>
+  <p>Each theme is a complete set — a full-HD wallpaper, a per-theme icon set, and an accent colour that drives the dashboard and the apps:</p>
+  <div class="swatch-grid">
+    <div class="swatch" style="background:#1a2113; color:#b9ce34"><img class="swatch-img" src="../imgs/themes/olive-en.jpg" alt="Olive theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Olive</div><div class="swatch-sub">calm field green</div></div>
+    <div class="swatch" style="background:#0c1e2a; color:#5db6e0"><img class="swatch-img" src="../imgs/themes/blue-en.jpg" alt="Blue theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Blue</div><div class="swatch-sub">default — cool &amp; clear</div></div>
+    <div class="swatch" style="background:#241a0e; color:#d99a4a"><img class="swatch-img" src="../imgs/themes/bronze-en.jpg" alt="Bronze theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Bronze</div><div class="swatch-sub">warm metal</div></div>
+    <div class="swatch" style="background:#241212; color:#e05454"><img class="swatch-img" src="../imgs/themes/red-en.jpg" alt="Red theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Red</div><div class="swatch-sub">high-alert</div></div>
+    <div class="swatch" style="background:#1c1f22; color:#c8cfd6"><img class="swatch-img" src="../imgs/themes/silver-en.jpg" alt="Silver theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Silver</div><div class="swatch-sub">neutral steel</div></div>
+    <div class="swatch" style="background:#241a0a; color:#ffb340"><img class="swatch-img" src="../imgs/themes/orange-en.jpg" alt="Orange theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Orange</div><div class="swatch-sub">LiaisonOS signal</div></div>
+    <div class="swatch" style="background:#1a1d12; color:#9ba85a"><img class="swatch-img" src="../imgs/themes/army1-en.jpg" alt="Army1 theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Army1</div><div class="swatch-sub">tactical</div></div>
+    <div class="swatch" style="background:#241c10; color:#d8b36a"><img class="swatch-img" src="../imgs/themes/desert-en.jpg" alt="Desert theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Desert</div><div class="swatch-sub">sand &amp; dust</div></div>
+    <div class="swatch" style="background:#0d1420; color:#6a8fc0"><img class="swatch-img" src="../imgs/themes/navy-en.jpg" alt="Navy theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Navy</div><div class="swatch-sub">deep &amp; cold</div></div>
+    <div class="swatch" style="background:#090a0d; color:#bfc6cf"><img class="swatch-img" src="../imgs/themes/bat-en.jpg" alt="Bat theme — desktop background" width="640" height="360" loading="lazy"><div class="swatch-name">Bat</div><div class="swatch-sub">pure monochrome black</div></div>
+  </div>
+
+  <div class="note"><strong>Bat is the one everyone asks about.</strong> It is deliberately monochrome — a near-pure-black wallpaper and a grayscale icon set, with a cool silver accent. No colour fights the art. (Yes, the author is a Batman fan.)</div>
+
+  <h2>One click, the <span>whole desktop</span></h2>
+  <p>When you Apply a theme, LiaisonOS does not just swap the wallpaper. In a single step it re-points <strong>everything</strong> that carries the look:</p>
+  <ul>
+    <li>the <strong>desktop wallpaper</strong> (the theme's full-HD background, in your language);</li>
+    <li>the <strong>panel launcher icons</strong> — your logger, encryption, repeater and prediction shortcuts switch to the theme's icon set;</li>
+    <li>the <strong>main menu button</strong> icon;</li>
+    <li>the <strong>panel tint</strong>, darkened just enough that the clock and tray stay readable on every theme;</li>
+    <li>and the <strong>dashboard and apps</strong>, which re-colour live.</li>
+  </ul>
+
+  <h2>Every app <span>follows</span></h2>
+  <p>The accent isn't skin-deep on one window. The dashboard and the native apps all read the active theme and re-tint their own palette to match:</p>
+  <div class="app-grid">
+    <div class="app-card"><div class="app-card-name">QtDashboard</div><div class="app-card-desc">Live re-tint — changes the instant you Apply</div></div>
+    <div class="app-card"><div class="app-card-name">Mesh25</div><div class="app-card-desc">Full mesh messenger palette</div></div>
+    <div class="app-card"><div class="app-card-name">QtPatWinlink</div><div class="app-card-desc">Winlink client + Touch Mode</div></div>
+    <div class="app-card"><div class="app-card-name">QtAprsBeacon</div><div class="app-card-desc">APRS beacon</div></div>
+    <div class="app-card"><div class="app-card-name">QtScanner</div><div class="app-card-desc">Scanner</div></div>
+    <div class="app-card"><div class="app-card-name">QtGpsSync</div><div class="app-card-desc">GPS sync</div></div>
+    <div class="app-card"><div class="app-card-name">Radio Config, Logger, Repeater…</div><div class="app-card-desc">The web tools pick up the accent on load</div></div>
+  </div>
+  <p>Semantic colours stay put on purpose — errors are still red, warnings still amber — so a theme changes the <em>feel</em>, never the <em>meaning</em>.</p>
+
+  <h2>How it <span>works</span></h2>
+  <p>The Theme app writes a single key — your chosen theme — to your configuration. Two things then read it:</p>
+  <div class="flow">
+Pick a theme in the Theme app
+        │
+        ├─► write "theme" to user.json
+        │
+        ├─► set the XFCE wallpaper + panel/menu icons + panel tint
+        │
+        └─► every app reads "theme" → re-tints its own palette
+  </div>
+  <p>Because the whole look is derived from that one saved key, it is cheap to carry and impossible to get half-applied.</p>
+
+  <h2>It survives a <span>reboot</span></h2>
+  <p>Your theme is part of what <a href="liaisonos-persistence.html">persistence</a> saves to your key. On the next boot LiaisonOS reads it back and re-applies the whole look — wallpaper, panel, icons and all — before you touch anything. Pick your theme once; it is your station's look from then on.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#679aa8;">LiaisonOS 3.0 &middot; Guide written by VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

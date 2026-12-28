@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('user_setup') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('user_setup') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 1 {{ t('of') }} 8</div>
+    </div>
+    
+    <form method="POST">
+        <div class="card">
+            <div class="form-group">
+                <label>{{ t('callsign') }}</label>
+                <input type="text" name="callsign" value="{{ config.get('callsign', '') }}"
+                       placeholder="{{ t('callsign_placeholder') }}"
+                       style="text-transform: uppercase;">
+            </div>
+
+            <div class="form-group">
+                <label>{{ t('more_callsigns') }}
+                    <span style="font-size: 0.85rem; color: #888; margin-left: 8px;">{{ t('optional_lbl') }}</span>
+                </label>
+                <div id="extra-callsigns"></div>
+                <button type="button" class="btn btn-secondary"
+                        style="margin-top: 6px; font-size: 0.85rem; padding: 6px 12px;"
+                        onclick="addCallsign('')">+ {{ t('add_callsign') }}</button>
+            </div>
+
+            <div class="form-group">
+                <label>{{ t('grid_square') }} 
+                    <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" 
+                       style="font-size: 0.85rem; color: var(--accent); margin-left: 8px;">
+                        {{ t('find_my_grid') }} ↗
+                    </a>
+                </label>
+                <input type="text" name="grid" value="{{ config.get('grid', '') }}"
+                       placeholder="{{ t('grid_placeholder') }}"
+                       maxlength="6"
+                       style="text-transform: uppercase;">
+            </div>
+            
+            <div class="form-group">
+                <label>{{ t('coordinates') }}
+                    <span style="font-size: 0.85rem; color: #888; margin-left: 8px;">
+                        {{ t('coordinates_optional') }}
+                    </span>
+                </label>
+                <div style="display: flex; gap: 12px;">
+                    <input type="text" name="latitude" value="{{ config.get('latitude', '') }}"
+                           placeholder="{{ t('latitude_placeholder') }}"
+                           style="flex: 1;">
+                    <input type="text" name="longitude" value="{{ config.get('longitude', '') }}"
+                           placeholder="{{ t('longitude_placeholder') }}"
+                           style="flex: 1;">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>{{ t('winlink_password') }}
+                    <a href="https://winlink.org/user" target="_blank" 
+                       style="font-size: 0.85rem; color: var(--accent); margin-left: 8px;">
+                        {{ t('create_account') }} ↗
+                    </a>
+                </label>
+                <div style="position: relative;">
+                    <input type="password" name="password" id="password-field"
+                           value="{{ config.get('winlinkPasswd', '') }}"
+                           placeholder="{{ t('password_placeholder') }}"
+                           style="padding-right: 40px;">
+                </div>
+                <label style="font-size: 0.85rem; margin-top: 8px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="show-password" style="width: auto; margin: 0;">
+                    <span>{{ t('show_password') }}</span>
+                </label>
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">{{ t('back') }}</a>
+            <button type="submit" class="btn btn-primary">{{ t('next') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Multi-callsign: add/remove extra callsign inputs (all named "callsigns").
+    function addCallsign(val) {
+        var box = document.getElementById('extra-callsigns');
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex; gap:8px; margin-bottom:6px;';
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.name = 'callsigns'; inp.value = val || '';
+        inp.placeholder = '{{ t("callsign_placeholder") }}';
+        inp.style.cssText = 'flex:1; text-transform:uppercase;';
+        var rm = document.createElement('button');
+        rm.type = 'button'; rm.textContent = '✕';
+        rm.className = 'btn btn-secondary'; rm.style.cssText = 'padding:0 14px;';
+        rm.onclick = function () { box.removeChild(row); };
+        row.appendChild(inp); row.appendChild(rm); box.appendChild(row);
+    }
+    // Pre-fill any saved extra callsigns (everything but the primary).
+    (function () {
+        var saved = {{ config.get('callsigns', [])|tojson }};
+        var primary = {{ config.get('callsign', '')|tojson }};
+        (saved || []).forEach(function (c) { if (c && c !== primary) addCallsign(c); });
+    })();
+
+    document.getElementById('show-password').addEventListener('change', function() {
+        const pwdField = document.getElementById('password-field');
+        pwdField.type = this.checked ? 'text' : 'password';
+    });
+
+    // Auto-fill lat/lon from grid square (Maidenhead conversion)
+    function gridToLatLon(grid) {
+        grid = grid.trim().toUpperCase();
+        if (grid.length < 4) return null;
+        var a = grid.charCodeAt(0), b = grid.charCodeAt(1);
+        var A = 'A'.charCodeAt(0);
+        if (a < A || a > A+17 || b < A || b > A+17) return null;
+        if (!/\d/.test(grid[2]) || !/\d/.test(grid[3])) return null;
+
+        var lon = (a - A) * 20 - 180 + parseInt(grid[2]) * 2;
+        var lat = (b - A) * 10 - 90  + parseInt(grid[3]);
+
+        if (grid.length >= 6) {
+            var slon = grid.charCodeAt(4) - A;
+            var slat = grid.charCodeAt(5) - A;
+            if (slon >= 0 && slon < 24 && slat >= 0 && slat < 24) {
+                lon += slon * (2.0/24) + 1.0/24;
+                lat += slat * (1.0/24) + 0.5/24;
+            } else {
+                lon += 1; lat += 0.5;
+            }
+        } else {
+            lon += 1; lat += 0.5;
+        }
+        return [Math.round(lat*1e6)/1e6, Math.round(lon*1e6)/1e6];
+    }
+
+    document.querySelector('input[name="grid"]').addEventListener('input', function() {
+        var coords = gridToLatLon(this.value);
+        if (coords) {
+            document.querySelector('input[name="latitude"]').value = coords[0];
+            document.querySelector('input[name="longitude"]').value = coords[1];
+        }
+    });
+</script>
+{% endblock %}

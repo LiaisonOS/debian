@@ -1,0 +1,1034 @@
+#!/bin/bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : January 2026
+# Purpose : Save EmComm-Tools configs to USB persistence
+#
+# Simple approach: Copy actual config files that exist
+#
+
+# NO set -e - we want the script to continue even if some saves fail
+
+# Determine the real user (works whether running as user or root)
+if [[ $EUID -eq 0 ]]; then
+    # Running as root - find the real logged-in user
+    REAL_USER=$(who | grep -E "tty|:0" | head -1 | awk '{print $1}')
+    if [[ -z "$REAL_USER" ]]; then
+        # Fallback: check SUDO_USER
+        REAL_USER="${SUDO_USER:-root}"
+    fi
+    export HOME="/home/$REAL_USER"
+else
+    # Running as regular user
+    REAL_USER=$(whoami)
+fi
+
+# File owner for all saved files (ensures portability)
+FILE_OWNER="$REAL_USER:$REAL_USER"
+
+
+SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+QUIET=0
+
+# ===========================================================================
+# PLYMOUTH FUNCTIONS - Show status on shutdown screen
+# ===========================================================================
+
+plymouth_available() {
+    command -v plymouth &>/dev/null && plymouth --ping 2>/dev/null
+}
+
+plymouth_msg() {
+    local msg="$1"
+    if plymouth_available; then
+        plymouth display-message --text="$msg" 2>/dev/null || true
+    fi
+}
+
+# ===========================================================================
+# LOGGING FUNCTIONS
+# ===========================================================================
+
+# Detect persistence location early for debug log
+DETECT_RC=0
+DETECT_MSG=$(mktemp)
+PERSISTENCE_PATH=$("${SCRIPT_DIR}/li-persistence-detect" --for-save 2>"$DETECT_MSG") || DETECT_RC=$?
+DETECT_WHY=$(cat "$DETECT_MSG" 2>/dev/null); rm -f "$DETECT_MSG"
+[[ "$DETECT_RC" == "2" ]] && PERSISTENCE_PATH=""
+
+# Prevent USB unmount during save
+if [[ -n "$PERSISTENCE_PATH" ]]; then
+    exec 9<"$PERSISTENCE_PATH"  # Hold file descriptor to prevent unmount
+fi
+
+# Debug log file - write to USB for troubleshooting
+if [[ -n "$PERSISTENCE_PATH" ]]; then
+    DEBUG_LOG="${PERSISTENCE_PATH}/save-debug.log"
+else
+    DEBUG_LOG="/tmp/et-persistence-save-debug.log"
+fi
+
+debug() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$DEBUG_LOG" 2>/dev/null || true
+}
+
+debug "=== SAVE SCRIPT STARTED ==="
+debug "Called with args: $*"
+debug "Running as user: $(whoami)"
+debug "HOME=$HOME"
+debug "PERSISTENCE_PATH=$PERSISTENCE_PATH"
+
+# Parse arguments
+if [[ "$1" == "--quiet" || "$1" == "-q" ]]; then
+    QUIET=1
+fi
+
+log() {
+    if [[ $QUIET -eq 0 ]]; then
+        echo "[$(date '+%H:%M:%S')] $1"
+    fi
+    debug "LOG: $1"
+}
+
+error() {
+    echo "[$(date '+%H:%M:%S')] ERROR: $1" >&2
+    debug "ERROR: $1"
+    plymouth_msg "EmComm-Tools: Error - $1"
+    sleep 10
+    exit 1
+}
+
+if [[ "$DETECT_RC" == "2" ]]; then
+    error "$DETECT_WHY"
+fi
+if [[ -z "$PERSISTENCE_PATH" ]]; then
+    error "No LiaisonOS persistence drive found (li-config or et-config folder). Please insert your USB drive."
+fi
+
+log "Found persistence at: ${PERSISTENCE_PATH}"
+
+# Show initial Plymouth message
+plymouth_msg "EmComm-Tools: Saving your configuration..."
+
+# Create directories
+mkdir -p "${PERSISTENCE_PATH}/configs/pat"
+mkdir -p "${PERSISTENCE_PATH}/configs/liaisonos"
+mkdir -p "${PERSISTENCE_PATH}/configs/js8call"
+mkdir -p "${PERSISTENCE_PATH}/configs/qttermtcp"
+mkdir -p "${PERSISTENCE_PATH}/configs/qttermtcp/bbs-cache"
+mkdir -p "${PERSISTENCE_PATH}/configs/qttermtcp/bbs-directory"
+mkdir -p "${PERSISTENCE_PATH}/configs/wsjtx"
+mkdir -p "${PERSISTENCE_PATH}/configs/fldigi"
+mkdir -p "${PERSISTENCE_PATH}/configs/vara"
+mkdir -p "${PERSISTENCE_PATH}/configs/varac"
+mkdir -p "${PERSISTENCE_PATH}/configs/mesh25"
+mkdir -p "${PERSISTENCE_PATH}/configs/direwolf"
+mkdir -p "${PERSISTENCE_PATH}/configs/yaac"
+mkdir -p "${PERSISTENCE_PATH}/configs/yaac-config"
+mkdir -p "${PERSISTENCE_PATH}/configs/navit"
+mkdir -p "${PERSISTENCE_PATH}/configs/firefox"
+mkdir -p "${PERSISTENCE_PATH}/configs/chromium"
+mkdir -p "${PERSISTENCE_PATH}/configs/thunderbird"
+mkdir -p "${PERSISTENCE_PATH}/configs/wifi"
+mkdir -p "${PERSISTENCE_PATH}/configs/bluetooth"
+mkdir -p "${PERSISTENCE_PATH}/configs/radios"
+mkdir -p "${PERSISTENCE_PATH}/user-data/documents"
+mkdir -p "${PERSISTENCE_PATH}/user-data/downloads"
+mkdir -p "${PERSISTENCE_PATH}/user-data/pictures"
+mkdir -p "${PERSISTENCE_PATH}/varac"
+mkdir -p "${PERSISTENCE_PATH}/mailbox"
+
+# ===========================================================================
+# SAVE FUNCTIONS
+# ===========================================================================
+
+save_file() {
+    local src="$1"
+    local dest="$2"
+    local name="$3"
+    
+    if [[ -f "$src" ]]; then
+        cp -v "$src" "$dest"
+        log "✓ Saved: $name"
+    fi
+}
+
+save_dir() {
+    local src="$1"
+    local dest="$2"
+    local name="$3"
+    
+    if [[ -d "$src" ]]; then
+        cp -rv "$src"/* "$dest"/ 2>/dev/null || true
+        log "✓ Saved: $name"
+    fi
+}
+
+# ===========================================================================
+# FIREFOX FUNCTIONS
+# ===========================================================================
+
+# Find the default Firefox profile directory
+find_firefox_profile() {
+    local firefox_dir="${HOME}/.mozilla/firefox"
+    local profiles_ini="${firefox_dir}/profiles.ini"
+    local profile_path=""
+    
+    if [[ ! -d "$firefox_dir" ]]; then
+        return 1
+    fi
+    
+    # Method 1: Check [Install*] section in profiles.ini (most reliable for Firefox ESR)
+    if [[ -f "$profiles_ini" ]]; then
+        local install_default
+        install_default=$(grep -A2 '^\[Install' "$profiles_ini" 2>/dev/null | grep '^Default=' | head -1 | cut -d'=' -f2)
+        if [[ -n "$install_default" && -d "${firefox_dir}/${install_default}" ]]; then
+            profile_path="${firefox_dir}/${install_default}"
+        fi
+    fi
+    
+    # Method 2: Find profile with places.sqlite (actual user data)
+    if [[ -z "$profile_path" || ! -f "${profile_path}/places.sqlite" ]]; then
+        profile_path=$(find "$firefox_dir" -maxdepth 2 -name "places.sqlite" -type f 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+    fi
+    
+    # Method 3: Try known profile patterns (prefer -esr for Debian)
+    if [[ -z "$profile_path" || ! -d "$profile_path" ]]; then
+        for pattern in "*.default-esr" "*.default-release" "*.default"; do
+            profile_path=$(find "$firefox_dir" -maxdepth 1 -type d -name "$pattern" 2>/dev/null | head -1)
+            [[ -d "$profile_path" ]] && break
+        done
+    fi
+    
+    if [[ -d "$profile_path" ]]; then
+        echo "$profile_path"
+        return 0
+    fi
+    
+    return 1
+}
+
+# Check if Firefox is running
+is_firefox_running() {
+    pgrep -x "firefox" > /dev/null 2>&1 || pgrep -x "firefox-esr" > /dev/null 2>&1
+}
+
+save_firefox_profile() {
+    local dest_dir="${PERSISTENCE_PATH}/configs/firefox"
+    
+    # Check if Firefox is running
+    if is_firefox_running; then
+        log "⚠ Firefox is running - skipping save to prevent database corruption"
+        log "  Close Firefox and run save again to backup browser data"
+        return 1
+    fi
+    
+    # Find Firefox profile
+    local profile_dir
+    profile_dir=$(find_firefox_profile)
+    
+    if [[ -z "$profile_dir" || ! -d "$profile_dir" ]]; then
+        log "⚠ No Firefox profile found"
+        return 1
+    fi
+    
+    log "Found Firefox profile: $(basename "$profile_dir")"
+    
+    # Save the profile folder name for restore
+    basename "$profile_dir" > "${dest_dir}/profile_name.txt"
+    
+    # Files to save (critical user data)
+    local files=(
+        "places.sqlite"           # Bookmarks & history
+        "places.sqlite-wal"       # Write-ahead log (if exists)
+        "favicons.sqlite"         # Favicon cache for bookmarks
+        "cookies.sqlite"          # Cookies
+        "cookies.sqlite-wal"
+        "logins.json"             # Saved passwords (encrypted)
+        "key4.db"                 # Password encryption key
+        "cert9.db"                # Certificates
+        "formhistory.sqlite"      # Form autofill data
+        "permissions.sqlite"      # Site permissions
+        "prefs.js"                # Preferences
+        "search.json.mozlz4"      # Search engines
+        "handlers.json"           # Protocol handlers
+        "containers.json"         # Container tabs
+        "extension-settings.json" # Extension settings
+        "extensions.json"         # Extension list
+    )
+    
+    # Save individual files
+    for file in "${files[@]}"; do
+        if [[ -f "${profile_dir}/${file}" ]]; then
+            cp "${profile_dir}/${file}" "${dest_dir}/"
+        fi
+    done
+    
+    # Save extensions directory
+    if [[ -d "${profile_dir}/extensions" ]]; then
+        rm -rf "${dest_dir}/extensions" 2>/dev/null
+        cp -r "${profile_dir}/extensions" "${dest_dir}/"
+    fi
+    
+    # Save localStorage/IndexedDB (can be large, but important for web apps)
+    if [[ -d "${profile_dir}/storage" ]]; then
+        rm -rf "${dest_dir}/storage" 2>/dev/null
+        cp -r "${profile_dir}/storage" "${dest_dir}/"
+    fi
+    
+    # Save browser-extension-data (extension storage)
+    if [[ -d "${profile_dir}/browser-extension-data" ]]; then
+        rm -rf "${dest_dir}/browser-extension-data" 2>/dev/null
+        cp -r "${profile_dir}/browser-extension-data" "${dest_dir}/"
+    fi
+    
+    # Fix ownership (use et-data group for portability)
+    chown -R :et-data "${dest_dir}/" 2>/dev/null || true
+    chmod -R g+rwX "${dest_dir}/" 2>/dev/null || true
+    
+    log "✓ Saved: Firefox profile"
+    return 0
+}
+
+# ===========================================================================
+# CHROMIUM FUNCTIONS
+# ===========================================================================
+# Chromium gets the same treatment as Firefox: a curated copy of the profile's
+# user data (cookies, logins, preferences, bookmarks, and the web-app storage
+# that keeps sites like Teams logged in), skipping the large regenerable caches.
+# NOTE: cross-reboot login survival relies on Chromium using the "basic"
+# password store (portable key in "Local State") instead of a per-session
+# keyring — that is forced via /etc/chromium.d/et-password-store.
+
+is_chromium_running() {
+    pgrep -x "chromium" > /dev/null 2>&1 || pgrep -f "chromium" > /dev/null 2>&1
+}
+
+save_chromium_profile() {
+    local dest_dir="${PERSISTENCE_PATH}/configs/chromium"
+    local src="${HOME}/.config/chromium"
+
+    if is_chromium_running; then
+        log "⚠ Chromium is running - skipping save to prevent database corruption"
+        log "  Close Chromium and run save again to backup browser data"
+        return 1
+    fi
+
+    if [[ ! -d "$src" ]]; then
+        log "⚠ No Chromium profile found"
+        return 1
+    fi
+
+    mkdir -p "${dest_dir}/Default"
+
+    # Top-level files (Local State holds the cookie/password encryption key)
+    local top_files=( "Local State" "First Run" )
+    for f in "${top_files[@]}"; do
+        [[ -f "${src}/${f}" ]] && cp "${src}/${f}" "${dest_dir}/"
+    done
+
+    # Default profile files (critical user data)
+    local files=(
+        "Preferences"               # Settings
+        "Secure Preferences"        # Settings (MAC-protected)
+        "Bookmarks"
+        "Cookies"                   # Logins/sessions (Teams etc.)
+        "Login Data"                # Saved passwords (encrypted)
+        "Web Data"                  # Autofill
+        "History"
+        "Favicons"
+        "TransportSecurity"
+        "Network Action Predictor"
+    )
+    for f in "${files[@]}"; do
+        [[ -f "${src}/Default/${f}" ]] && cp "${src}/Default/${f}" "${dest_dir}/Default/"
+    done
+
+    # Default profile dirs — web-app storage + extensions (where Teams keeps its
+    # session). Can be sizeable, but needed for stay-logged-in behavior.
+    local dirs=(
+        "Local Storage"
+        "Session Storage"
+        "IndexedDB"
+        "Extensions"
+        "Local Extension Settings"
+    )
+    for d in "${dirs[@]}"; do
+        if [[ -d "${src}/Default/${d}" ]]; then
+            rm -rf "${dest_dir}/Default/${d}" 2>/dev/null
+            cp -r "${src}/Default/${d}" "${dest_dir}/Default/"
+        fi
+    done
+
+    # Fix ownership (use et-data group for portability)
+    chown -R :et-data "${dest_dir}/" 2>/dev/null || true
+    chmod -R g+rwX "${dest_dir}/" 2>/dev/null || true
+
+    log "✓ Saved: Chromium profile"
+    return 0
+}
+
+# ===========================================================================
+# THUNDERBIRD FUNCTIONS
+# ===========================================================================
+
+# Find the default Thunderbird profile directory
+find_thunderbird_profile() {
+    local thunderbird_dir="${HOME}/.thunderbird"
+    local profiles_ini="${thunderbird_dir}/profiles.ini"
+    local profile_path=""
+    
+    if [[ ! -d "$thunderbird_dir" ]]; then
+        return 1
+    fi
+    
+    # Method 1: Check [Install*] section in profiles.ini
+    if [[ -f "$profiles_ini" ]]; then
+        local install_default
+        install_default=$(grep -A2 '^\[Install' "$profiles_ini" 2>/dev/null | grep '^Default=' | head -1 | cut -d'=' -f2)
+        if [[ -n "$install_default" && -d "${thunderbird_dir}/${install_default}" ]]; then
+            profile_path="${thunderbird_dir}/${install_default}"
+        fi
+    fi
+    
+    # Method 2: Find profile with prefs.js (actual user data)
+    if [[ -z "$profile_path" || ! -f "${profile_path}/prefs.js" ]]; then
+        profile_path=$(find "$thunderbird_dir" -maxdepth 2 -name "prefs.js" -type f 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+    fi
+    
+    # Method 3: Try known profile patterns
+    if [[ -z "$profile_path" || ! -d "$profile_path" ]]; then
+        for pattern in "*.default-esr" "*.default-release" "*.default"; do
+            profile_path=$(find "$thunderbird_dir" -maxdepth 1 -type d -name "$pattern" 2>/dev/null | head -1)
+            [[ -d "$profile_path" ]] && break
+        done
+    fi
+    
+    if [[ -d "$profile_path" ]]; then
+        echo "$profile_path"
+        return 0
+    fi
+    
+    return 1
+}
+
+# Check if Thunderbird is running
+is_thunderbird_running() {
+    pgrep -x "thunderbird" > /dev/null 2>&1
+}
+
+# Check if enough space for Thunderbird backup (with 10% safety margin)
+check_thunderbird_space() {
+    local profile_dir="$1"
+    local dest="${PERSISTENCE_PATH}"
+    
+    if [[ ! -d "$profile_dir" ]]; then
+        return 0  # No profile = no space needed
+    fi
+    
+    # Calculate profile size (in KB)
+    local needed_kb=$(du -sk "$profile_dir" 2>/dev/null | cut -f1)
+    if [[ -z "$needed_kb" || "$needed_kb" -eq 0 ]]; then
+        return 0
+    fi
+    
+    # Available space on USB (in KB)
+    local available_kb=$(df -k "$dest" | tail -1 | awk '{print $4}')
+    
+    # Add 10% safety margin
+    local needed_with_margin=$(( (needed_kb * 110) / 100 ))
+    
+    # Log sizes for debugging
+    local needed_mb=$((needed_kb / 1024))
+    local available_mb=$((available_kb / 1024))
+    local margin_mb=$((needed_with_margin / 1024))
+    debug "Thunderbird space check: need ${needed_mb}MB (+10% = ${margin_mb}MB), available ${available_mb}MB"
+    
+    if [[ $needed_with_margin -gt $available_kb ]]; then
+        log "⚠ CODE ROUGE: Espace insuffisant pour Thunderbird!"
+        log "  Besoin: ${margin_mb}MB (avec marge 10%), Disponible: ${available_mb}MB"
+        log "  La sauvegarde Thunderbird sera ignorée."
+        return 1
+    fi
+    
+    log "Thunderbird space OK: ${needed_mb}MB requis, ${available_mb}MB disponible"
+    return 0
+}
+
+save_thunderbird_profile() {
+    local dest_dir="${PERSISTENCE_PATH}/configs/thunderbird"
+    local thunderbird_dir="${HOME}/.thunderbird"
+    
+    # Check if Thunderbird is installed
+    if ! command -v thunderbird &>/dev/null; then
+        log "⏭ Thunderbird not installed - skipping"
+        return 0
+    fi
+    
+    # Check if Thunderbird profile directory exists
+    if [[ ! -d "$thunderbird_dir" ]]; then
+        log "⏭ No Thunderbird profile directory - skipping"
+        return 0
+    fi
+    
+    # Check if Thunderbird is running
+    if is_thunderbird_running; then
+        log "⚠ Thunderbird is running - skipping save to prevent database corruption"
+        log "  Close Thunderbird and run save again to backup email data"
+        return 1
+    fi
+    
+    # Find Thunderbird profile
+    local profile_dir
+    profile_dir=$(find_thunderbird_profile)
+    
+    if [[ -z "$profile_dir" || ! -d "$profile_dir" ]]; then
+        log "⏭ No Thunderbird profile found - skipping"
+        return 0
+    fi
+    
+    log "Found Thunderbird profile: $(basename "$profile_dir")"
+    
+    # Check available space with 10% margin
+    if ! check_thunderbird_space "$profile_dir"; then
+        return 1
+    fi
+    
+    # Remove old backup if exists
+    rm -f "${dest_dir}/profile.tar.gz" 2>/dev/null
+    
+    # Compress ENTIRE .thunderbird directory (profile + profiles.ini + installs.ini)
+    log "Compressing Thunderbird data (this may take a moment)..."
+    log "Source: $thunderbird_dir"
+    log "Destination: ${dest_dir}/profile.tar.gz"
+    
+    if tar -czf "${dest_dir}/profile.tar.gz" -C "${HOME}" ".thunderbird"; then
+        # Flush to disk (critical for USB drives!)
+        sync
+        
+        # Verify archive integrity
+        if tar -tzf "${dest_dir}/profile.tar.gz" &>/dev/null; then
+            # Fix ownership (use et-data group for portability)
+            chown -R :et-data "${dest_dir}/" 2>/dev/null || true
+            chmod -R g+rwX "${dest_dir}/" 2>/dev/null || true
+            
+            local size_mb=$(du -sm "${dest_dir}/profile.tar.gz" | cut -f1)
+            log "✓ Saved: Thunderbird profile (${size_mb}MB compressed)"
+            return 0
+        else
+            log "✗ Thunderbird archive corrupted after creation!"
+            rm -f "${dest_dir}/profile.tar.gz" 2>/dev/null
+            return 1
+        fi
+    else
+        log "✗ Failed to compress Thunderbird profile (tar error)"
+        rm -f "${dest_dir}/profile.tar.gz" 2>/dev/null
+        return 1
+    fi
+}
+
+# ===========================================================================
+# SAVE ALL CONFIGS
+# ===========================================================================
+
+log "Saving EmComm-Tools configurations..."
+plymouth_msg "EmComm-Tools: Saving user settings..."
+
+# --- EmComm-Tools Core ---
+# SAFETY CHECK: Don't overwrite a valid callsign with N0CALL/empty!
+LOCAL_USER_JSON="${HOME}/.config/liaisonos/user.json"
+USB_USER_JSON="${PERSISTENCE_PATH}/user.json"
+
+if [[ -f "$LOCAL_USER_JSON" ]]; then
+    LOCAL_CALLSIGN=$(jq -r '.callsign // "N0CALL"' "$LOCAL_USER_JSON" 2>/dev/null)
+    
+    # Check if local has default/empty callsign
+    if [[ "$LOCAL_CALLSIGN" == "N0CALL" || -z "$LOCAL_CALLSIGN" ]]; then
+        # Local is empty - check if USB has real data we should preserve
+        if [[ -f "$USB_USER_JSON" ]]; then
+            USB_CALLSIGN=$(jq -r '.callsign // "N0CALL"' "$USB_USER_JSON" 2>/dev/null)
+            
+            if [[ "$USB_CALLSIGN" != "N0CALL" && -n "$USB_CALLSIGN" ]]; then
+                log "⚠ SAFETY: Local has '${LOCAL_CALLSIGN}' but USB has '${USB_CALLSIGN}'"
+                log "  → USB user.json preserved (not overwritten)"
+            else
+                # Both are N0CALL/empty, OK to save
+                save_file "$LOCAL_USER_JSON" "$USB_USER_JSON" "user.json"
+            fi
+        else
+            # No USB file exists yet, OK to save even if N0CALL
+            save_file "$LOCAL_USER_JSON" "$USB_USER_JSON" "user.json"
+        fi
+    else
+        # Local has real callsign, safe to save
+        save_file "$LOCAL_USER_JSON" "$USB_USER_JSON" "user.json"
+    fi
+else
+    log "⚠ Local user.json not found: $LOCAL_USER_JSON"
+fi
+
+# --- Active Radio (symlink target) ---
+ACTIVE_RADIO="/opt/liaisonos/conf/radios.d/active-radio.json"
+if false && [[ -L "$ACTIVE_RADIO" ]]; then   # retired: no single "active radio" (rig pool)
+    # Save the symlink target name (e.g., "ic-705.json")
+    RADIO_TARGET=$(readlink "$ACTIVE_RADIO" | xargs basename)
+    echo "$RADIO_TARGET" > "${PERSISTENCE_PATH}/active-radio.txt"
+    log "✓ Saved: Active radio ($RADIO_TARGET)"
+fi
+
+# --- Custom Radio Configs ---
+USER_RADIOS="${HOME}/.config/liaisonos/radios.d"
+if [[ -d "$USER_RADIOS" ]] && [[ -n "$(ls -A "$USER_RADIOS" 2>/dev/null)" ]]; then
+    cp -f "$USER_RADIOS"/*.json "${PERSISTENCE_PATH}/configs/radios/" 2>/dev/null || true
+    RADIO_COUNT=$(ls -1 "${PERSISTENCE_PATH}/configs/radios/"*.json 2>/dev/null | wc -l)
+    log "✓ Saved: Custom radio configs ($RADIO_COUNT files)"
+fi
+
+# --- Repeater Directory Data ---
+REPEATER_DIR="${HOME}/.config/liaisonos/repeaters"
+if [[ -d "$REPEATER_DIR" ]] && [[ -n "$(ls -A "$REPEATER_DIR" 2>/dev/null)" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/repeaters"
+    cp -f "$REPEATER_DIR"/*.json "${PERSISTENCE_PATH}/configs/repeaters/" 2>/dev/null || true
+    log "✓ Saved: Repeater directory data"
+else
+    log "⏭ Skip: Repeater directory (no data)"
+fi
+
+# --- VarAC License (IMPORTANT!) ---
+save_file "${HOME}/.config/liaisonos/varac/license.flag" "${PERSISTENCE_PATH}/varac/license.flag" "VarAC license"
+save_file "${HOME}/.config/liaisonos/varac/license-audit.log" "${PERSISTENCE_PATH}/varac/license-audit.log" "VarAC audit log"
+
+# --- Pat Winlink ---
+plymouth_msg "EmComm-Tools: Saving Pat/Winlink..."
+save_file "${HOME}/.config/pat/config.json" "${PERSISTENCE_PATH}/configs/pat/config.json" "Pat config"
+if [[ -d "${HOME}/.local/share/pat/mailbox" ]]; then
+    # Use rsync --delete so emails deleted locally (e.g. failed outbox messages)
+    # are also deleted from USB. Plain cp only adds/overwrites, never removes.
+    if command -v rsync &>/dev/null; then
+        rsync -r --times --delete --modify-window=2 \
+            "${HOME}/.local/share/pat/mailbox/" "${PERSISTENCE_PATH}/mailbox/" 2>/dev/null
+    else
+        cp -ru "${HOME}/.local/share/pat/mailbox/"* "${PERSISTENCE_PATH}/mailbox/" 2>/dev/null || true
+    fi
+    log "✓ Saved: Pat mailbox"
+fi
+
+# --- JS8Call ---
+save_file "${HOME}/.config/JS8Call.ini" "${PERSISTENCE_PATH}/configs/js8call/JS8Call.ini" "JS8Call"
+
+# --- WSJT-X ---
+save_file "${HOME}/.config/WSJT-X.ini" "${PERSISTENCE_PATH}/configs/wsjtx/WSJT-X.ini" "WSJT-X"
+
+# --- JS8Call / WSJT-X: one settings file per radio ("<App> - <radio>.ini") ---
+# Each radio that ran the mode has its own copy of the settings; save them all,
+# under the same names, next to the original file.
+for f in "${HOME}/.config/JS8Call - "*.ini; do
+    if [[ -f "$f" ]]; then
+        save_file "$f" "${PERSISTENCE_PATH}/configs/js8call/$(basename "$f")" "$(basename "$f" .ini)"
+    fi
+done
+for f in "${HOME}/.config/WSJT-X - "*.ini; do
+    if [[ -f "$f" ]]; then
+        save_file "$f" "${PERSISTENCE_PATH}/configs/wsjtx/$(basename "$f")" "$(basename "$f" .ini)"
+    fi
+done
+
+# --- JS8Call / WSJT-X: the contact LOGS (the original folder and one per radio) ---
+# The log of contacts (ADIF + the program's own log) and the JS8Call inbox.
+# Not the raw decode history (ALL.TXT): it grows without limit.
+for d in "${HOME}/.local/share/WSJT-X" "${HOME}/.local/share/WSJT-X - "* "${HOME}/.local/share/JS8Call" "${HOME}/.local/share/JS8Call - "*; do
+    [[ -d "$d" ]] || continue
+    case "$(basename "$d")" in WSJT-X*) sub=wsjtx ;; *) sub=js8call ;; esac
+    n=0
+    for f in "$d"/*.adi "$d"/wsjtx.log "$d"/js8call.log "$d"/*.db3 "$d"/DIRECTED.TXT; do
+        [[ -f "$f" ]] || continue
+        mkdir -p "${PERSISTENCE_PATH}/configs/${sub}/logs/$(basename "$d")"
+        k="${PERSISTENCE_PATH}/configs/${sub}/logs/$(basename "$d")/$(basename "$f")"
+        # A log on the key is never replaced by a SMALLER one (a session that
+        # started without its history): the key's log stays, and the one from
+        # this session is put beside it so no contact is lost.
+        if [[ -f "$k" ]] && ! cmp -s "$f" "$k" && [[ $(stat -c %s "$k") -gt $(stat -c %s "$f") ]]; then
+            cp "$f" "${k}.this-session"
+            log "⚠ The key already has a LARGER $(basename "$d") $(basename "$f"): it was kept. This session's log was saved beside it as $(basename "$f").this-session"
+            continue
+        fi
+        if cp "$f" "$k"; then n=$((n+1)); else log "✗ Could not save the log file: $f"; fi
+    done
+    if [[ $n -gt 0 ]]; then log "✓ Saved: $(basename "$d") logs ($n file(s))"; fi
+done
+
+# --- QtMercury ---
+mkdir -p "${PERSISTENCE_PATH}/configs/QtMercury"
+save_file "${HOME}/.config/liaisonos/qtmercury.ini" "${PERSISTENCE_PATH}/configs/QtMercury/qtmercury.ini" "QtMercury"
+
+# --- LiaisonOS Automation (missions / presence schedule) ---
+mkdir -p "${PERSISTENCE_PATH}/configs/liaisonos"
+save_file "${HOME}/.config/liaisonos/automation.json" "${PERSISTENCE_PATH}/configs/liaisonos/automation.json" "Automation schedule"
+
+
+# --- et-logger QRZ.com credentials ---
+save_file "${HOME}/.config/liaisonos/logger/qrz.json" "${PERSISTENCE_PATH}/configs/liaisonos/qrz.json" "QRZ credentials"
+# Bulletin bodies (.txt + .json) that bbs_publish missions reference by ID —
+# without these the schedule restores but the BBS-bulletin slots are unfireable.
+if [[ -d "${HOME}/.config/liaisonos/bulletins/pending" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/liaisonos/bulletins/pending"
+    save_dir "${HOME}/.config/liaisonos/bulletins/pending" "${PERSISTENCE_PATH}/configs/liaisonos/bulletins/pending" "Automation bulletins"
+fi
+
+# --- QtTermTCP ---
+mkdir -p "${PERSISTENCE_PATH}/configs/QtTermTCP"
+save_file "${HOME}/QtTermTCP.ini" "${PERSISTENCE_PATH}/configs/QtTermTCP/QtTermTCP.ini" "QtTermTCP"
+if [[ -f "${HOME}/.config/QtTermTCP/bbs-cache/bbscache.db" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-cache"
+    cp "${HOME}/.config/QtTermTCP/bbs-cache/bbscache.db" "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-cache/" 2>/dev/null && log "✓ Saved: QtTermTCP BBS Cache"
+fi
+if [[ -f "${HOME}/.config/QtTermTCP/bbs-directory/bbs-directory.db" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-directory"
+    cp "${HOME}/.config/QtTermTCP/bbs-directory/bbs-directory.db" "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-directory/" 2>/dev/null && log "✓ Saved: QtTermTCP BBS Directory"
+fi
+
+# --- Fldigi (entire directory) ---
+plymouth_msg "EmComm-Tools: Saving Fldigi..."
+if [[ -d "${HOME}/.fldigi" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/fldigi"
+    cp -r "${HOME}/.fldigi/"* "${PERSISTENCE_PATH}/configs/fldigi/" 2>/dev/null
+    log "✓ Saved: Fldigi (full directory)"
+fi
+
+# --- VARA HF ---
+save_file "${HOME}/.wine32/drive_c/VARA/VARA.ini" "${PERSISTENCE_PATH}/configs/vara/VARA.ini" "VARA HF"
+
+# --- VARA FM ---
+save_file "${HOME}/.wine32/drive_c/VARA FM/VARAFM.ini" "${PERSISTENCE_PATH}/configs/vara/VARAFM.ini" "VARA FM"
+
+# --- VarAC (full directory - ini, db, logs, configs) ---
+plymouth_msg "EmComm-Tools: Saving VarAC..."
+mkdir -p "${PERSISTENCE_PATH}/configs/varac"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC.ini" "${PERSISTENCE_PATH}/configs/varac/VarAC.ini" "VarAC ini"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC.db" "${PERSISTENCE_PATH}/configs/varac/VarAC.db" "VarAC database"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC.log" "${PERSISTENCE_PATH}/configs/varac/VarAC.log" "VarAC log"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC_traffic.log" "${PERSISTENCE_PATH}/configs/varac/VarAC_traffic.log" "VarAC traffic log"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC_callsign_tags.conf" "${PERSISTENCE_PATH}/configs/varac/VarAC_callsign_tags.conf" "VarAC callsign tags"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC_alert_tags.conf" "${PERSISTENCE_PATH}/configs/varac/VarAC_alert_tags.conf" "VarAC alert tags"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC_templates.ini" "${PERSISTENCE_PATH}/configs/varac/VarAC_templates.ini" "VarAC templates"
+save_file "${HOME}/.wine32/drive_c/VarAC/VarAC_frequency_schedule.conf" "${PERSISTENCE_PATH}/configs/varac/VarAC_frequency_schedule.conf" "VarAC freq schedule"
+# Save log folder
+if [[ -d "${HOME}/.wine32/drive_c/VarAC/log" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/varac/log"
+    cp -r "${HOME}/.wine32/drive_c/VarAC/log/"* "${PERSISTENCE_PATH}/configs/varac/log/" 2>/dev/null && log "✓ Saved: VarAC log folder"
+fi
+
+# --- YAAC (entire Java preferences directory) ---
+plymouth_msg "EmComm-Tools: Saving YAAC..."
+YAAC_PREFS_DIR="${HOME}/.java/.userPrefs/org/ka2ddo/yaac"
+if [[ -d "$YAAC_PREFS_DIR" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/yaac"
+    cp -r "$YAAC_PREFS_DIR"/* "${PERSISTENCE_PATH}/configs/yaac/" 2>/dev/null
+    log "✓ Saved: YAAC (full preferences)"
+fi
+
+# --- YAAC plugin configs (tile sources, station colors) ---
+YAAC_CONFIG_DIR="${HOME}/.yaac"
+if [[ -d "$YAAC_CONFIG_DIR" ]]; then
+    save_file "$YAAC_CONFIG_DIR/tile-sources.json" "${PERSISTENCE_PATH}/configs/yaac-config/tile-sources.json" "YAAC tile sources"
+    save_file "$YAAC_CONFIG_DIR/station-colors.json" "${PERSISTENCE_PATH}/configs/yaac-config/station-colors.json" "YAAC station colors"
+    save_file "$YAAC_CONFIG_DIR/sar-objects.json" "${PERSISTENCE_PATH}/configs/yaac-config/sar-objects.json" "YAAC SAR objects (legacy)"
+fi
+
+# --- LiaisonSAR plugin state (2.3.5+) ---
+# Persists everything under ~/.config/liaisonos/YAAC/ so the operator's
+# point store, map-display preferences, and track styling survive a Live
+# session. Adding new JSONs to the plugin? They land in here automatically.
+LIAISONSAR_DIR="${HOME}/.config/liaisonos/YAAC"
+if [[ -d "$LIAISONSAR_DIR" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/yaac-config/liaisonos"
+    save_file "$LIAISONSAR_DIR/ptl-data.db"          "${PERSISTENCE_PATH}/configs/yaac-config/liaisonos/ptl-data.db"          "LiaisonSAR point store"
+    save_file "$LIAISONSAR_DIR/map-display.json"     "${PERSISTENCE_PATH}/configs/yaac-config/liaisonos/map-display.json"     "LiaisonSAR map display (grayscale/grid)"
+    save_file "$LIAISONSAR_DIR/track-settings.json"  "${PERSISTENCE_PATH}/configs/yaac-config/liaisonos/track-settings.json"  "LiaisonSAR track settings"
+fi
+
+# --- Mesh25 (Ed25519 identity/keystore + chat history + mailbox + parked mail) ---
+# keystore.txt carries the operator's Ed25519 identity AND every learned peer
+# key + trust — losing it means a new identity (and "key changed" alerts) every
+# reboot, so it is the must-have. History/mail/parked are nice-to-have.
+save_file "${HOME}/.config/liaisonos/mesh25/keystore.txt"            "${PERSISTENCE_PATH}/configs/mesh25/keystore.txt" "Mesh25 keystore (Ed25519 identity + peer keys)"
+save_file "${HOME}/.local/share/liaisonos/qtchattervox/history.json" "${PERSISTENCE_PATH}/configs/mesh25/history.json" "Mesh25 chat history"
+save_file "${HOME}/.local/share/liaisonos/qtchattervox/mail.json"    "${PERSISTENCE_PATH}/configs/mesh25/mail.json"    "Mesh25 mailbox"
+# Mesh25 QSettings: station SSID (the station's wire identity!), window
+# positions, map options — new builds write LiaisonOS/Mesh25.conf, older
+# builds wrote the no-organization path. Save both plus the theme file.
+save_file "${HOME}/.config/LiaisonOS/Mesh25.conf"            "${PERSISTENCE_PATH}/configs/mesh25/Mesh25.conf"       "Mesh25 settings (SSID, windows)"
+save_file "${HOME}/.config/Unknown Organization/Mesh25.conf" "${PERSISTENCE_PATH}/configs/mesh25/Mesh25-old.conf"   "Mesh25 settings (old path)"
+save_file "${HOME}/.config/LiaisonOS/QtChattervox.conf"      "${PERSISTENCE_PATH}/configs/mesh25/QtChattervox.conf" "Mesh25 theme/colours"
+if [[ -d "${HOME}/.local/share/liaisonos/mesh25" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/mesh25/parked"
+    save_dir "${HOME}/.local/share/liaisonos/mesh25" "${PERSISTENCE_PATH}/configs/mesh25/parked" "Mesh25 parked mail"
+fi
+
+# --- POTACAT (POTA spot aggregator / logger — Electron userData) ---
+# The app sets its Electron name to "POTACAT" at runtime, so its userData is
+# ~/.config/POTACAT (uppercase) - the lowercase guard never matched and the
+# save was silently skipped. Accept either spelling, prefer the real one.
+POTACAT_DIR=""
+for _pd in "${HOME}/.config/POTACAT" "${HOME}/.config/potacat"; do
+    [[ -d "$_pd" ]] && { POTACAT_DIR="$_pd"; break; }
+done
+if [[ -n "$POTACAT_DIR" ]]; then
+    # Whole folder, hidden files included, as an exact mirror: copy to a
+    # staging dir, verify the file count, then swap it in. The previous save
+    # on the key is only replaced once the new copy is proven complete.
+    if pgrep -f '/opt/POTACAT/' >/dev/null 2>&1; then
+        pkill -TERM -f '/opt/POTACAT/' 2>/dev/null
+        for _i in $(seq 1 20); do
+            pgrep -f '/opt/POTACAT/' >/dev/null 2>&1 || break
+            read -r -t 0.5 _ </dev/null 2>/dev/null || true
+        done
+    fi
+    _pdst="${PERSISTENCE_PATH}/configs/potacat"
+    _ptmp="${PERSISTENCE_PATH}/configs/.potacat.new"
+    rm -rf "$_ptmp"
+    mkdir -p "${PERSISTENCE_PATH}/configs"
+    if _perr=$(cp -rT --preserve=timestamps "$POTACAT_DIR" "$_ptmp" 2>&1); then
+        _psrc_n=$(find "$POTACAT_DIR" | wc -l)
+        _ptmp_n=$(find "$_ptmp" | wc -l)
+        if [[ "$_psrc_n" -eq "$_ptmp_n" ]]; then
+            rm -rf "$_pdst" && mv "$_ptmp" "$_pdst"
+            log "✓ Saved: POTACAT data - whole folder ($_ptmp_n entries, $(du -sh "$_pdst" | cut -f1))"
+        else
+            rm -rf "$_ptmp"
+            log "✗ FAILED: POTACAT copy incomplete ($_ptmp_n of $_psrc_n) - previous save kept"
+        fi
+    else
+        rm -rf "$_ptmp"
+        log "✗ FAILED: POTACAT copy error - previous save kept: $(echo "$_perr" | head -2)"
+    fi
+fi
+
+# --- Navit (config and bookmarks) ---
+NAVIT_CONF_DIR="${HOME}/.navit"
+if [[ -d "$NAVIT_CONF_DIR" ]]; then
+    mkdir -p "${PERSISTENCE_PATH}/configs/navit"
+    # Save navit.xml config (contains home position, settings)
+    [[ -f "$NAVIT_CONF_DIR/navit.xml" ]] && cp "$NAVIT_CONF_DIR/navit.xml" "${PERSISTENCE_PATH}/configs/navit/"
+    # Save bookmarks
+    [[ -f "$NAVIT_CONF_DIR/bookmark.txt" ]] && cp "$NAVIT_CONF_DIR/bookmark.txt" "${PERSISTENCE_PATH}/configs/navit/"
+    # Save destination history
+    [[ -f "$NAVIT_CONF_DIR/destination.txt" ]] && cp "$NAVIT_CONF_DIR/destination.txt" "${PERSISTENCE_PATH}/configs/navit/"
+    log "✓ Saved: Navit config"
+fi
+
+# --- Direwolf ---
+save_file "${HOME}/.config/direwolf/direwolf.conf" "${PERSISTENCE_PATH}/configs/direwolf/direwolf.conf" "Direwolf"
+
+# --- Desktop settings (panel, onboard) ---
+mkdir -p "${PERSISTENCE_PATH}/configs/desktop"
+save_file "${HOME}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" \
+    "${PERSISTENCE_PATH}/configs/desktop/xfce4-panel.xml" "XFCE panel"
+if command -v gsettings &>/dev/null; then
+    gsettings list-recursively org.onboard > "${PERSISTENCE_PATH}/configs/desktop/onboard.gsettings" 2>/dev/null && \
+        log "✓ Saved: Onboard settings" || true
+fi
+
+# --- Firefox ---
+plymouth_msg "EmComm-Tools: Saving Firefox (this may take a moment)..."
+# Force Firefox to flush data to disk by terminating any lingering processes
+if pgrep -x "firefox-esr" > /dev/null 2>&1 || pgrep -x "firefox" > /dev/null 2>&1; then
+    log "Closing Firefox to flush data..."
+    pkill -TERM firefox-esr 2>/dev/null || pkill -TERM firefox 2>/dev/null
+    sleep 3
+fi
+save_firefox_profile
+
+# --- Chromium ---
+plymouth_msg "EmComm-Tools: Saving Chromium (this may take a moment)..."
+# Force Chromium to flush data to disk by terminating any lingering processes
+if pgrep -x "chromium" > /dev/null 2>&1; then
+    log "Closing Chromium to flush data..."
+    pkill -TERM chromium 2>/dev/null
+    sleep 3
+fi
+save_chromium_profile
+
+# --- WiFi Networks (NetworkManager) ---
+# NOTE: WiFi save requires sudo access. Works automatically in Live mode.
+#       On installed systems, user needs NOPASSWD sudo or WiFi backup is skipped.
+plymouth_msg "EmComm-Tools: Saving WiFi networks..."
+WIFI_SRC="/etc/NetworkManager/system-connections"
+WIFI_DEST="${PERSISTENCE_PATH}/configs/wifi"
+if [[ -d "$WIFI_SRC" ]]; then
+    WIFI_SAVED=0
+    WIFI_SKIPPED=0
+    
+    for wifi_file in "$WIFI_SRC"/*.nmconnection; do
+        [[ ! -f "$wifi_file" ]] && continue
+        filename=$(basename "$wifi_file")
+        
+        # Skip NM-created numbered duplicates (e.g. "MyWifi 1.nmconnection")
+        # but keep SSIDs that naturally contain spaces (e.g. "BELL R2B2.nmconnection")
+        if [[ "$filename" =~ \ [0-9]+\.nmconnection$ ]]; then
+            log "⏭ Skipping duplicate: $filename"
+            continue
+        fi
+        
+        # Try to read file with sudo, strip interface-name (hardware-specific)
+        wifi_content=$(sudo cat "$wifi_file" 2>/dev/null | grep -v "^interface-name=")
+        
+        # Only save if we got actual content
+        if [[ -n "$wifi_content" ]]; then
+            echo "$wifi_content" > "${WIFI_DEST}/${filename}"
+            ((WIFI_SAVED++))
+        else
+            # sudo failed or file empty - keep existing backup intact
+            log "⏭ Skipped WiFi (no sudo access): $filename"
+            ((WIFI_SKIPPED++))
+        fi
+    done
+    
+    # Fix ownership on saved files
+    if [[ $WIFI_SAVED -gt 0 ]]; then
+        chown -R :et-data "$WIFI_DEST/" 2>/dev/null || true
+        chmod -R g+rwX "$WIFI_DEST/" 2>/dev/null || true
+        log "✓ Saved: WiFi networks ($WIFI_SAVED connections)"
+    fi
+    
+    if [[ $WIFI_SKIPPED -gt 0 ]]; then
+        log "⚠ WiFi skipped: $WIFI_SKIPPED (requires sudo - existing backups preserved)"
+    fi
+    
+    if [[ $WIFI_SAVED -eq 0 && $WIFI_SKIPPED -eq 0 ]]; then
+        log "⚠ No WiFi connections found"
+    fi
+else
+    log "⚠ NetworkManager connections directory not found"
+fi
+
+# --- Bluetooth Pairings ---
+# NOTE: Requires sudo (system-level). Same pattern as WiFi.
+plymouth_msg "EmComm-Tools: Saving Bluetooth pairings..."
+BT_SRC="/var/lib/bluetooth"
+BT_DEST="${PERSISTENCE_PATH}/configs/bluetooth"
+if [[ -d "$BT_SRC" ]] && [[ -n "$(sudo ls -A "$BT_SRC" 2>/dev/null)" ]]; then
+    # Save as tar archive — BT dirs use MAC addresses with colons (AA:BB:CC:DD:EE:FF)
+    # which FAT32/exFAT cannot store as filenames
+    BT_TMP="/tmp/et-bt-backup.tar"
+    sudo tar cf "$BT_TMP" -C "$BT_SRC" . 2>/dev/null
+    sudo chown "$REAL_USER" "$BT_TMP" 2>/dev/null
+    if cp "$BT_TMP" "$BT_DEST/bt-pairings.tar" 2>/dev/null; then
+        BT_COUNT=$(tar tf "$BT_TMP" 2>/dev/null | grep -c '^./[^/]*/[^/]*/$' || true)
+        log "✓ Saved: Bluetooth pairings ($BT_COUNT devices) [tar archive]"
+    else
+        log "⚠ Failed to save Bluetooth pairings (copy error)"
+    fi
+    rm -f "$BT_TMP"
+else
+    log "⚠ No Bluetooth pairings found"
+fi
+
+# --- Thunderbird (LAST - can be large, compressed) ---
+plymouth_msg "EmComm-Tools: Saving Thunderbird (this may take a moment)..."
+# Force Thunderbird to flush data to disk by terminating any lingering processes
+if pgrep -x "thunderbird" > /dev/null 2>&1; then
+    log "Closing Thunderbird to flush data..."
+    pkill -TERM thunderbird 2>/dev/null
+    sleep 3
+fi
+save_thunderbird_profile
+
+# --- Documents & Downloads ---
+plymouth_msg "EmComm-Tools: Saving Documents & Downloads..."
+for user_dir in "Documents" "Downloads" "Pictures"; do
+    src_dir="${HOME}/${user_dir}"
+    dest_dir="${PERSISTENCE_PATH}/user-data/${user_dir,,}"
+
+    # Skip if source doesn't exist or is empty
+    if [[ ! -d "$src_dir" ]]; then
+        log "⏭ ${user_dir}: directory not found - skipping"
+        continue
+    fi
+
+    if [[ -z "$(ls -A "$src_dir" 2>/dev/null)" ]]; then
+        log "⏭ ${user_dir}: empty - skipping"
+        continue
+    fi
+
+    mkdir -p "$dest_dir"
+
+    # Space check (same pattern as Thunderbird)
+    needed_kb=$(du -sk "$src_dir" 2>/dev/null | cut -f1)
+    if [[ -z "$needed_kb" || "$needed_kb" -eq 0 ]]; then
+        log "⏭ ${user_dir}: empty (0 KB) - skipping"
+        continue
+    fi
+
+    available_kb=$(df -k "${PERSISTENCE_PATH}" | tail -1 | awk '{print $4}')
+    needed_with_margin=$(( (needed_kb * 110) / 100 ))
+    needed_mb=$((needed_kb / 1024))
+    available_mb=$((available_kb / 1024))
+    debug "${user_dir} space check: need ${needed_mb}MB (+10% = $((needed_with_margin / 1024))MB), available ${available_mb}MB"
+
+    if [[ $needed_with_margin -gt $available_kb ]]; then
+        log "⚠ Insufficient space for ${user_dir}: need ${needed_mb}MB (+10% margin), available ${available_mb}MB"
+        log "  ${user_dir} save skipped."
+        continue
+    fi
+
+    # Sync with rsync (efficient incremental, --delete removes files deleted locally)
+    # --modify-window=2 handles FAT 2-second timestamp granularity
+    if command -v rsync &>/dev/null; then
+        rsync -r --times --delete --modify-window=2 "$src_dir/" "$dest_dir/" 2>/dev/null
+    else
+        # Fallback: cp -ru (copy only newer files, no delete capability)
+        cp -ru "$src_dir/"* "$dest_dir/" 2>/dev/null || true
+    fi
+
+    # Fix ownership
+    chown -R :et-data "$dest_dir/" 2>/dev/null || true
+    chmod -R g+rwX "$dest_dir/" 2>/dev/null || true
+
+    file_count=$(find "$dest_dir" -type f 2>/dev/null | wc -l)
+    dir_size=$(du -sh "$dest_dir" 2>/dev/null | cut -f1)
+    log "✓ Saved: ${user_dir} (${file_count} files, ${dir_size})"
+done
+
+# ===========================================================================
+# FIX ALL FILE OWNERSHIP
+# ===========================================================================
+# Use et-data group for portability between EmComm-Tools users/systems
+# Any user in et-data group can read/write these files
+log "Fixing file ownership (group: et-data)..."
+chown -R :et-data "${PERSISTENCE_PATH}/" 2>/dev/null || true
+chmod -R g+rwX "${PERSISTENCE_PATH}/" 2>/dev/null || true
+
+# ===========================================================================
+# UPDATE MANIFEST
+# ===========================================================================
+
+CALLSIGN="UNKNOWN"
+if [[ -f "${HOME}/.config/liaisonos/user.json" ]]; then
+    CALLSIGN=$(jq -r '.callsign // "UNKNOWN"' "${HOME}/.config/liaisonos/user.json")
+fi
+
+cat > "${PERSISTENCE_PATH}/manifest.json" << EOF
+{
+  "version": "2.0.7",
+  "callsign": "${CALLSIGN}",
+  "last_save": "$(date -Iseconds)",
+  "hostname": "$(hostname)"
+}
+EOF
+
+log "✓ Updated manifest for ${CALLSIGN}"
+
+# Final sync to ensure all data is written to USB
+log "Syncing data to USB..."
+sync
+
+log ""
+log "=========================================="
+log "  Save complete!"
+log "=========================================="
+
+plymouth_msg "EmComm-Tools: Save complete!"
+sleep 1
+
+debug "=== SAVE SCRIPT COMPLETED SUCCESSFULLY ==="

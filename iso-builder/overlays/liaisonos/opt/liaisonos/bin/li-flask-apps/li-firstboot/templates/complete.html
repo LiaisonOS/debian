@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('setup_complete') }} - LiaisonOS{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* The global layout is overflow:hidden (fixed cards). The complete screen can
+     be long (restore summary, WiFi/BT, maps), so allow it to scroll AND pin the
+     finish actions to an always-visible footer — the finish button can't be lost. */
+  html, body { overflow-y: auto !important; }
+  body { padding-bottom: 84px; }
+  .finish-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+    display: flex; gap: 10px; justify-content: center;
+    padding: 12px 14px; background: #1a1a1a; border-top: 2px solid var(--accent);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('setup_complete') }}</h1>
+        {% if not restored %}
+        <div class="step-indicator">{{ t('step') }} 8 {{ t('of') }} 8</div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <div class="success-icon">✓</div>
+        <h2>{{ t('complete_msg') }}</h2>
+
+        <!-- Radio hand-off FIRST so the Go/Skip buttons are visible without
+             scrolling. "Go to Radio Config" launches it AND finishes firstboot;
+             Skip just finishes. Breadcrumb shows where to find it again. -->
+        <div class="card" style="margin-top: 16px; border: 2px solid var(--accent); text-align: center;">
+            <h2 style="margin: 0 0 6px; font-size: 1.15rem;">🛰 {{ t('finish_radio_title') }}</h2>
+            <p style="color: #ccc; font-size: 0.9rem; margin: 0 0 12px;">{{ t('finish_radio_sub') }}</p>
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;
+                        background:rgba(0,0,0,0.25); border-radius:8px; padding:8px 12px; margin-bottom:14px; font-size:0.9rem;">
+                <span style="color:#aaa; font-size:0.82rem;">{{ t('find_it_here') }}</span>
+                <img src="/menu-icon" alt="menu" onerror="this.style.display='none'"
+                     style="width:30px; height:30px; border-radius:6px; vertical-align:middle; border:1px solid #444;">
+                <span style="color:#888;">&rarr;</span> <b>Ham Radio</b>
+                <span style="color:#888;">&rarr;</span> <b>Radio Configuration Editor</b>
+            </div>
+            <!-- action buttons moved to the always-visible sticky .finish-bar below -->
+        </div>
+
+        {% if restored %}
+        <div style="margin-top: 20px; background: rgba(76, 175, 80, 0.1); border: 1px solid rgba(76, 175, 80, 0.3); border-radius: 8px; padding: 15px;">
+            <span style="color: var(--accent);">✅ {{ t('config_restored') }}</span>
+        </div>
+        {% endif %}
+
+        {% if persistence_saved %}
+        <div style="margin-top: 20px; background: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.3); border-radius: 8px; padding: 15px;">
+            <span style="color: var(--accent);">💾 {{ t('config_saved') }}</span>
+        </div>
+        {% endif %}
+
+        {% if symlinks %}
+        <div style="margin-top: 20px; text-align: left;">
+            <h3 style="color: var(--accent); margin-bottom: 10px;">{{ t('creating_symlinks') }}</h3>
+            <div class="status-list">
+                {% for link in symlinks %}
+                <div class="status-item done">
+                    <span class="icon">✓</span>
+                    <span style="font-size: 0.8rem; font-family: monospace;">{{ link }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if has_hw_configs %}
+        <div style="margin-top: 20px; background: rgba(103, 58, 183, 0.1); border: 1px solid rgba(103, 58, 183, 0.3); border-radius: 8px; padding: 15px; text-align: left;">
+            <strong style="color: #9C7CDB;">&#x1f4f6; WiFi &amp; Bluetooth</strong><br><br>
+            <span style="font-size: 0.9rem; color: #ccc;">
+                {{ t('hw_restore_title') }}
+                {{ t('hw_restore_desc') }}
+                <br><br>
+                <code style="background: rgba(0,0,0,0.3); padding: 8px; display: block; border-radius: 4px; margin: 10px 0;">sudo li-restore-hw</code>
+            </span>
+            <button class="btn btn-primary" style="margin-top: 10px; font-size: 0.85rem;"
+                onclick="fetch('/api/run_restore_hw', {method: 'POST'}); this.textContent='{{ t('restore_wifi_bt_launched') }}'; this.disabled=true;">
+                {{ t('restore_wifi_bt') }}
+            </button>
+        </div>
+        {% endif %}
+
+        {% if has_osm_maps %}
+        <div style="margin-top: 20px; background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 8px; padding: 15px; text-align: left;">
+            <strong style="color: var(--accent);">🗺️ {{ t('navit_maps_optional') }}</strong><br><br>
+            <span style="font-size: 0.9rem; color: #ccc;">
+                {{ t('navit_maps_desc') }}<br><br>
+                <code style="background: rgba(0,0,0,0.3); padding: 8px; display: block; border-radius: 4px; margin: 10px 0;">et-navit-maps</code>
+            </span>
+        </div>
+        {% endif %}
+
+        <div class="info-box" style="margin-top: 20px;">
+            {{ t('restart_note') }}
+        </div>
+    </div>
+
+    <div class="finish-bar">
+        <button class="btn btn-primary" style="font-size:1.05rem; padding:12px 26px;"
+                onclick="goRadioConfig(this)">{{ t('go_radio_config') }} &rarr;</button>
+        <button class="btn btn-secondary"
+                onclick="fetch('/api/quit', {method:'POST'});">{{ t('skip_for_now') }}</button>
+    </div>
+
+    <script>
+    function goRadioConfig(b) {
+        b.disabled = true;
+        // launch Radio Config, then finish/close firstboot regardless of result
+        fetch('/api/launch_radio_config', {method: 'POST'})
+            .finally(function () { fetch('/api/quit', {method: 'POST'}); });
+    }
+    </script>
+{% endblock %}

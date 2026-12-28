@@ -1,0 +1,21 @@
+{
+  "id": "yaesu-ftm200d-signalink",
+  "vendor": "Yaesu",
+  "model": "FTM-200D (SignaLink)",
+  "bands": [
+    "VHF",
+    "UHF"
+  ],
+  "rigctrl": {
+    "id": "1",
+    "ptt": "NONE"
+  },
+  "cat": false,
+  "notes": [
+    "Audio & PTT via Tigertronics SignaLink USB (internal VOX PTT — no CAT cable required).",
+    "Connect rear 10-pin mini-DIN DATA port using Yaesu CT-164/CT-167 adapter and 6-pin SignaLink cable (SLMOD6PM).",
+    "Set FTM-200D DATA SPEED (1200 or 9600 bps) to match your SignaLink jumper configuration.",
+    "Adjust SignaLink TX/RX dials to ~11–1 o'clock and ensure PCM playback volume is 100% so internal VOX keys PTT."
+  ],
+  "fieldNotes": []
+}

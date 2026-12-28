@@ -1,0 +1,18 @@
+#!/bin/bash
+set -e
+
+echo "Installing ET-Predict..."
+
+APP="et-predict-app"
+VERSION="1.5.6"
+DOWNLOAD_FILE="${APP}_${VERSION}_amd64.deb"
+
+echo "Downloading ET-Predict from local cache..."
+curl -s -o "/tmp/${DOWNLOAD_FILE}" --fail "http://127.0.0.1/${DOWNLOAD_FILE}"
+
+echo "Installing ${DOWNLOAD_FILE}..."
+DEBIAN_FRONTEND=noninteractive dpkg -i "/tmp/${DOWNLOAD_FILE}"
+
+rm -f "/tmp/${DOWNLOAD_FILE}"
+rm -f /usr/share/applications/et-predict-app.desktop
+echo "ET-Predict installation complete"

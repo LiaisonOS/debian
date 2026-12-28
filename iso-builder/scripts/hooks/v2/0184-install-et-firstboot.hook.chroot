@@ -7,8 +7,8 @@
 
 set -e
 
-echo "Installing et-firstboot dependencies..."
+echo "Installing li-firstboot dependencies..."
 
 apt install -y python3-requests python3-bs4
 
-echo "et-firstboot dependencies installed."
+echo "li-firstboot dependencies installed."

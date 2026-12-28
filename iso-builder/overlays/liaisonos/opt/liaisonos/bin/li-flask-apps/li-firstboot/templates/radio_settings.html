@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('radio_settings') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('radio_settings') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 2 {{ t('of') }} 8</div>
+    </div>
+    
+    <div class="card">
+        {% if radio %}
+        <h2 style="flex-shrink: 0;">{{ radio.get('vendor', '') }} {{ radio.get('model', '') }}</h2>
+        
+        {% if radio.get('notes') %}
+        <div class="dest-info" style="margin-top: 15px; flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+            <span class="label" style="flex-shrink: 0;">{{ t('notes') }}:</span>
+            <div class="notes-content" style="margin-top: 10px; flex: 1; overflow-y: auto;">
+            <span class="path">
+            {% if radio.get('notes') is string %}
+                {{ radio.get('notes', '') }}
+            {% else %}
+                {% for note in radio.get('notes', []) %}
+                    {{ note }}<br>
+                {% endfor %}
+            {% endif %}
+            </span>
+            </div>
+        </div>
+        
+        {% if saved_file %}
+        <div class="dest-info" style="margin-top: 10px; flex-shrink: 0;">
+            <span class="label">📄 {{ t('saved_to') }}:</span>
+            <span class="path">{{ saved_file }}</span>
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <p style="color: var(--text-secondary);">No configuration notes for this radio.</p>
+        {% endif %}
+        {% else %}
+        <p style="color: var(--text-secondary); text-align: center; padding: 20px;">No radio selected</p>
+        {% endif %}
+    </div>
+    
+    <div class="buttons">
+        <a href="{{ url_for('radio_setup') }}" class="btn btn-secondary">{{ t('back') }}</a>
+        <a href="{{ url_for('internet_check') }}" class="btn btn-primary">{{ t('next') }}</a>
+    </div>
+</div>
+{% endblock %}

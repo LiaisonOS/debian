@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Radio Configuration Editor
+Name[fr]=Editeur de configuration radio
+Comment=View, edit, and create radio profiles
+Comment[fr]=Voir, modifier et creer des profils radio
+Exec=/opt/liaisonos/bin/li-flask-apps/li-radio-config/li-radio-config.py
+Icon=/usr/share/pixmaps/LiaisonOS-Radio-Configuration-128.png
+Terminal=false
+Categories=HamRadio;
+Keywords=radio;configuration;editor;hamlib;rigctrl;

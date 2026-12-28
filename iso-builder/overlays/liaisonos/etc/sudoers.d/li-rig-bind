@@ -1,0 +1,4 @@
+# Let Radio Config (operator, %dialout) run the per-rig CAT binder on Save:
+# li-rig-bind.py --apply writes /etc/udev/rules.d/85-li-rig-pool.rules and
+# reloads udev, creating /dev/cat-<rigid> for bound rigs.
+%dialout ALL=(ALL) NOPASSWD: /opt/liaisonos/bin/li-rig-bind.py

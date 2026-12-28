@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""
+li-supervisor: LiaisonOS Process Supervisor Daemon
+
+Single daemon that replaces 12 systemd user services. Manages process chains
+via declarative JSON mode configurations, provides PID tracking, health
+monitoring, and clean mode switching.
+
+IPC via Unix domain socket at /run/user/$UID/li-supervisor.sock
+
+Usage:
+    li-supervisor              Start the daemon (foreground)
+    li-supervisor --version    Print version
+"""
+
+import logging
+import os
+import signal
+import sys
+import time
+
+# Add library path
+sys.path.insert(0, "/opt/liaisonos/lib")
+
+from li_supervisor import __version__
+from li_supervisor.process_manager import ProcessManager
+from li_supervisor.mode_engine import ModeEngine
+from li_supervisor.health_monitor import HealthMonitor
+from li_supervisor.ipc_server import IPCServer
+
+LOG_FORMAT = "%(asctime)s [%(name)s] %(levelname)s: %(message)s"
+LOG_DIR = os.path.expanduser("~/.local/share/liaisonos")
+
+
+def setup_logging():
+    os.makedirs(LOG_DIR, exist_ok=True)
+    log_file = os.path.join(LOG_DIR, "li-supervisor.log")
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format=LOG_FORMAT,
+        handlers=[
+            logging.FileHandler(log_file),
+            logging.StreamHandler(sys.stdout),
+        ],
+    )
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--version":
+        print(f"li-supervisor {__version__}")
+        sys.exit(0)
+
+    setup_logging()
+    log = logging.getLogger("li-supervisor")
+    log.info("li-supervisor %s starting (PID %d)", __version__, os.getpid())
+
+    # Initialize components
+    pm = ProcessManager()
+    engine = ModeEngine(pm)
+    health = HealthMonitor(pm)
+    ipc = IPCServer(engine, health)
+    engine.set_ipc(ipc)   # Wire push notifications: ModeEngine -> IPCServer
+
+    # Signal handlers for clean shutdown
+    shutdown_requested = False
+
+    def handle_signal(signum, frame):
+        nonlocal shutdown_requested
+        sig_name = signal.Signals(signum).name
+        log.info("Received %s, shutting down...", sig_name)
+        shutdown_requested = True
+
+    signal.signal(signal.SIGTERM, handle_signal)
+    signal.signal(signal.SIGINT, handle_signal)
+
+    # Wire death callback: health monitor -> mode engine (crash or normal exit)
+    health.set_crash_callback(engine.handle_process_death)
+
+    # Start services
+    ipc.start()
+    health.start()
+
+    log.info("li-supervisor ready (socket: %s)", ipc.socket_path)
+
+    # Main loop — just keep alive, IPC and health run in threads
+    try:
+        while not shutdown_requested:
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+
+    # Clean shutdown
+    log.info("Shutting down...")
+    health.stop()
+    engine.stop()
+    ipc.stop()
+    log.info("li-supervisor stopped")
+
+
+if __name__ == "__main__":
+    main()

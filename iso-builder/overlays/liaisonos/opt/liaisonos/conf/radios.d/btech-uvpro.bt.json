@@ -1,0 +1,18 @@
+{
+  "id": "btech-uvpro",
+  "vendor": "BTECH",
+  "model": "UV PRO (BT)",
+  "bands": [
+    "VHF",
+    "UHF"
+  ],
+  "bluetooth": {
+    "deviceName": "UV-PRO",
+    "channel": "1",
+    "mac": ""
+  },
+  "notes": [
+    "Menu > General Settings > KISS TNC > Enable KISS TNC = checked"
+  ],
+  "fieldNotes": []
+}

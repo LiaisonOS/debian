@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LiaisonOS Auto Scale
+Name[fr]=LiaisonOS Échelle Auto
+Comment=Automatically adjust display scaling based on screen DPI
+Comment[fr]=Ajuste automatiquement l'échelle d'affichage selon le DPI de l'écran
+Exec=/opt/liaisonos/bin/li-auto-scale-once
+Icon=video-display
+Terminal=false
+Hidden=false
+X-XFCE-Autostart-Override=true
+StartupNotify=false
+OnlyShowIn=XFCE;

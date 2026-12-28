@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Liaison OS
+GenericName=LiaisonOS Installer
+Exec=calamares-install-debian
+Comment=Install LiaisonOS OS
+Keywords=calamares;system;install;emcomm;installer
+Icon=/usr/share/pixmaps/LiaisonOS-Install-128.png
+Terminal=false
+Categories=Qt;System;
+StartupWMClass=calamares
+StartupNotify=True

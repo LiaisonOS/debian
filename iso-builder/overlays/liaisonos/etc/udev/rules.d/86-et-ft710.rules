@@ -1,0 +1,52 @@
+# Author   : VA2OPS
+# Date     : 26 February 2026
+# Purpose  : udev rules for the Yaesu FT-710 via native USB
+#
+# Notes    : FT-710 uses Silicon Labs CP2105 (10c4:ea70), same chip as FT-991A.
+#            Two serial interfaces: bInterfaceNumber 00 = Enhanced (CAT control),
+#            bInterfaceNumber 01 = Standard (not used for CAT).
+#            Since FT-710 and FT-991A share the same USB vendor:product IDs,
+#            the PROGRAM check (udev-tester.sh) is required to distinguish them.
+#
+# CONFIRMED : Validated on real FT-710 hardware (VA2QR, Oct 2026) — direct USB
+#            cable, no DigiRig. CAT = CP2105 10c4:ea70 (iface 00). Audio = the
+#            radio's built-in C-Media codec 0d8c:0013, tagged ET_AUDIO. Both work.
+#
+# GOTCHA   : The audio rule is PROGRAM-gated on the ACTIVE radio (FT-710/FTX-1/
+#            FT-991A share USB IDs). If you plug the rig in and THEN select
+#            FT-710, the sound card already enumerated and won't be renamed
+#            ET_AUDIO (CAT re-processes on select, audio does not) -> audio
+#            shows RED. Fix: with FT-710 selected, unplug/replug the USB once.
+#            Debug:
+#              udevadm info -a -n /dev/ttyUSBx | grep -E 'serial|Interface|idVendor|idProduct'
+#              udevadm info --query=all --name=/dev/ttyUSBx
+#
+# Preconditions:
+# 1. Yaesu FT-710 is selected via et-radio
+# 2. Yaesu FT-710 is powered on and connected via USB cable
+#
+# Postconditions:
+# 1. /dev/et-cat created
+# 2. /dev/et-audio created
+# 3. rigctld is started
+
+# Tag the first serial interface (Enhanced = CAT control) as FT-710.
+# bInterfaceNumber 00 is the Enhanced COM port on CP2105.
+# PROGRAM check ensures this only matches when FT-710 is the active radio.
+
+# CAT control device — only matches when ET_DEVICE was tagged above.
+SUBSYSTEM=="tty", ENV{ET_DEVICE}=="FT-710", \
+    ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea70", \
+    ACTION=="add", \
+    ENV{ET_SUBDEVICE}="CAT", GROUP="dialout", MODE="0660"
+
+# Audio device — FT-710 uses C-Media USB audio codec (0d8c:0013).
+
+# Keep the FT-710's C-Media USB audio codec (0d8c:0013) ALWAYS POWERED.
+# Disables USB autosuspend so the codec can't drop off the bus on laptops with
+# aggressive USB power management (observed on HP laptops: CAT stays up via
+# cp210x, but snd-usb-audio gets suspended and the card starts reporting
+# "unplugged" in alsamixer — killing RX/TX audio). Matches the USB device node
+# (not the sound interface); TEST guards machines without the attribute.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0d8c", ATTR{idProduct}=="0013", \
+    TEST=="power/control", ATTR{power/control}="on"

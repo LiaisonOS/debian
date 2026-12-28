@@ -23,7 +23,7 @@ DOWNLOAD_FILE="${APP}-${VERSION_NODOT}_src.zip"
 EXTRACT_DIR="${APP}-${VERSION_NODOT}_src"
 INSTALL_DIR="/opt/${APP}-${VERSION}"
 LINK_PATH="/opt/${APP}"
-SKEL_DIR="/etc/skel/.local/share/emcomm-tools/js8spotter"
+SKEL_DIR="/etc/skel/.local/share/liaisonos/js8spotter"
 
 # Install Python dependencies
 echo "Installing JS8Spotter Python dependencies..."
@@ -117,7 +117,7 @@ cat > /usr/share/applications/${APP}.desktop << 'DESKTOP'
 [Desktop Entry]
 Name=JS8Spotter
 Comment=JS8Call Companion - Activity Search, Maps, APRS, Forms
-Exec=/opt/emcomm-tools/bin/et-js8spotter start
+Exec=/opt/liaisonos/bin/et-js8spotter start
 Icon=js8call
 Terminal=false
 Type=Application

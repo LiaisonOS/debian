@@ -1,0 +1,228 @@
+#!/bin/bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : March 2026
+# Purpose : Restore WiFi and Bluetooth configs from USB persistence on HDD install
+#
+# Usage   : sudo et-restore-hw
+# Note    : Requires root for writing to system dirs + restarting services
+#
+
+set -e
+
+# --- Colors ---
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+log() { echo -e "${GREEN}[li-restore-hw]${NC} $1"; }
+warn() { echo -e "${YELLOW}[li-restore-hw]${NC} $1"; }
+err() { echo -e "${RED}[li-restore-hw]${NC} $1"; }
+
+# --- Must run as root ---
+if [[ $EUID -ne 0 ]]; then
+    err "This script must be run as root (sudo li-restore-hw)"
+    exit 1
+fi
+
+# --- Detect USB persistence ---
+DETECT_SCRIPT="/opt/liaisonos/bin/li-persistence/li-persistence-detect"
+if [[ ! -x "$DETECT_SCRIPT" ]]; then
+    err "Persistence detect script not found: $DETECT_SCRIPT"
+    exit 1
+fi
+
+# Run detect as the calling user (not root) so /media/<user>/ paths work
+CALLING_USER="${SUDO_USER:-$(logname 2>/dev/null || echo '')}"
+if [[ -n "$CALLING_USER" ]]; then
+    PERSISTENCE_PATH=$(su - "$CALLING_USER" -c "$DETECT_SCRIPT" 2>/dev/null | tail -1) || true
+else
+    PERSISTENCE_PATH=$($DETECT_SCRIPT 2>/dev/null) || true
+fi
+
+if [[ -z "$PERSISTENCE_PATH" ]]; then
+    err "No USB persistence data found."
+    err "Insert a USB drive with LiaisonOS config and try again."
+    exit 1
+fi
+
+log "Found persistence data: $PERSISTENCE_PATH"
+
+# --- Check what's available ---
+WIFI_SRC="${PERSISTENCE_PATH}/configs/wifi"
+BT_TAR="${PERSISTENCE_PATH}/configs/bluetooth/bt-pairings.tar"
+
+HAS_WIFI=false
+HAS_BT=false
+WIFI_COUNT=0
+BT_COUNT=0
+
+if [[ -d "$WIFI_SRC" ]] && [[ -n "$(ls -A "$WIFI_SRC" 2>/dev/null)" ]]; then
+    HAS_WIFI=true
+    WIFI_COUNT=$(ls -1 "$WIFI_SRC"/*.nmconnection 2>/dev/null | wc -l)
+fi
+
+if [[ -f "$BT_TAR" ]]; then
+    HAS_BT=true
+    BT_COUNT=$(tar tf "$BT_TAR" 2>/dev/null | grep -c '/' || true)
+fi
+
+if ! $HAS_WIFI && ! $HAS_BT; then
+    warn "No WiFi or Bluetooth configs found on USB."
+    exit 0
+fi
+
+# --- Summary ---
+echo ""
+echo -e "${BLUE}=== Hardware Config Restore ===${NC}"
+if $HAS_WIFI; then
+    log "WiFi networks found: $WIFI_COUNT"
+fi
+if $HAS_BT; then
+    log "Bluetooth devices found: $BT_COUNT"
+fi
+echo ""
+
+# --- Restore WiFi ---
+WIFI_RESTORED=0
+if $HAS_WIFI; then
+    log "Restoring WiFi networks..."
+    WIFI_DEST="/etc/NetworkManager/system-connections"
+    mkdir -p "$WIFI_DEST"
+
+    for wifi_file in "$WIFI_SRC"/*.nmconnection; do
+        if [[ -f "$wifi_file" ]]; then
+            filename=$(basename "$wifi_file")
+            conn_id=$(grep "^id=" "$wifi_file" | cut -d= -f2)
+
+            # Delete any existing connections with same base name (avoid duplicates)
+            if [[ -n "$conn_id" ]]; then
+                rm -f "$WIFI_DEST/${conn_id}"*.nmconnection 2>/dev/null
+            fi
+
+            # Copy without interface-name line (hardware-specific)
+            grep -v "^interface-name=" "$wifi_file" > "$WIFI_DEST/$filename"
+            ((WIFI_RESTORED++)) || true
+            log "  + $conn_id"
+        fi
+    done
+
+    # Fix permissions (NetworkManager requires 600)
+    chmod 600 "$WIFI_DEST"/*.nmconnection 2>/dev/null
+    chown root:root "$WIFI_DEST"/*.nmconnection 2>/dev/null
+
+    # Restart NetworkManager to pick up new files
+    systemctl restart NetworkManager 2>/dev/null
+    sleep 2
+
+    # Load and try to connect each restored network
+    for wifi_file in "$WIFI_DEST"/*.nmconnection; do
+        nmcli connection load "$wifi_file" 2>/dev/null || true
+        conn_id=$(grep "^id=" "$wifi_file" 2>/dev/null | cut -d= -f2)
+        if [[ -n "$conn_id" ]]; then
+            nmcli connection up "$conn_id" 2>/dev/null || true
+        fi
+    done
+
+    log "WiFi restore complete: $WIFI_RESTORED networks"
+fi
+
+# --- Restore Bluetooth ---
+BT_RESTORED=0
+if $HAS_BT; then
+    log "Restoring Bluetooth pairings..."
+    BT_DEST="/var/lib/bluetooth"
+    # Recreate dir — on live systems, overlay lower layer dir is read-only
+    rm -rf "$BT_DEST"
+    mkdir -p "$BT_DEST"
+
+    # Make sure bluetooth is running so we can get adapter MAC
+    systemctl start bluetooth 2>/dev/null
+    sleep 2
+
+    # Get local adapter MAC — try hciconfig first, then bluetoothctl
+    ADAPTER_MAC=$(hciconfig 2>/dev/null | grep -oP '(?<=BD Address: )[0-9A-F:]+' | head -1)
+    if [[ -z "$ADAPTER_MAC" ]]; then
+        ADAPTER_MAC=$(bluetoothctl list 2>/dev/null | grep -oP '([0-9A-F]{2}:){5}[0-9A-F]{2}' | head -1)
+    fi
+
+    if [[ -z "$ADAPTER_MAC" ]]; then
+        warn "Cannot determine local Bluetooth adapter MAC — restore skipped."
+        warn "Make sure Bluetooth is enabled and try again."
+    else
+        log "Local adapter: $ADAPTER_MAC"
+        ADAPTER_DIR="$BT_DEST/$ADAPTER_MAC"
+        mkdir -p "$ADAPTER_DIR"
+
+        # Extract tar into a temp dir, then flatten into ADAPTER_DIR
+        # The tar contains ./<saved-adapter-MAC>/... so we strip that top level
+        BT_EXTRACT_TMP=$(mktemp -d)
+        tar xf "$BT_TAR" -C "$BT_EXTRACT_TMP" 2>/dev/null
+
+        # Find the adapter MAC directory inside the tar (any MAC-shaped dir)
+        INNER_ADAPTER_DIR=""
+        for entry in "$BT_EXTRACT_TMP"/*/; do
+            entry_name=$(basename "$entry")
+            if echo "$entry_name" | grep -qP '^[0-9A-F]{2}(:[0-9A-F]{2}){5}$'; then
+                INNER_ADAPTER_DIR="$entry"
+                break
+            fi
+        done
+
+        if [[ -n "$INNER_ADAPTER_DIR" ]]; then
+            # Move everything from inside the saved adapter dir into ADAPTER_DIR
+            cp -a "$INNER_ADAPTER_DIR/." "$ADAPTER_DIR/" 2>/dev/null || true
+        else
+            # Tar was already flat — copy directly
+            cp -a "$BT_EXTRACT_TMP/." "$ADAPTER_DIR/" 2>/dev/null || true
+        fi
+
+        rm -rf "$BT_EXTRACT_TMP"
+
+        chown -R root:bluetooth "$BT_DEST/" 2>/dev/null
+        chmod -R 700 "$BT_DEST/" 2>/dev/null
+
+        # Hard-reset the BT adapter so the chip reinitializes with the restored
+        # IR/ER identity roots from settings — a simple daemon restart is not
+        # enough because the controller was already initialized with new keys
+        systemctl stop bluetooth 2>/dev/null
+        sleep 1
+        hciconfig hci0 down 2>/dev/null || true
+        sleep 1
+        hciconfig hci0 up 2>/dev/null || true
+        sleep 1
+        systemctl start bluetooth 2>/dev/null
+        sleep 2
+        bluetoothctl power on 2>/dev/null || true
+
+        BT_RESTORED=$(find "$ADAPTER_DIR" -mindepth 2 -maxdepth 2 -name "info" -type f 2>/dev/null | wc -l)
+        log "Bluetooth restore complete: $BT_RESTORED devices under $ADAPTER_MAC"
+
+        # Mark all restored devices as trusted so they can auto-connect
+        for dev_dir in "$ADAPTER_DIR"/*/; do
+            dev_mac=$(basename "$dev_dir")
+            # Skip non-MAC entries like cache/
+            if echo "$dev_mac" | grep -qP '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$'; then
+                bluetoothctl trust "$dev_mac" 2>/dev/null || true
+                log "  Trusted: $dev_mac"
+            fi
+        done
+    fi
+fi
+
+# --- Summary ---
+echo ""
+echo -e "${GREEN}=== Restore Complete ===${NC}"
+if [[ $WIFI_RESTORED -gt 0 ]]; then
+    log "Restored $WIFI_RESTORED WiFi networks"
+fi
+if [[ $BT_RESTORED -gt 0 ]]; then
+    log "Restored $BT_RESTORED Bluetooth devices"
+    echo ""
+    warn "NOTE: Android phones use secure BT keys that do not survive a restore."
+    warn "If an Android device refuses to connect, remove and re-pair it once."
+    warn "Kenwood HTs and other classic BT devices restore without re-pairing."
+fi
+echo ""

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuration Radio — Liez votre poste, testez-le, en route — Blogue LiaisonOS</title>
+  <meta name="description" content="L'éditeur de Configuration Radio de LiaisonOS 3.0 : liez une radio à son port USB, testez le CAT et le PTT sur le poste exact que vous avez choisi, et obtenez-la connectée et prête pour tous les modes — même après un redémarrage.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12);
+      position: sticky; top: 0; background: rgba(12,22,27,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #123440; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(95,217,234,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #5fd9ea; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(95,217,234,0.22); background: #123440;
+      color: #5fd9ea; text-decoration: none;
+    }
+    .lang-link:hover { background: #173e4c; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #36b5c6; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #5fd9ea; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #36b5c6; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(95,217,234,0.08); color: #5fd9ea;
+      border: 1px solid rgba(95,217,234,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #5fd9ea; }
+    .article-byline { font-size: 12px; color: #36b5c6; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e6f4f9; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(95,217,234,0.1); }
+    h2 span { color: #5fd9ea; }
+    h3 { font-size: 14px; font-weight: 500; color: #bde6f0; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #98bfcc; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #36b5c6; text-decoration: none; }
+    a:hover { color: #5fd9ea; }
+    strong { color: #e6f4f9; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #98bfcc; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(95,217,234,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #11222a; border-left: 3px solid #5fd9ea;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #98bfcc; margin: 1rem 0;
+    }
+    .note strong { color: #5fd9ea; }
+
+    .warn {
+      background: #1a1a0f; border-left: 3px solid #e8c97d;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #98bfcc; margin: 1rem 0;
+    }
+    .warn strong { color: #e8c97d; }
+
+    .flow {
+      background: #11222a; border: 1px solid rgba(95,217,234,0.1);
+      border-radius: 8px; padding: 1.25rem 1.5rem; margin: 1rem 0;
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5fd9ea;
+      line-height: 2;
+    }
+
+    .app-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px; margin: 1rem 0;
+    }
+    .app-card {
+      background: #11222a; border: 1px solid rgba(95,217,234,0.1);
+      border-radius: 6px; padding: 0.6rem 0.9rem;
+    }
+    .app-card-name { font-size: 13px; font-weight: 500; color: #e6f4f9; }
+    .app-card-desc { font-size: 11px; color: #679aa8; margin-top: 2px; }
+
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; }
+    footer a:hover { color: #5fd9ea; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Accueil</a>
+    <a href="../download.html">Télécharger</a>
+    <a href="index.html" class="active">Blogue</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="liaisonos-radio-config.html" class="lang-link">🇬🇧 EN</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Retour au blogue</a>
+  <div class="article-meta">
+    <span class="article-date">2026-12-28</span>
+    <span class="article-tag">Configuration Radio</span>
+    <span class="article-tag">Liaison USB</span>
+    <span class="article-tag">3.0</span>
+  </div>
+  <h1 class="article-title">Configuration Radio — <span>Liez votre poste, testez-le, en route</span></h1>
+  <p style="font-size:15px; color:#98bfcc; margin-bottom:0.3rem">Une radio n'est utile qu'une fois que l'ordinateur sait exactement sur quel port USB elle se trouve. Dans LiaisonOS 3.0, l'éditeur de Configuration Radio en fait une seule étape claire — liez le poste à son USB, testez le CAT et le PTT sur ce poste précis, et il est connecté et prêt pour tous les modes.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 3.0</p>
+</div>
+
+<div class="article-body">
+
+  <h2>L'<span>idée</span></h2>
+  <p>Une station amateur, c'est beaucoup de câbles USB. Un câble de commande CAT, une carte son, peut-être un GPS, peut-être une deuxième radio. L'ancien casse-tête était toujours le même : lequel des <code>/dev/ttyUSB</code> est ma radio aujourd'hui ? L'ordre de branchement le change, un redémarrage le change, l'ajout d'un deuxième adaptateur le change. LiaisonOS 3.0 met fin à ces devinettes.</p>
+  <p>L'<strong>éditeur de Configuration Radio</strong> tient sur un seul écran. Vous choisissez votre radio, vous lui indiquez quel périphérique USB est ce poste, vous le testez, et vous enregistrez. Dès cet instant, le système connaît votre radio par sa propre identité — et non par le numéro de port qu'elle a attrapé au hasard — et chaque mode que vous lancez la retrouve automatiquement.</p>
+
+  <h2>Lier le poste à son <span>USB</span></h2>
+  <p>Ouvrez la Configuration Radio, choisissez votre radio (ou créez-en une depuis le catalogue marque/modèle), et dans la liste <strong>Périphérique USB</strong> sélectionnez le périphérique physique qui est votre poste. C'est ça, la liaison : LiaisonOS retient cette radio par l'identité stable de l'adaptateur, pour se reconnecter au bon port à chaque démarrage, quel que soit l'ordre de branchement.</p>
+  <p>Deux choses que l'éditeur fait pour vous ici, toutes deux nouvelles dans la 3.0 :</p>
+  <ul>
+    <li><strong>Il masque les périphériques USB déjà liés à une autre radio.</strong> Si un adaptateur est votre IC-7300, il n'apparaîtra pas dans la liste pour une deuxième radio — impossible de pointer deux postes vers le même câble par accident.</li>
+    <li><strong>Il conserve votre choix.</strong> Enregistrez une fois ; la liaison est écrite dans le profil de la radio et voyage avec votre clé.</li>
+  </ul>
+
+  <div class="note"><strong>La dé-liaison est tout aussi simple.</strong> Remettez le Périphérique USB à <em>— aucun —</em> et enregistrez. Le poste est libéré — il sort du pool et aucun mode ne le réclamera tant que vous ne l'aurez pas relié.</div>
+
+  <h2>&laquo; Connectée &raquo; veut dire <span>connectée</span></h2>
+  <p>Chaque poste lié affiche un indicateur d'état dans la liste des radios. Dans la 3.0, cet indicateur dit la vérité, et rien que la vérité : il est allumé lorsque l'USB lié du poste est réellement présent sur la machine, et éteint sinon. Débranchez le câble et le poste passe à <em>non connecté</em> sur-le-champ. Rebranchez-le et il revient. Aucun état périmé, aucun &laquo; connecté mais rien ne fonctionne &raquo;.</p>
+  <p>Chaque radio a aussi un interrupteur <strong>activée</strong>, et il suit la même règle. Une radio dont le périphérique n'est pas sur cet ordinateur — câble débranché, ou profil sauvegardé à une autre station avec un autre adaptateur — est désactivée dès l'ouverture de Configuration Radio, et la liste vous dit laquelle. Sa liaison est conservée. Branchez le périphérique et réactivez la radio vous-même ; si l'adaptateur présent est différent, la réactiver vous amène directement dans sa fiche, la liste Périphérique USB en surbrillance, pour choisir celui qui est branché. Rien ne réactive une radio tout seul.</p>
+  <p>Deux autres choses sont bien visibles dans la fiche : les <strong>bandes</strong> sur lesquelles la radio peut servir (HF, VHF, UHF) — un mode qui demande une bande non cochée refuse de démarrer sur cette radio — et ses <strong>niveaux audio</strong>, affichés avec les vraies valeurs appliquées, sans rien de caché dans un script à part. Si le CAT ne répond pas, le bouton <strong>Rapport de diagnostic</strong> écrit ce qu'il a trouvé dans un fichier de vos Documents.</p>
+
+  <h2>Testez le CAT et le PTT — sur la <span>bonne radio</span></h2>
+  <p>Avant même de lancer un mode, vous pouvez prouver que la radio fonctionne directement depuis l'éditeur — et le test s'exécute sur le poste exact que vous avez choisi, et non &laquo; celui qui est actif &raquo;.</p>
+  <ul>
+    <li><strong>Test CAT</strong> ouvre le lien de commande du poste choisi et relit sa fréquence d'affichage. Si le nombre revient, votre câble, votre vitesse (baud) et votre modèle Hamlib sont corrects.</li>
+    <li><strong>Test PTT</strong> passe ce même poste en émission pour confirmer la transmission. Il est entouré de sécurités — le bouton se relâche tout seul, et un chien de garde coupe le PTT quoi qu'il arrive — pour qu'un test ne puisse jamais laisser une radio bloquée en émission.</li>
+  </ul>
+  <p>Comme les deux tests ciblent la radio que vous avez choisie, un banc multi-radio reste sain : tester la radio B n'émet jamais sur la radio A.</p>
+
+  <h2>Ça survit à un <span>redémarrage</span></h2>
+  <p>C'est le point qui compte sur le terrain. Le profil de votre radio — y compris sa liaison USB — est enregistré sur votre partition DATA par la <a href="liaisonos-persistence_fr.html">persistance</a>. Au démarrage suivant, LiaisonOS restaure ce profil et reconstruit le périphérique de commande du poste <em>avant</em> que vous n'ouvriez quoi que ce soit. Après un Enregistrer &amp; Redémarrer, le poste revient donc <strong>connecté et prêt pour les modes</strong> — sans re-sélectionner, re-tester ni ré-enregistrer. Vous allumez, et vous êtes en ondes.</p>
+
+  <div class="flow">
+Lier le poste ──► USB choisi ──► Enregistrer
+                                     │
+                                     ▼
+                      poste CONNECTÉ + prêt pour les modes
+                                     │
+                          Enregistrer &amp; Redémarrer
+                                     │
+                                     ▼
+       la restauration ramène le profil ──► périphérique reconstruit
+                                     │
+                                     ▼
+                  poste CONNECTÉ de nouveau — automatiquement
+  </div>
+
+  <h2>Le déroulé de bout en <span>bout</span></h2>
+  <p>Configurer une radio, c'est maintenant quatre clics et un câble :</p>
+  <div class="app-grid">
+    <div class="app-card">
+      <div class="app-card-name">1 · Choisir</div>
+      <div class="app-card-desc">Prenez votre radio dans le catalogue, ou ajoutez-en une personnalisée</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">2 · Lier</div>
+      <div class="app-card-desc">Sélectionnez le périphérique USB qui est ce poste (les liés sont masqués)</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">3 · Tester</div>
+      <div class="app-card-desc">Le CAT lit la fréquence, le PTT confirme l'émission — sur ce poste</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">4 · Enregistrer</div>
+      <div class="app-card-desc">Connecté, prêt pour les modes, et persisté pour chaque démarrage futur</div>
+    </div>
+  </div>
+
+  <h2>Et <span>ensuite</span></h2>
+  <p>Liez une radio et tous les modes l'utilisent. Liez-en une deuxième et l'identité par poste décrite ici devient le <a href="liaisonos-radio-pool_fr.html">Pool de radios</a> : deux modes sur deux radios en même temps, chacun résolu vers son propre poste automatiquement. Cela fonctionne dans la 3.0 — l'article sur le pool dit exactement ce qui a été testé sur le terrain.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#679aa8;">LiaisonOS 3.0 &middot; Guide rédigé par VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Québec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

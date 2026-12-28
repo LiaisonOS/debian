@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('download_osm') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('download_osm') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 6 {{ t('of') }} 8</div>
+    </div>
+    
+    <div class="dest-info">
+        <span class="label">Destination:</span>
+        <span class="path">{{ dest_path }}</span>
+    </div>
+    
+    <form method="POST" id="osmForm">
+        <div class="card">
+            <h2>{{ t('select_region') }}</h2>
+            
+            <div class="tabs">
+                <div class="tab active" data-country="canada" onclick="switchCountry('canada')">🇨🇦 {{ t('canada') }}</div>
+                <div class="tab" data-country="usa" onclick="switchCountry('usa')">🇺🇸 {{ t('usa') }}</div>
+            </div>
+            
+            <!-- Hidden container to preserve selections from both countries -->
+            <div id="all-selections" style="display:none;"></div>
+            
+            <div class="region-list" id="region-list">
+                <p style="color: #888; text-align: center;"><span class="spinner"></span> Loading...</p>
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <a href="{{ url_for('download_tiles') }}" class="btn btn-secondary">{{ t('back') }}</a>
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='{{ url_for('download_wiki') }}'">{{ t('skip') }}</button>
+            <button type="submit" class="btn btn-primary" id="download-btn">{{ t('next') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const existingFiles = {{ existing_files | tojson }};
+    let regionsData = {canada: [], usa: []};
+    let currentCountry = 'canada';
+    let userSelections = {canada: new Set(), usa: new Set()};
+    
+    async function loadRegions(country) {
+        try {
+            const response = await fetch('/api/osm/regions/' + country);
+            const data = await response.json();
+            regionsData[country] = data.regions || [];
+        } catch (e) {
+            console.error('Error loading ' + country, e);
+        }
+    }
+    
+    function saveCurrentSelections() {
+        const checkboxes = document.querySelectorAll('#region-list input[type="checkbox"]:not(:disabled)');
+        userSelections[currentCountry].clear();
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                userSelections[currentCountry].add(cb.value);
+            }
+        });
+    }
+    
+    function renderRegions(country) {
+        const listEl = document.getElementById('region-list');
+        const allSelectionsEl = document.getElementById('all-selections');
+        listEl.innerHTML = '';
+        
+        regionsData[country].forEach(r => {
+            const exists = existingFiles.includes(r.id);
+            const isSelected = userSelections[country].has(country + ':' + r.id);
+            
+            const label = document.createElement('label');
+            label.className = 'wiki-item' + (exists ? ' exists' : '');
+            const existsTag = exists ? '<span style="color:var(--accent);font-size:0.8rem;margin-left:8px;">✓</span>' : '';
+            label.innerHTML = `
+                <input type="checkbox" name="regions" value="${country}:${r.id}" 
+                       ${exists ? 'checked disabled' : (isSelected ? 'checked' : '')}>
+                <span>${r.name}${existsTag}</span>
+            `;
+            listEl.appendChild(label);
+        });
+        
+        // Sync hidden inputs for form submission
+        syncHiddenInputs();
+    }
+    
+    function syncHiddenInputs() {
+        const allSelectionsEl = document.getElementById('all-selections');
+        allSelectionsEl.innerHTML = '';
+        
+        // Add all selections from both countries
+        ['canada', 'usa'].forEach(country => {
+            // Add user selections
+            userSelections[country].forEach(value => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'regions';
+                input.value = value;
+                allSelectionsEl.appendChild(input);
+            });
+            
+            // Add currently checked items from visible list
+            if (country === currentCountry) {
+                document.querySelectorAll('#region-list input[type="checkbox"]:checked:not(:disabled)').forEach(cb => {
+                    if (!userSelections[country].has(cb.value)) {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'regions';
+                        input.value = cb.value;
+                        allSelectionsEl.appendChild(input);
+                    }
+                });
+            }
+        });
+    }
+    
+    function switchCountry(country) {
+        // Save current selections
+        saveCurrentSelections();
+        
+        // Update tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`.tab[data-country="${country}"]`).classList.add('active');
+        
+        currentCountry = country;
+        renderRegions(country);
+    }
+    
+    // Load both countries on start, show Canada first
+    async function init() {
+        await Promise.all([loadRegions('canada'), loadRegions('usa')]);
+        renderRegions('canada');
+    }
+    
+    init();
+</script>
+{% endblock %}

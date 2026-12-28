@@ -9,89 +9,89 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
     nav {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
-      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12);
+      position: sticky; top: 0; background: rgba(12,22,27,0.96);
       backdrop-filter: blur(8px); z-index: 10;
     }
-    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
-    .nav-logo-icon { width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(125,232,176,0.25); }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon { width: 32px; height: 32px; background: #123440; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(95,217,234,0.25); }
     .nav-logo-text { font-size: 15px; font-weight: 500; }
     .nav-links { display: flex; align-items: center; gap: 1.5rem; }
-    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; }
-    .nav-links a:hover { color: #7de8b0; }
-    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a; color: #7de8b0 !important; text-decoration: none; }
-    .lang-link:hover { background: #1f4432; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; }
+    .nav-links a:hover { color: #5fd9ea; }
+    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.22); background: #123440; color: #5fd9ea !important; text-decoration: none; }
+    .lang-link:hover { background: #173e4c; }
     .hero { max-width: 760px; margin: 0 auto; padding: 3rem 2rem 4rem; }
-    .hero-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #5ab887; margin-bottom: 0.75rem; }
+    .hero-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #36b5c6; margin-bottom: 0.75rem; }
     .hero-title { font-size: 32px; font-weight: 500; margin-bottom: 0.5rem; line-height: 1.2; }
-    .hero-title span { color: #7de8b0; }
-    .hero-sub { font-size: 14px; color: #9dbfad; line-height: 1.6; margin-bottom: 2rem; }
-    .notice { background: rgba(125,232,176,0.06); border: 1px solid rgba(125,232,176,0.2); border-left: 3px solid #5ab887; border-radius: 6px; padding: 0.875rem 1rem; font-size: 13px; color: #9dbfad; margin-bottom: 2rem; line-height: 1.6; }
-    .notice strong { color: #7de8b0; font-weight: 500; }
-    .whats-new { background: rgba(125,232,176,0.04); border: 1px solid rgba(125,232,176,0.18); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 2rem; }
-    .whats-new-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #5ab887; margin-bottom: 0.75rem; font-weight: 500; }
+    .hero-title span { color: #5fd9ea; }
+    .hero-sub { font-size: 14px; color: #98bfcc; line-height: 1.6; margin-bottom: 2rem; }
+    .notice { background: rgba(95,217,234,0.06); border: 1px solid rgba(95,217,234,0.2); border-left: 3px solid #36b5c6; border-radius: 6px; padding: 0.875rem 1rem; font-size: 13px; color: #98bfcc; margin-bottom: 2rem; line-height: 1.6; }
+    .notice strong { color: #5fd9ea; font-weight: 500; }
+    .whats-new { background: rgba(95,217,234,0.04); border: 1px solid rgba(95,217,234,0.18); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 2rem; }
+    .whats-new-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #36b5c6; margin-bottom: 0.75rem; font-weight: 500; }
     .whats-new ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .whats-new li { font-size: 13px; color: #9dbfad; padding-left: 1rem; position: relative; line-height: 1.5; }
-    .whats-new li::before { content: '→'; position: absolute; left: 0; color: #5ab887; }
-    .whats-new li strong { color: #e8f5ee; font-weight: 500; }
-    .dl-primary { display: flex; align-items: center; gap: 16px; background: #1a3a2a; border: 1px solid rgba(125,232,176,0.25); border-radius: 10px; padding: 1.25rem 1.5rem; text-decoration: none; margin-bottom: 1rem; transition: background 0.15s; }
-    .dl-primary:hover { background: #1f4432; }
-    .dl-primary-icon { width: 44px; height: 44px; background: rgba(125,232,176,0.1); border-radius: 8px; border: 1px solid rgba(125,232,176,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 20px; }
+    .whats-new li { font-size: 13px; color: #98bfcc; padding-left: 1rem; position: relative; line-height: 1.5; }
+    .whats-new li::before { content: '→'; position: absolute; left: 0; color: #36b5c6; }
+    .whats-new li strong { color: #e6f4f9; font-weight: 500; }
+    .dl-primary { display: flex; align-items: center; gap: 16px; background: #123440; border: 1px solid rgba(95,217,234,0.25); border-radius: 10px; padding: 1.25rem 1.5rem; text-decoration: none; margin-bottom: 1rem; transition: background 0.15s; }
+    .dl-primary:hover { background: #173e4c; }
+    .dl-primary-icon { width: 44px; height: 44px; background: rgba(95,217,234,0.1); border-radius: 8px; border: 1px solid rgba(95,217,234,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 20px; }
     .dl-primary-meta { flex: 1; }
-    .dl-primary-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #5ab887; margin-bottom: 3px; }
-    .dl-primary-filename { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #7de8b0; margin-bottom: 2px; }
-    .dl-primary-info { font-size: 12px; color: #6a9a7a; }
-    .dl-primary-arrow { font-size: 22px; color: #5ab887; flex-shrink: 0; }
+    .dl-primary-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #36b5c6; margin-bottom: 3px; }
+    .dl-primary-filename { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; color: #5fd9ea; margin-bottom: 2px; }
+    .dl-primary-info { font-size: 12px; color: #679aa8; }
+    .dl-primary-arrow { font-size: 22px; color: #36b5c6; flex-shrink: 0; }
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 2rem; }
-    .stat-card { background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 6px; padding: 10px 12px; }
-    .stat-label { font-size: 11px; color: #6a9a7a; margin-bottom: 3px; }
-    .stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: #e8f5ee; }
-    .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #6a9a7a; margin-bottom: 8px; font-weight: 500; }
+    .stat-card { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 6px; padding: 10px 12px; }
+    .stat-label { font-size: 11px; color: #679aa8; margin-bottom: 3px; }
+    .stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: #e6f4f9; }
+    .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #679aa8; margin-bottom: 8px; font-weight: 500; }
     .file-table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
-    .file-table thead tr { border-bottom: 1px solid rgba(125,232,176,0.2); }
-    .file-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #6a9a7a; font-weight: 500; padding: 0 0 8px; text-align: left; }
+    .file-table thead tr { border-bottom: 1px solid rgba(95,217,234,0.2); }
+    .file-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #679aa8; font-weight: 500; padding: 0 0 8px; text-align: left; }
     .file-table th:nth-child(2), .file-table th:nth-child(3) { text-align: center; }
     .file-table th:last-child { text-align: right; }
-    .file-table tbody tr { border-bottom: 1px solid rgba(125,232,176,0.08); }
+    .file-table tbody tr { border-bottom: 1px solid rgba(95,217,234,0.08); }
     .file-table tbody tr:last-child { border-bottom: none; }
-    .file-table tbody tr:hover { background: rgba(125,232,176,0.03); }
+    .file-table tbody tr:hover { background: rgba(95,217,234,0.03); }
     .file-table td { padding: 11px 0; font-size: 13px; vertical-align: middle; }
-    .file-table td:nth-child(2), .file-table td:nth-child(3) { text-align: center; color: #6a9a7a; font-size: 12px; }
+    .file-table td:nth-child(2), .file-table td:nth-child(3) { text-align: center; color: #679aa8; font-size: 12px; }
     .file-table td:last-child { text-align: right; }
-    .fname { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #e8f5ee; }
-    .badge-latest { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; background: rgba(125,232,176,0.12); color: #7de8b0; border: 1px solid rgba(125,232,176,0.25); margin-left: 6px; vertical-align: middle; }
-    .dl-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #5ab887; text-decoration: none; border: 1px solid rgba(125,232,176,0.22); border-radius: 6px; padding: 5px 11px; background: #1a3a2a; white-space: nowrap; font-family: 'IBM Plex Sans', sans-serif; }
-    .dl-btn:hover { background: #1f4432; color: #7de8b0; }
-    .checksum-row { display: flex; align-items: center; gap: 10px; background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 6px; padding: 10px 14px; margin-bottom: 2rem; }
-    .checksum-label { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #6a9a7a; white-space: nowrap; }
-    .checksum-val { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9dbfad; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-    .copy-btn { font-size: 11px; color: #5ab887; cursor: pointer; background: none; border: 1px solid rgba(125,232,176,0.15); border-radius: 4px; padding: 3px 8px; font-family: 'IBM Plex Sans', sans-serif; white-space: nowrap; }
-    .copy-btn:hover { color: #7de8b0; }
-    .instructions { background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
-    .instructions h3 { font-size: 14px; font-weight: 500; color: #e8f5ee; margin-bottom: 1rem; }
+    .fname { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #e6f4f9; }
+    .badge-latest { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; background: rgba(95,217,234,0.12); color: #5fd9ea; border: 1px solid rgba(95,217,234,0.25); margin-left: 6px; vertical-align: middle; }
+    .dl-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #36b5c6; text-decoration: none; border: 1px solid rgba(95,217,234,0.22); border-radius: 6px; padding: 5px 11px; background: #123440; white-space: nowrap; font-family: 'IBM Plex Sans', sans-serif; }
+    .dl-btn:hover { background: #173e4c; color: #5fd9ea; }
+    .checksum-row { display: flex; align-items: center; gap: 10px; background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 6px; padding: 10px 14px; margin-bottom: 2rem; }
+    .checksum-label { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #679aa8; white-space: nowrap; }
+    .checksum-val { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #98bfcc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .copy-btn { font-size: 11px; color: #36b5c6; cursor: pointer; background: none; border: 1px solid rgba(95,217,234,0.15); border-radius: 4px; padding: 3px 8px; font-family: 'IBM Plex Sans', sans-serif; white-space: nowrap; }
+    .copy-btn:hover { color: #5fd9ea; }
+    .instructions { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+    .instructions h3 { font-size: 14px; font-weight: 500; color: #e6f4f9; margin-bottom: 1rem; }
     .steps { display: flex; flex-direction: column; gap: 10px; }
     .step { display: flex; gap: 12px; align-items: flex-start; }
-    .step-num { width: 22px; height: 22px; border-radius: 50%; background: #1a3a2a; border: 1px solid rgba(125,232,176,0.25); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: #7de8b0; flex-shrink: 0; margin-top: 1px; }
-    .step-text { font-size: 13px; color: #9dbfad; line-height: 1.5; }
-    .step-text a { color: #5ab887; text-decoration: none; }
-    .step-text a:hover { color: #7de8b0; }
-    .step-text strong { color: #e8f5ee; font-weight: 500; }
+    .step-num { width: 22px; height: 22px; border-radius: 50%; background: #123440; border: 1px solid rgba(95,217,234,0.25); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: #5fd9ea; flex-shrink: 0; margin-top: 1px; }
+    .step-text { font-size: 13px; color: #98bfcc; line-height: 1.5; }
+    .step-text a { color: #36b5c6; text-decoration: none; }
+    .step-text a:hover { color: #5fd9ea; }
+    .step-text strong { color: #e6f4f9; font-weight: 500; }
     .usb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 0.75rem; margin-bottom: 2rem; }
-    .usb-card { background: #1e2f24; border: 1px solid rgba(125,232,176,0.1); border-radius: 6px; padding: 10px 12px; }
-    .usb-card-title { font-size: 12px; font-weight: 500; color: #e8f5ee; margin-bottom: 6px; }
+    .usb-card { background: #18323b; border: 1px solid rgba(95,217,234,0.1); border-radius: 6px; padding: 10px 12px; }
+    .usb-card-title { font-size: 12px; font-weight: 500; color: #e6f4f9; margin-bottom: 6px; }
     .usb-card ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-    .usb-card li { font-size: 12px; color: #9dbfad; }
-    .usb-card a { color: #5ab887; text-decoration: none; }
-    .usb-card a:hover { color: #7de8b0; }
+    .usb-card li { font-size: 12px; color: #98bfcc; }
+    .usb-card a { color: #36b5c6; text-decoration: none; }
+    .usb-card a:hover { color: #5fd9ea; }
     .footer-links { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 3rem; margin-top: 2rem; }
-    .footer-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #9dbfad; text-decoration: none; border: 1px solid rgba(125,232,176,0.12); border-radius: 6px; padding: 5px 11px; }
-    .footer-link:hover { color: #7de8b0; border-color: rgba(125,232,176,0.25); background: #1a3a2a; }
-    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
-    footer a { color: #6a9a7a; text-decoration: none; }
-    footer a:hover { color: #7de8b0; }
+    .footer-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #98bfcc; text-decoration: none; border: 1px solid rgba(95,217,234,0.12); border-radius: 6px; padding: 5px 11px; }
+    .footer-link:hover { color: #5fd9ea; border-color: rgba(95,217,234,0.25); background: #123440; }
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; text-decoration: none; }
+    footer a:hover { color: #5fd9ea; }
     @media (max-width: 600px) {
       nav { padding: 0.875rem 1rem; }
       .hero { padding: 2rem 1rem 3rem; }
@@ -107,9 +107,9 @@
   <a class="nav-logo" href="index_fr.html">
     <div class="nav-logo-icon">
       <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
-        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
-        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
-        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
       </svg>
     </div>
     <span class="nav-logo-text">LiaisonOS</span>
@@ -134,48 +134,40 @@
     <div class="notice">
       <strong>Avis de développement continu —</strong> LiaisonOS utilise un modèle de publication agile. Chaque version est pleinement fonctionnelle. <strong>Démarrez toujours depuis USB d'abord</strong> avant une installation permanente. Les modifications récentes peuvent occasionnellement introduire des problèmes inattendus — tester depuis USB avant d'installer est toujours l'approche recommandée.
     </div>
+    <div class="notice" style="border-left-color:#FFA500; border-color:rgba(255,165,0,0.35); background:rgba(255,165,0,0.06);">
+      <strong style="color:#FFA500;">Mise à niveau d'une installation permanente vers la 3.0 —</strong> il n'y a pas de mise à jour sur place depuis une version antérieure. La 3.0 change trop de choses en profondeur. Procédez en trois étapes : <strong>1. Sauvegardez tout</strong> avec <em>Sauvegarder</em> (persistance) sur votre clé USB, et vérifiez que la sauvegarde s'est terminée. <strong>2. Réinstallez à neuf</strong> avec l'ISO 3.0. <strong>3. Restaurez votre sauvegarde</strong> depuis la clé au premier démarrage &mdash; vos réglages, courriels, journaux et profils radio reviennent. Une clé sauvegardée par une version antérieure est lue telle quelle. <strong>Étape à sens unique :</strong> la première sauvegarde faite par la 3.0 renomme le dossier de votre clé de <code>et-config</code> à <code>li-config</code>, et dès lors cette clé <strong>ne fonctionne plus avec une version 2.x</strong>. Si vous pourriez devoir revenir à la 2.x, gardez une copie du dossier <code>et-config</code> ailleurs avant votre première sauvegarde en 3.0. <a href="blog/liaisonos-persistence_fr.html" style="color:#36b5c6; font-weight:600;">Comment fonctionne la persistance &rarr;</a>
+    </div>
 
     <div class="whats-new">
-      <p class="whats-new-title">Nouveautés de la v2.5.2</p>
-        <ul>
-          <li><strong>Mesh25 &mdash; des balises qui règlent leur cadence.</strong> Un seul réglage, <strong>le détail de trace</strong>, et la balise suit votre vitesse : moins à pied lent, plus au jogging, une cadence stable en voiture, une balise à chaque virage. <a href="blog/mesh25-auto-pace_fr.html" style="color:#5ab887; font-weight:600;">Plus &rarr;</a></li>
-          <li><strong>Mesh25 &mdash; traces de qualité SAR.</strong> La carte enregistre chaque trace dès le démarrage, importe un journal GPS en trace complète ou balises seules, filtre par plage horaire, et marque en <strong>ambre</strong> les points où le GPS peinait. <a href="blog/mesh25-sar-trails_fr.html" style="color:#5ab887; font-weight:600;">Plus &rarr;</a></li>
-          <li><strong>Mesh25 &mdash; ATAK, Android et APRS.</strong> Passerelle <strong>ATAK</strong> dans les deux sens (serveur compatible TAK intégré) ; sur Android le GPS survit à la poche, les sources de carte du bureau et des épingles recolorables ; et Mesh25 <strong>entend les HT APRS</strong> de la fréquence (losanges jaunes + onglet APRS, comme invités). <a href="blog/mesh25-atak_fr.html" style="color:#5ab887; font-weight:600;">ATAK &rarr;</a> &middot; <a href="blog/mesh25-aprs_fr.html" style="color:#5ab887; font-weight:600;">APRS &rarr;</a></li>
-          <li><strong>Alertes météo sur le réseau &mdash; le salon WX.</strong> Une station avec Internet diffuse les alertes d'Environnement Canada et de la NOAA dans un salon <strong>WX</strong> ; les autres n'ont qu'à le rejoindre, et le réseau n'envoie jamais deux fois la même alerte.</li>
-          <li><strong>VarAC, maintenant natif sous Linux (bêta).</strong> Le VarAC natif Linux (sans Wine) arrive comme mode à évaluer à côté de la version Wine éprouvée, s'ouvrant avec tout votre VarAC déjà migré. En évaluation ; le VarAC Wine reste le choix EmComm jusqu'à une version officielle du natif. <a href="blog/varac-native-beta_fr.html" style="color:#5ab887; font-weight:600;">VarAC &rarr;</a></li>
-          <li><strong>Data2G rejoint QtTermTCP (bêta).</strong> Le modem de données HF <strong>Data2G</strong> se choisit dans le sélecteur de modem de QtTermTCP, comme Mercury. En évaluation : les deux stations ont besoin de Data2G et de la même version, point à point pour l'instant. <a href="blog/data2g-qttermtcp_fr.html" style="color:#5ab887; font-weight:600;">Data2G &rarr;</a></li>
-          <li><strong>Mise à jour sans réinstaller.</strong> Les stations permanentes passent de 2.5.1 à 2.5.2 avec le paquet <code>liaisonos-apps_2.5.2</code> ci-dessous &mdash; réglages, journaux et données conservés.</li>
-        </ul>
-        <p class="whats-new-title" style="margin-top: 1rem;">Précédemment dans la v2.5.1</p>
+      <p class="whats-new-title">Nouveautés de la v3.0</p>
       <ul>
-          <li><strong>Data2G &mdash; un nouveau mode de données HF open source pour Winlink.</strong> LiaisonOS inclut maintenant <strong>Data2G</strong>, un modem OFDM open source (carte son) pour <strong>Pat Winlink en point à point</strong> sur HF &mdash; sans licence et sans limite de vitesse. Il est intégré et offert comme option de modem Winlink, rien à installer. <strong>Expérimental :</strong> Data2G est un protocole récent sur les ondes, donc les deux stations doivent utiliser la <em>même</em> version de Data2G, et c'est de station à station seulement pour l'instant (il ne se connecte pas aux passerelles RMS de Winlink).</li>
-          <li><strong>Mesh25 est maintenant sur Android &mdash; trois nouvelles applications.</strong> <strong>Mesh25 Remote</strong> pilote la station Mesh25 de votre shack depuis votre téléphone par votre réseau, et <strong>Mesh25 pour Android</strong> fait du téléphone lui-même une station Mesh25 complète avec un TNC KISS en Bluetooth ou USB &mdash; passerelle ATAK/TAK comprise. Et <strong>TNC25</strong> fait du téléphone lui-même le TNC : le modem Dire Wolf éprouvé (300/1200/9600&nbsp;bd) en application Android &mdash; branchez un <strong>DigiRig Lite</strong> entre le téléphone et la radio et Mesh25 est sur les ondes <strong>sans aucun TNC matériel</strong>. Les trois sont des téléchargements gratuits ci-dessous. <a href="mesh25_fr.html" style="color:#5ab887; font-weight:600;">En savoir plus sur les applications Android Mesh25 &rarr;</a></li>
-          <li><strong>Mesh25 (bureau) &mdash; sources de tuiles de carte.</strong> La carte réseau partage maintenant le cache de tuiles LiaisonOS avec YAAC/LiaisonSAR et le fait grandir : les tuiles manquantes sont téléchargées à la demande et conservées pour toujours &mdash; peu importe quelle application télécharge une tuile, toutes l'ont, même complètement hors ligne sur le terrain. Un nouveau dialogue <strong>Edit sources&hellip;</strong> gère les fournisseurs de carte (URL, clé API, niveaux de zoom) dans un seul fichier partagé : une clé entrée une fois fonctionne partout.</li>
-      </ul>
-      <p class="whats-new-title" style="margin-top: 1rem;">Précédemment dans la v2.5</p>
-      <ul>
-          <li><strong>Node 2.0 &mdash; votre nœud packet devient une vraie application.</strong> Dans QtTermTCP, la nouvelle fenêtre <strong>Node 2.0</strong> fait d'un nœud LinBPQ une station graphique : chaque application du nœud (BBS, WX, CHAT&hellip;) a son propre onglet, avec un bouton vert <strong>Connect</strong> / rouge <strong>Disconnect</strong> qui sait comment quitter chacune d'elles.</li>
-          <li><strong>Un vrai lecteur de courrier BBS.</strong> L'onglet BBS affiche la liste des bulletins avec leur taille et un volet de lecture avec De, À, Date et Titre, avec <strong>Compose</strong>, <strong>Reply</strong>, votre propre courrier (LM), des listes par indicatif (L&gt; L&lt; L@) et les <strong>fichiers</strong> du nœud. Les commandes que vous tapez fonctionnent toujours et pilotent l'affichage.</li>
-          <li><strong>Lisez les bulletins hors ligne.</strong> Les bulletins déjà lus sont conservés (en vert) et se lisent sans connexion, pour tout nœud déjà visité. Effacez les anciens à partir d'un bulletin choisi, ou tout le cache d'un nœud, quand bon vous semble.</li>
-          <li><strong>Mesh25 1.2 &mdash; des messages qui arrivent, et qui le disent.</strong> Mesh25 apprend qui entend qui et s'en sert : les messages privés sont confirmés (&#10003;) ou renvoyés puis marqués non livrés, les lignes passent par un relais saut par saut, les rooms rejoignent les stations qui ne s'entendent pas, le relais le mieux placé passe en premier, et un saut qui échoue est mis de côté jusqu'à ce qu'il fonctionne de nouveau. Nouveaux outils <strong>Traceroute</strong> et <strong>Range test</strong>.</li>
-          <li><strong>Mesh25 &mdash; des radios qui se rétablissent seules.</strong> Un bandeau montre l'état du lien KISS, avec un bouton <strong>Reconnect</strong>. Après un arrêt-redémarrage de la radio, une perte du Bluetooth ou un redémarrage de Direwolf, Mesh25 se reconnecte d'elle-même, et un Kenwood TH-D72 qui revient à son invite de commande est remis en mode KISS automatiquement. Un message qui ne peut pas partir le dit &mdash; jamais le silence.</li>
-          <li><strong>Mesh25 &mdash; jour J.</strong> Toutes les stations d'un réseau Mesh25 doivent rouler Mesh25 1.2 (LiaisonOS 2.5) : les confirmations, le traceroute et le test de portée utilisent de nouveaux types de messages qu'une station plus ancienne ne comprend pas. Mettez toutes vos stations à jour ensemble.</li>
-          <li><strong>Répertoire BBS, APRS Beacon, une nouvelle radio.</strong> Le répertoire BBS se met à jour de façon fiable à partir de la liste en ligne et accepte les fréquences en MHz, kHz ou Hz; l'application APRS Beacon s'adapte aux écrans de 7 pouces 1280&times;800; et le <strong>Yaesu FTM-200D</strong> s'ajoute aux radios supportées avec une interface SignaLink.</li>
+          <li><strong>Le Pool de radios &mdash; deux radios, deux modes en même temps.</strong> Fini la seule &laquo; radio active &raquo; : liez chaque poste à son propre adaptateur USB et chaque mode tourne sur une radio capable de faire le travail. Testé sur le terrain deux à la fois avec WSJT-X, JS8Call et deux réseaux Mesh25 distincts, chacun avec ses réglages, ses journaux et son historique. <a href="blog/liaisonos-radio-pool_fr.html" style="color:#36b5c6; font-weight:600;">Plus &rarr;</a></li>
+          <li><strong>Une règle de bandes qui protège vos radios.</strong> Cochez HF, VHF ou UHF pour chaque radio ; un mode qui demande une autre bande refuse d'y démarrer et dit pourquoi.</li>
+          <li><strong>Configuration Radio, rebâtie.</strong> Une radio est reconnue par son adaptateur, pas par son numéro de port. Une radio dont le périphérique manque est désactivée aussitôt, et la réactiver vous amène à la liste USB. Les tests visent le poste exact choisi, les niveaux audio sont bien visibles, et un bouton Rapport de diagnostic remplace le terminal. <a href="blog/liaisonos-radio-config_fr.html" style="color:#36b5c6; font-weight:600;">Plus &rarr;</a></li>
+          <li><strong>La radio reste où vous l'avez laissée.</strong> Démarrer un mode ne bascule plus le VFO des postes de type FT-817/857/897, et l'ancien QSY automatique au démarrage d'un mode a disparu.</li>
+          <li><strong>Rien ne démarre tout seul.</strong> Le GPS ne démarre plus de lui-même ; l'application de synchro GPS accepte un GPS USB en plus de votre téléphone. Fermer un mode arrête d'abord son application et nettoie lorsqu'elle est vraiment terminée.</li>
+          <li><strong>Winlink et balises.</strong> La liste des stations Winlink s'ouvre filtrée sur la bande de votre radio. Dans l'application de balise APRS, choisir Manuel reprend la position de votre profil.</li>
+          <li><strong>Mesh25 &mdash; deux réseaux sur un ordinateur.</strong> Chaque réseau garde son historique, ses compteurs, sa carte et son suivi ; le courrier est conservé par indicatif.</li>
+          <li><strong>Mesh25 (bureau) &mdash; téléchargez une zone de carte pour l'usage hors ligne.</strong> Dans le Mesh25 de bureau (pas l'application Android), le nouveau bouton <strong>&#11015; Area</strong> de la carte télécharge toutes les tuiles de la zone affichée, du zoom actuel jusqu'à la profondeur que vous choisissez, dans le cache hors ligne, et indique le nombre de tuiles et la durée avant de commencer.</li>
+          <li><strong>QtPredict &mdash; la propagation HF, maintenant en application native.</strong> Réécrit en application native LiaisonOS qui s'ouvre tout de suite. Indiquez le départ et la cible par locator, coordonnées, indicatif ou ville, choisissez puissance et mode, et lisez la fiabilité du circuit pour chaque bande, heure par heure, avec le trajet sur la carte hors ligne. Même moteur VOACAP, entièrement hors ligne.</li>
+          <li><strong>Dix thèmes.</strong> Un clic rhabille tout le bureau ; Blue est le nouveau thème par défaut. <a href="blog/liaisonos-themes_fr.html" style="color:#36b5c6; font-weight:600;">Plus &rarr;</a></li>
+          <li><strong>Une clé qui retient davantage, et de nouveaux noms.</strong> Les sauvegardes conservent un jeu de réglages JS8Call et WSJT-X par radio ainsi que vos journaux de contacts. Les outils passent de <code>et-</code> à <code>li-</code> : le dossier sur votre clé devient <code>li-config</code> à la première sauvegarde ; une clé plus ancienne est restaurée telle quelle. <a href="blog/liaisonos-persistence_fr.html" style="color:#36b5c6; font-weight:600;">Plus &rarr;</a></li>
+          <li><strong>Bureau.</strong> Le tableau de bord est visible sur tous les espaces de travail, il y en a deux par défaut, et Configuration Radio est dans la barre des tâches.</li>
       </ul>
     </div>
 
-    <a class="dl-primary" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v2.5.2.iso">
+    <a class="dl-primary" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.iso">
       <div class="dl-primary-icon">⬇</div>
       <div class="dl-primary-meta">
         <p class="dl-primary-label">Dernière version</p>
-        <p class="dl-primary-filename">liaisonos-debian13-v2.5.2.iso</p>
-        <p class="dl-primary-info">~4.8 GB &nbsp;&middot;&nbsp; Publiée <span id="rel-date"></span></p>
+        <p class="dl-primary-filename">liaisonos-debian13-v3.0.iso</p>
+        <p class="dl-primary-info">~5.0 GB &nbsp;&middot;&nbsp; Publiée <span id="rel-date"></span></p>
       </div>
       <span class="dl-primary-arrow">→</span>
     </a>
 
     <div class="stats">
-      <div class="stat-card"><p class="stat-label">Version</p><p class="stat-val">2.5.2</p></div>
+      <div class="stat-card"><p class="stat-label">Version</p><p class="stat-val">3.0</p></div>
       <div class="stat-card"><p class="stat-label">Base</p><p class="stat-val">Debian 13</p></div>
       <div class="stat-card"><p class="stat-label">Architecture</p><p class="stat-val">x86_64</p></div>
       <div class="stat-card"><p class="stat-label">Licence</p><p class="stat-val">Ms-PL</p></div>
@@ -183,8 +175,8 @@
     </div>
 
     <div class="checksum-row">
-      <span class="checksum-label">SHA256 - v2.5.2</span>
-      <span class="checksum-val" id="hashval">431b974d7d248bd80c71eef1dc9f994fb37cf2752501f9f0f95b95cc724b5a63</span>
+      <span class="checksum-label">SHA256 - v3.0</span>
+      <span class="checksum-val" id="hashval">9028a8ecc3dc07bf09a47663aa3143588f5ba9e41fe11c52acb14e1d81333f0e</span>
       <button class="copy-btn" onclick="copyHash('hashval')">Copier</button>
     </div>
 
@@ -200,16 +192,10 @@
       </thead>
       <tbody>
         <tr>
-          <td><span class="fname">liaisonos-debian13-v2.5.2.iso</span><span class="badge-latest">latest</span></td>
-          <td>~4.8 GB</td>
+          <td><span class="fname">liaisonos-debian13-v3.0.iso</span><span class="badge-latest">latest</span></td>
+          <td>~5.0 GB</td>
           <td id="tbl-date"></td>
-          <td><a class="dl-btn" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v2.5.2.iso">⬇ Télécharger</a></td>
-        </tr>
-        <tr>
-          <td><span class="fname">liaisonos-apps_2.5.2_amd64.deb</span><span class="badge-latest">2.5.1&nbsp;&rarr;&nbsp;2.5.2</span></td>
-          <td>~20 MB</td>
-          <td id="tbl-date3"></td>
-          <td><a class="dl-btn" href="https://releases.liaisonos.com/DEB/liaisonos-apps_2.5.2_amd64.deb">⬇ Télécharger</a></td>
+          <td><a class="dl-btn" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.iso">⬇ Télécharger</a></td>
         </tr>
         <tr>
           <td><span class="fname">Mesh25Remote.apk</span><span class="badge-latest">v1.0</span></td>
@@ -245,15 +231,15 @@
     </table>
 
     <p class="section-label">LiaisonGPS sur Google Play</p>
-    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:#16231a;border:1px solid rgba(125,232,176,0.1);border-radius:10px;padding:1rem 1.25rem;margin-bottom:2rem;">
+    <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:#11222a;border:1px solid rgba(95,217,234,0.1);border-radius:10px;padding:1rem 1.25rem;margin-bottom:2rem;">
       <div style="text-align:center;">
         <a href="https://play.google.com/store/apps/details?id=com.liaisonos.liaisongps&hl=fr" target="_blank" rel="noopener">
           <img src="imgs/liaisongps-qr-fr.png" alt="Google Play" style="width:90px;height:90px;display:block;margin:0 auto 6px;border-radius:6px;">
-          <span style="font-size:11px;color:#5ab887;">Google Play</span>
+          <span style="font-size:11px;color:#36b5c6;">Google Play</span>
         </a>
       </div>
-      <div style="font-size:13px;color:#9dbfad;line-height:1.7;">
-        <strong style="color:#e8f5ee;">LiaisonGPS</strong> — Application Android compagnon.<br>
+      <div style="font-size:13px;color:#98bfcc;line-height:1.7;">
+        <strong style="color:#e6f4f9;">LiaisonGPS</strong> — Application Android compagnon.<br>
         Synchronisez l'heure GPS et votre locator avec LiaisonOS via Bluetooth.<br>
         Scannez le code QR ou cherchez <em>LiaisonGPS</em> sur Google Play.
       </div>
@@ -301,9 +287,9 @@
 
     </div>
 
-    <div style="background: rgba(125,232,176,0.04); border: 1px solid rgba(125,232,176,0.25); border-left: 3px solid #5ab887; border-radius: 8px; padding: 0.875rem 1rem; margin-bottom: 2rem;">
-      <strong style="color:#7de8b0;">⭐ Recommandé — Guide de configuration Ventoy</strong><br>
-      <span style="font-size:13px;color:#9dbfad;">Apprenez à configurer Ventoy pour LiaisonOS avec persistance et multi-démarrage. <a href="blog/ventoy-usb-setup_fr.html" style="color:#5ab887;">Lire le guide →</a></span>
+    <div style="background: rgba(95,217,234,0.04); border: 1px solid rgba(95,217,234,0.25); border-left: 3px solid #36b5c6; border-radius: 8px; padding: 0.875rem 1rem; margin-bottom: 2rem;">
+      <strong style="color:#5fd9ea;">⭐ Recommandé — Guide de configuration Ventoy</strong><br>
+      <span style="font-size:13px;color:#98bfcc;">Apprenez à configurer Ventoy pour LiaisonOS avec persistance et multi-démarrage. <a href="blog/ventoy-usb-setup_fr.html" style="color:#36b5c6;">Lire le guide →</a></span>
     </div>
 
     <div class="footer-links">

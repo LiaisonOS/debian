@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=LI-Crypto
+GenericName=Text Encryption
+Comment=Symmetric text encryption with shared passphrase
+Exec=/usr/local/bin/li-crypto
+Icon=/usr/share/pixmaps/LiaisonOS-Encryption-128.png
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=ham;radio;encryption;cipher;crypto;emcomm;

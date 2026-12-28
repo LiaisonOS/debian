@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Purpose : Keep the LiaisonOS dashboard alive. Launched from the XFCE autostart
+#           in place of launching QtDashboard directly: it runs QtDashboard in
+#           the foreground and relaunches it the moment it exits — so a crash on
+#           mode-stop, a pool/supervisor restart, automation churn, or an
+#           accidental quit can no longer leave the operator at a black screen.
+#
+#           Event-driven: the loop blocks on the QtDashboard process and wakes
+#           when it exits (no polling). The 1 s pause only guards against a tight
+#           crash-loop pinning the CPU. A flock makes it single-instance, so the
+#           autostart copy and a manual start can never both run.
+#
+export DISPLAY="${DISPLAY:-:0}"
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/li-dashboard-watch.lock"
+flock -n 9 || exit 0          # a watcher is already running — do nothing
+
+while true; do
+    /usr/local/bin/QtDashboard >/dev/null 2>&1
+    sleep 1                   # backoff so an instant-crash can't busy-loop
+done

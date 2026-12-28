@@ -5,7 +5,13 @@ echo "Installing ET-API (callsign lookup)..."
 
 APP="et-api"
 ET_API_JAR="emcomm-tools-api-1.2.0.jar"
-INSTALL_DIR="/opt/emcomm-tools-api"
+# 3.0 renames the tree to liaisonos. Auto-detect so an urgent 2.x cook still
+# works: a 2.x overlay still ships /opt/emcomm-tools; the 3.0 overlay does not.
+if [ -d /opt/emcomm-tools ]; then
+    INSTALL_DIR="/opt/emcomm-tools-api"   # legacy 2.x cook
+else
+    INSTALL_DIR="/opt/liaisonos-api"      # 3.0+ cook
+fi
 BIN_DIR="${INSTALL_DIR}/bin"
 DATA_DIR="${INSTALL_DIR}/data"
 INDEX_DIR="${INSTALL_DIR}/index"

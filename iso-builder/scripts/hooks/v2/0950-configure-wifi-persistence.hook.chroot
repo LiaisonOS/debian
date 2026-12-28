@@ -13,14 +13,14 @@ set -e
 echo "Installing WiFi auto-restore service for live boot..."
 
 # Create the auto-restore script
-cat > /opt/emcomm-tools/bin/et-persistence-wifi-restore << 'EOFSCRIPT'
+cat > /opt/liaisonos/bin/li-persistence/li-persistence-wifi-restore << 'EOFSCRIPT'
 #!/bin/bash
 #
 # Auto-restore WiFi from persistence USB on live boot
 # Runs at boot via systemd service
 #
 
-LOG_TAG="et-wifi-restore"
+LOG_TAG="li-wifi-restore"
 
 log() {
     logger -t "$LOG_TAG" "$1"
@@ -48,10 +48,12 @@ PERSISTENCE_PATH=""
 while [[ $WAIT_COUNT -lt 30 ]]; do
     # Look for et-config folder on any mounted drive
     for mount_point in /media/* /mnt/*; do
-        if [[ -d "${mount_point}/et-config/configs/wifi" ]]; then
-            PERSISTENCE_PATH="${mount_point}/et-config"
-            break 2
-        fi
+        for cfg_name in li-config et-config; do
+            if [[ -d "${mount_point}/${cfg_name}/configs/wifi" ]]; then
+                PERSISTENCE_PATH="${mount_point}/${cfg_name}"
+                break 3
+            fi
+        done
     done
     sleep 1
     ((WAIT_COUNT++))
@@ -86,10 +88,10 @@ nmcli general reload 2>/dev/null || systemctl restart NetworkManager 2>/dev/null
 log "WiFi networks restored successfully"
 EOFSCRIPT
 
-chmod 755 /opt/emcomm-tools/bin/et-persistence-wifi-restore
+chmod 755 /opt/liaisonos/bin/li-persistence/li-persistence-wifi-restore
 
 # Create systemd service
-cat > /etc/systemd/system/et-wifi-restore.service << 'EOFSERVICE'
+cat > /etc/systemd/system/li-wifi-restore.service << 'EOFSERVICE'
 [Unit]
 Description=EmComm-Tools WiFi Auto-Restore (Live Boot)
 After=NetworkManager.service udisks2.service
@@ -97,7 +99,7 @@ Wants=NetworkManager.service
 
 [Service]
 Type=oneshot
-ExecStart=/opt/emcomm-tools/bin/et-persistence-wifi-restore
+ExecStart=/opt/liaisonos/bin/li-persistence/li-persistence-wifi-restore
 RemainAfterExit=yes
 StandardOutput=journal
 StandardError=journal
@@ -107,6 +109,6 @@ WantedBy=multi-user.target
 EOFSERVICE
 
 # Enable the service
-systemctl enable et-wifi-restore.service
+systemctl enable li-wifi-restore.service
 
 echo "WiFi auto-restore service installed and enabled"

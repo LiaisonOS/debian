@@ -14,10 +14,10 @@
         <value type="int" value="1"/>
         <value type="int" value="2"/>
         <value type="int" value="3"/>
+        <value type="int" value="31"/>
         <value type="int" value="4"/>
         <value type="int" value="5"/>
         <value type="int" value="27"/>
-        <value type="int" value="24"/>
         <value type="int" value="25"/>
         <value type="int" value="26"/>
         <value type="int" value="28"/>
@@ -32,7 +32,7 @@
   </property>
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="applicationsmenu">
-      <property name="button-icon" type="string" value="/usr/share/pixmaps/emcomm-icon.png"/>
+      <property name="button-icon" type="string" value="/usr/share/pixmaps/LiaisonOS-Menu-128.png"/>
       <property name="show-button-title" type="bool" value="false"/>
     </property>
     <property name="plugin-2" type="string" value="tasklist"/>
@@ -51,33 +51,32 @@
     </property>
     <property name="plugin-27" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="et-repeater.desktop"/>
-      </property>
-    </property>
-    <property name="plugin-24" type="string" value="launcher">
-      <property name="items" type="array">
-        <value type="string" value="navit.desktop"/>
+        <value type="string" value="li-repeater.desktop"/>
       </property>
     </property>
     <property name="plugin-25" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="et-predict.desktop"/>
+        <value type="string" value="qtpredict.desktop"/>
       </property>
     </property>
     <property name="plugin-26" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="et-crypto.desktop"/>
+        <value type="string" value="li-radio-config.desktop"/>
       </property>
     </property>
     <property name="plugin-28" type="string" value="launcher">
       <property name="items" type="array">
-        <value type="string" value="et-logger.desktop"/>
+        <value type="string" value="li-logger.desktop"/>
       </property>
     </property>
     <property name="plugin-30" type="string" value="launcher">
       <property name="items" type="array">
         <value type="string" value="onboard.desktop"/>
       </property>
+    </property>
+    <property name="plugin-31" type="string" value="pager">
+      <property name="rows" type="uint" value="1"/>
+      <property name="miniature-view" type="bool" value="true"/>
     </property>
     <property name="plugin-6" type="string" value="separator"/>
     <property name="plugin-29" type="string" value="power-manager-plugin"/>

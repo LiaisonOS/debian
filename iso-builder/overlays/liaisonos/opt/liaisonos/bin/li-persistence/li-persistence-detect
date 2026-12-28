@@ -1,0 +1,65 @@
+#!/bin/bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : January 2026
+# Purpose : Detect LiaisonOS persistence data on USB/external drives
+#
+# Returns : Path to et-config directory if found, empty string if not
+# Exit    : 0 if found, 1 if not found
+#
+
+# Simple direct search - same logic as et-firstboot.py
+# The saved-settings folder on the USB stick is "li-config". Sticks made before
+# LiaisonOS 3.0 carry "et-config": those are still found and restored from.
+# With --for-save, an "et-config" folder is renamed to "li-config" first, so the
+# stick moves to the new name the first time it is saved to.
+has_data() {
+    [[ -f "$1/user.json" ]] || [[ -f "$1/manifest.json" ]]
+}
+
+find_persistence() {
+    local base user_dir drive name
+    for name in li-config et-config; do
+        for base in /media /run/media; do
+            [[ -d "$base" ]] || continue
+            for user_dir in "$base"/*/; do
+                [[ -d "$user_dir" ]] || continue
+                for drive in "$user_dir"*/; do
+                    [[ -d "$drive" ]] || continue
+                    if has_data "${drive}${name}"; then
+                        echo "${drive}${name}"
+                        return 0
+                    fi
+                done
+            done
+        done
+    done
+    return 1
+}
+
+RESULT=$(find_persistence)
+
+# --for-save: move an old "et-config" stick to the new name before anything is
+# written. If the stick cannot be changed (write-protected), NOTHING is saved:
+# the caller gets exit code 2 and the reason on stderr. Restoring still works.
+if [[ "${1:-}" == "--for-save" && -n "$RESULT" && "$(basename "$RESULT")" == "et-config" ]]; then
+    NEW="$(dirname "$RESULT")/li-config"
+    if [[ -e "$NEW" ]]; then
+        echo "Both et-config and li-config are on this USB drive, and li-config holds no settings. Remove or rename one of them. Nothing was saved." >&2
+        exit 2
+    fi
+    if mv "$RESULT" "$NEW" 2>/dev/null && [[ -d "$NEW" ]]; then
+        echo "USB drive updated: the settings folder et-config is now li-config." >&2
+        RESULT="$NEW"
+    else
+        echo "This USB drive cannot be written to (write-protected?), so its et-config folder could not be renamed to li-config. Nothing was saved. It can still be used to restore." >&2
+        exit 2
+    fi
+fi
+
+if [[ -n "$RESULT" ]]; then
+    echo "$RESULT"
+    exit 0
+else
+    exit 1
+fi

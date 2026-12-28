@@ -1,0 +1,25 @@
+{
+  "id": "lab599-tx500mp",
+  "vendor": "Lab599",
+  "model": "TX-500MP (DigiRig Mobile)",
+  "bands": [
+    "HF"
+  ],
+  "rigctrl": {
+    "id": "2014",
+    "baud": "9600",
+    "ptt": "RTS"
+  },
+  "audio": {
+    "levels": {"out": 92, "monitor": 52, "in": 31, "agc": "off"}
+  },
+  "notes": [
+    "1. Set MENU 36 CAT PROTOCOL = TS2000",
+    "2. Set MODE = DIGI",
+    "",
+    "Do not enable VOX on radio"
+
+  ],
+  "fieldNotes": [
+  ]
+}

@@ -1,0 +1,111 @@
+{
+    "$schema": "et-mode-v2",
+    "id": "winlink-vara-fm",
+    "name": {
+        "en": "Winlink VHF/UHF (VARA FM)",
+        "fr": "Winlink VHF/UHF (VARA FM)"
+    },
+    "category": "winlink",
+    "requires_bands": [
+        "VHF",
+        "UHF"
+    ],
+    "requires": {
+        "devices": [
+            "et-audio",
+            "et-cat"
+        ],
+        "services": []
+    },
+    "prechecks": [
+        {
+            "type": "device-exists",
+            "path": "/dev/et-audio"
+        },
+        {
+            "type": "audio-tagged",
+            "tag": "ET_AUDIO"
+        },
+        {
+            "type": "callsign-set"
+        }
+    ],
+    "config": [],
+    "pre_start": [
+        {
+            "action": "kill-all"
+        },
+        {
+            "action": "audio-config"
+        },
+        {
+            "action": "vara-fm-ptt-config"
+        },
+        {
+            "action": "pat-config",
+            "template": "config.vara-fm.json"
+        },
+        {
+            "action": "vara-kiss-port",
+            "modem": "fm",
+            "port": 8101
+        }
+    ],
+    "chain": [
+        {
+            "name": "vara-fm",
+            "command": [
+                "wine",
+                "C:\\VARA FM\\VARAFM.exe"
+            ],
+            "env": {
+                "WINEPREFIX": "~/.wine32",
+                "WINEARCH": "win32"
+            },
+            "cwd": "~/.wine32/drive_c/VARA FM",
+            "health": {
+                "type": "tcp-port",
+                "port": 8300,
+                "timeout": 60,
+                "once": true
+            },
+            "restart": "never"
+        },
+        {
+            "name": "pat-http",
+            "command": [
+                "pat",
+                "http"
+            ],
+            "health": {
+                "type": "tcp-port",
+                "port": 8080,
+                "timeout": 60
+            },
+            "restart": "never",
+            "depends_on": "vara-fm"
+        },
+        {
+            "name": "qtpatwinlink",
+            "command": [
+                "/usr/local/bin/QtPatWinlink",
+                "--touch", "{touch-mode}",
+                "--band", "{auto-band}",
+                "--modem", "varafm"
+            ],
+            "command_when_mission": [
+                "/usr/local/bin/QtPatWinlink",
+                "--auto-mission",
+                "--modem", "varafm",
+                "--connect-url", "{params.connect_url}",
+                "--rms", "{params.rms}",
+                "--timeout-min", "{params.timeout_min}",
+                "--mission-id", "{params.mission_id}"
+            ],
+            "restart": "never",
+            "depends_on": "pat-http"
+        }
+    ],
+    "post_start": [],
+    "kill_all_first": true
+}

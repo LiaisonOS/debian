@@ -1,2 +1,2 @@
-PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/emcomm-tools/bin"
-ET_HOME="/opt/emcomm-tools"
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/liaisonos/bin"
+ET_HOME="/opt/liaisonos"

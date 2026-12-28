@@ -8,46 +8,46 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
   <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; line-height: 1.7; }
-nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12); position: sticky; top: 0; background: rgba(15,26,19,0.96); backdrop-filter: blur(8px); z-index: 10; }
-.nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
-.nav-logo-icon { width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(125,232,176,0.25); }
+body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; line-height: 1.7; }
+nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12); position: sticky; top: 0; background: rgba(12,22,27,0.96); backdrop-filter: blur(8px); z-index: 10; }
+.nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+.nav-logo-icon { width: 32px; height: 32px; background: #123440; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(95,217,234,0.25); }
 .nav-logo-text { font-size: 15px; font-weight: 500; }
 .nav-links { display: flex; align-items: center; gap: 1.5rem; }
-.nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; }
-.nav-links a:hover { color: #7de8b0; }
-.lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a; color: #7de8b0 !important; text-decoration: none; }
-.lang-link:hover { background: #1f4432; }
+.nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; }
+.nav-links a:hover { color: #5fd9ea; }
+.lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.22); background: #123440; color: #5fd9ea !important; text-decoration: none; }
+.lang-link:hover { background: #173e4c; }
 .content { max-width: 860px; margin: 0 auto; padding: 3rem 2rem 5rem; }
-h1 { font-size: 28px; font-weight: 500; color: #7de8b0; margin-bottom: 0.5rem; margin-top: 0; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(125,232,176,0.2); }
-h2 { font-size: 18px; font-weight: 500; color: #e8f5ee; margin-top: 2.5rem; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(125,232,176,0.1); }
-h3 { font-size: 14px; font-weight: 500; color: #7de8b0; margin-top: 1.5rem; margin-bottom: 0.5rem; }
-h4 { font-size: 13px; font-weight: 500; color: #9dbfad; margin-top: 1rem; margin-bottom: 0.4rem; }
-p { font-size: 14px; color: #9dbfad; margin-bottom: 0.75rem; }
-a { color: #5ab887; text-decoration: none; }
-a:hover { color: #7de8b0; }
-strong { color: #e8f5ee; font-weight: 500; }
-em { color: #6a9a7a; font-style: italic; }
+h1 { font-size: 28px; font-weight: 500; color: #5fd9ea; margin-bottom: 0.5rem; margin-top: 0; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(95,217,234,0.2); }
+h2 { font-size: 18px; font-weight: 500; color: #e6f4f9; margin-top: 2.5rem; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(95,217,234,0.1); }
+h3 { font-size: 14px; font-weight: 500; color: #5fd9ea; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+h4 { font-size: 13px; font-weight: 500; color: #98bfcc; margin-top: 1rem; margin-bottom: 0.4rem; }
+p { font-size: 14px; color: #98bfcc; margin-bottom: 0.75rem; }
+a { color: #36b5c6; text-decoration: none; }
+a:hover { color: #5fd9ea; }
+strong { color: #e6f4f9; font-weight: 500; }
+em { color: #679aa8; font-style: italic; }
 ul, ol { padding-left: 1.5rem; margin-bottom: 1rem; }
-li { font-size: 14px; color: #9dbfad; margin-bottom: 4px; }
-li strong { color: #e8f5ee; }
-code { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #1a3a2a; color: #7de8b0; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(125,232,176,0.15); }
-pre { background: #16231a; border: 1px solid rgba(125,232,176,0.15); border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin-bottom: 1rem; }
-pre code { background: none; border: none; padding: 0; font-size: 12px; color: #9dbfad; }
+li { font-size: 14px; color: #98bfcc; margin-bottom: 4px; }
+li strong { color: #e6f4f9; }
+code { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #123440; color: #5fd9ea; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.15); }
+pre { background: #11222a; border: 1px solid rgba(95,217,234,0.15); border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin-bottom: 1rem; }
+pre code { background: none; border: none; padding: 0; font-size: 12px; color: #98bfcc; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 13px; }
-thead tr { border-bottom: 1px solid rgba(125,232,176,0.25); }
-th { text-align: left; padding: 8px 12px 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #6a9a7a; font-weight: 500; }
-tbody tr { border-bottom: 1px solid rgba(125,232,176,0.07); }
+thead tr { border-bottom: 1px solid rgba(95,217,234,0.25); }
+th { text-align: left; padding: 8px 12px 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #679aa8; font-weight: 500; }
+tbody tr { border-bottom: 1px solid rgba(95,217,234,0.07); }
 tbody tr:last-child { border-bottom: none; }
-td { padding: 8px 12px 8px 0; color: #9dbfad; vertical-align: top; }
-td:first-child { color: #e8f5ee; font-weight: 500; }
+td { padding: 8px 12px 8px 0; color: #98bfcc; vertical-align: top; }
+td:first-child { color: #e6f4f9; font-weight: 500; }
 td code { font-size: 11px; }
-blockquote { border-left: 3px solid #5ab887; background: rgba(125,232,176,0.06); border-radius: 0 6px 6px 0; padding: 0.75rem 1rem; margin-bottom: 1rem; }
-blockquote p { margin-bottom: 0; color: #9dbfad; font-size: 13px; }
-hr { border: none; border-top: 1px solid rgba(125,232,176,0.12); margin: 2rem 0; }
-footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
-footer a { color: #6a9a7a; }
-footer a:hover { color: #7de8b0; }
+blockquote { border-left: 3px solid #36b5c6; background: rgba(95,217,234,0.06); border-radius: 0 6px 6px 0; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+blockquote p { margin-bottom: 0; color: #98bfcc; font-size: 13px; }
+hr { border: none; border-top: 1px solid rgba(95,217,234,0.12); margin: 2rem 0; }
+footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+footer a { color: #679aa8; }
+footer a:hover { color: #5fd9ea; }
 @media (max-width: 600px) { nav { padding: 0.875rem 1rem; } .content { padding: 2rem 1rem 3rem; } h1 { font-size: 22px; } }
 </style>
 </head>
@@ -56,9 +56,9 @@ footer a:hover { color: #7de8b0; }
   <a class="nav-logo" href="https://liaisonos.com">
     <div class="nav-logo-icon">
       <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
-        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
-        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
-        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
       </svg>
     </div>
     <span class="nav-logo-text">LiaisonOS</span>
@@ -72,49 +72,141 @@ footer a:hover { color: #7de8b0; }
   </div>
 </nav>
 <div class="content">
-<h1>LiaisonOS — Emergency Communications for Ham Radio</h1>
-<p><em>Version 2.4.1 — July 2026</em>
-<em>Debian 13 (Trixie) Live/Installable ISO</em></p>
-<blockquote>
-<p>⚠️ <strong>Continuous Development Notice</strong></p>
-<p>LiaisonOS is developed using an <strong>agile, continuous-release</strong> model — meaning updates are published frequently as features and fixes are completed, rather than waiting for a large "final" release. Each version is fully functional, but recent changes may occasionally introduce unexpected issues in other areas.</p>
-<p><strong>Always boot and test from USB first.</strong> A permanent installation gives you the best experience, but installing software that has not been tested for your specific use case and hardware may result in functionality issues. Testing from USB before committing to a permanent install is always the recommended approach.</p>
-<p><strong>Français?</strong> Voir <a href="https://liaisonos.com/LISEZMOI">LISEZMOI</a> pour la version française.</p>
-</blockquote>
-<p style="margin-top:40px;">LiaisonOS is a <strong>Debian 13 (Trixie) live and installable Linux ISO</strong> designed for ham radio emergency digital communications. It includes a complete suite of pre-configured digital mode software, offline maps, and a web dashboard for one-click operation. Two deployment modes: <strong>USB Live Run</strong> (boot any PC from a USB drive) or <strong>hard drive installation</strong> (permanent install via Calamares). Bilingual English/French interface. Created by Sylvain Deguire (VA2OPS).</p>
-<hr />
-<h2>What's New in Version 2.4.1</h2>
-<h3>Best antenna for target — the Field Logger now knows what your antennas do</h3>
+<h1 align="center">Liaison OS for Debian</h1>
+<p align="center">
+  <em>Explore. Connect. Respond.</em><br>
+  <em>Explorer. Connecter. Répondre.</em>
+</p>
+<p align="center">
+  <a href="https://liaisonos.com"><img src="https://img.shields.io/badge/Version-3.0-f59e0b?style=for-the-badge" alt="Version 3.0"></a>
+  <a href="https://liaisonos.com/download"><img src="https://img.shields.io/badge/Download-ISO-22c55e?style=for-the-badge" alt="Download ISO"></a>
+  <a href="https://opensource.org/licenses/MS-PL"><img src="https://img.shields.io/badge/License-Ms--PL-3b82f6?style=for-the-badge" alt="License Ms-PL"></a>
+  <a href="https://va2ops.ca"><img src="https://img.shields.io/badge/Author-va2ops.ca-8b5cf6?style=for-the-badge" alt="Author"></a>
+</p>
+<p align="center">
+  A bilingual (FR/EN) Debian-based Linux distribution purpose-built for amateur radio emergency communications.<br>
+  Boot from USB, connect your radio, and you are on the air — with JS8Call, Pat-Winlink, VARA, VarAC, YAAC, fldigi, and a YAAC SAR plugin ready to go.
+</p>
+<hr>
+<h2>Français | English</h2>
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<h3>Français</h3>
+
+<p>LiaisonOS (FR/EN) basée sur Debian pour radioamateurs.</p>
+
+<p><strong>Mainteneur :</strong> <a href="https://va2ops.ca/fr/">Sylvain Deguire (VA2OPS)</a></p>
+
+<p>
+📖 <a href="https://github.com/liaisonos/debian/blob/main/FUTURES_fr.md">Documentation</a><br>
+💾 <a href="https://liaisonos.com/download">Téléchargements ISO</a><br>
+⚠️ <a href="https://github.com/liaisonos/debian/blob/main/DISCLAIMER.md">Avis de non-responsabilité</a>
+</p>
+
+</td>
+<td width="50%" valign="top">
+
+<h3>English</h3>
+
+<p>LiaisonOS (EN/FR) Debian-based Linux for Ham Radio.</p>
+
+<p><strong>Maintainer:</strong> <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a></p>
+
+<p>
+📖 <a href="https://github.com/liaisonos/debian/blob/main/FUTURES.md">Documentation</a><br>
+💾 <a href="https://liaisonos.com/download">ISO Downloads</a><br>
+⚠️ <a href="https://github.com/liaisonos/debian/blob/main/DISCLAIMER.md">Disclaimer</a>
+</p>
+
+</td>
+</tr>
+</table>
+<hr>
+<h2>✨ What's New in 3.0</h2>
+<h3>📻 The Radio Pool — two radios, two modes, at the same time</h3>
+<ul>
+<li><strong>No more single "active radio"</strong> — bind each rig to its own USB adapter and every mode runs on a radio that can do the job</li>
+<li><strong>Field-tested two at a time</strong> — two WSJT-X, two JS8Call and two separate Mesh25 nets, each with its own settings, logs and history</li>
+<li><strong>A band rule that protects your radios</strong> — tick HF, VHF or UHF for each radio; a mode that needs another band refuses to start on it and says why</li>
+<li><strong>Mesh25, two nets on one computer</strong> — each net keeps its own history, counters, map and tracking; mail is kept per callsign</li>
+</ul>
+<h3>🎛️ Radio Config, rebuilt around the truth</h3>
+<ul>
+<li><strong>A radio is known by its adapter</strong>, not by a port number that changes with the plug order</li>
+<li><strong>"Connected" means connected</strong> — a radio whose device is missing is switched off on the spot, and switching it back on leads you to the USB list to pick the one that is plugged in</li>
+<li><strong>CAT and PTT tests run on the exact rig you selected</strong> — testing one radio never keys another</li>
+<li><strong>Audio levels in plain view</strong> — the real numbers that are applied, with nothing hidden in a side script</li>
+<li><strong>Diagnostic report button</strong> — writes what it found to a file in your Documents, no terminal needed</li>
+</ul>
+<h3>🧭 Your radio stays where you left it</h3>
+<ul>
+<li><strong>Starting a mode no longer moves the radio</strong> — the VFO flip that sent FT-817/857/897-class rigs to another frequency at every mode start is gone</li>
+<li><strong>The old automatic QSY at mode start is removed</strong></li>
+<li><strong>Nothing starts by itself</strong> — GPS no longer starts on its own; the GPS sync app now takes a USB GPS as well as your phone, when you ask</li>
+<li><strong>Closing a mode</strong> stops its application first and cleans up when it has really ended — no fixed waits</li>
+</ul>
+<h3>📬 Winlink and beacons</h3>
+<ul>
+<li><strong>The Winlink station list opens filtered to the band your radio is on</strong></li>
+<li><strong>APRS beacon app</strong> — choosing Manual takes the position from your profile</li>
+</ul>
+<h3>🗺️ Mesh25 desktop — download a map area for offline use</h3>
+<ul>
+<li><strong>New ⬇ Area button on the desktop Mesh25 map</strong> (not in the Android app) — downloads every tile of the area on screen, from the current zoom in to the depth you choose, into the offline cache</li>
+<li><strong>It tells you first</strong> — the number of tiles and the time it will take are shown before the download starts</li>
+<li><strong>Re-download view</strong> — refreshes the tiles of the area on screen, even those already in the cache</li>
+</ul>
+<h3>🔭 QtPredict — HF propagation, now a native app</h3>
+<ul>
+<li><strong>Rewritten as a native LiaisonOS application</strong> — it opens at once instead of making you wait</li>
+<li><strong>From and To your way</strong> — a grid, coordinates, or find a US callsign or a city</li>
+<li><strong>Circuit reliability for each band, hour by hour</strong> — pick your power and mode, press Predict, and read the whole day at a glance, with the current UTC hour shown</li>
+<li><strong>The path on the offline map</strong> — same VOACAP engine underneath, no internet needed</li>
+</ul>
+<h3>🎨 Ten themes, and a desktop that follows you</h3>
+<ul>
+<li><strong>A theme app restyles the whole desktop in one click</strong> — Blue is the new default</li>
+<li><strong>The dashboard is visible on every workspace</strong>, and there are two workspaces by default</li>
+<li><strong>Radio Config is on the taskbar</strong></li>
+</ul>
+<h3>💾 A key that remembers more, and new names</h3>
+<ul>
+<li><strong>One set of JS8Call and WSJT-X settings per radio, and your contact logs</strong>, are saved to your key — a bigger log is never replaced by a smaller one</li>
+<li><strong>Tools move from the old <code>et-</code> names to <code>li-</code></strong> — the folder on your key becomes <code>li-config</code> at the first save, and an older key is restored as it is</li>
+</ul>
+<h2>✨ What's New in 2.4.1</h2>
+<h3>📡 Best antenna for target — the Field Logger now knows what your antennas do</h3>
 <ul>
 <li><strong>New Antennas tab</strong> in the Field Logger configures your whole station — Sloper EFHW, verticals, inverted-V NVIS, <strong>Delta loop</strong>, <strong>Horizontal loop / skywarmer</strong>, <strong>Horizontal EFHW / NVIS</strong></li>
-<li><strong>Real NEC-2 modeling via PyNEC</strong> — the actual radiation pattern is computed for each antenna on each band, no lookup tables</li>
-<li><strong>Polar pattern overlay on the map</strong> near your QTH — popup shows peak/min gain and spread class (near-omni / directional / figure-8)</li>
-<li><strong>Click any QSO or park pin</strong> → app tells you which antenna gives the best gain toward that station, with a color-coded line (green / amber / red) and predicted gain in dBi</li>
-<li><strong>Takeoff-angle picker</strong> on the map — switch between DX 12°, regional 22° and NVIS 50° views of the same antenna; the pattern reshapes per elevation</li>
+<li><strong>Real NEC-2 modeling via PyNEC</strong> — the actual radiation pattern is computed for each antenna on each band, no lookup tables, no approximations</li>
+<li><strong>Polar pattern overlay on the map</strong> near your QTH — see the shape at a glance, popup shows peak/min gain and spread class (near-omni / directional / figure-8)</li>
+<li><strong>Click any QSO or park pin</strong> → app tells you which antenna gives the best gain toward that station, with a color-coded line (green / amber / red) and the predicted gain in dBi</li>
+<li><strong>Takeoff-angle picker</strong> on the map — switch between DX 12°, regional 22° and NVIS 50° views of the same antenna; the pattern reshapes dramatically per elevation</li>
 <li><strong>Peak-radiation estimator</strong> derived from geometry tells you what elevation your antenna is actually best at, per band</li>
-<li><strong>Bands accept just names now</strong> (<code>40m, 20m, 10m</code>) — auto-picks midpoint frequency; explicit <code>band:freq</code> still works</li>
-<li><strong>Site lat/lon prefilled</strong> from operator profile</li>
+<li><strong>Bands accept just names now</strong> (<code>40m, 20m, 10m</code>) — auto-picks midpoint frequency; explicit <code>band:freq</code> still works for advanced users</li>
+<li><strong>Site lat/lon prefilled</strong> from operator profile so the fixed-QTH case is a one-click default</li>
 </ul>
-<h3>QtPatWinlink: manual RMS entry (offline gateway support)</h3>
+<h3>📻 QtPatWinlink: manual RMS entry (offline gateway support)</h3>
 <ul>
-<li><strong>New <em>+ Manual</em> button</strong> for when Winlink's online RMS list can't refresh, or you need to reach an unlisted BBS</li>
-<li>Callsign, freq at <strong>10 Hz resolution</strong> (e.g. 7.10325 MHz), bandwidth, and modem (VARA HF/FM, Winmor, Pactor, Packet)</li>
+<li><strong>New <code>+ Manual</code> button</strong> for when Winlink's online RMS list can't refresh (no internet) or you need to reach an unlisted BBS</li>
+<li>Callsign, freq at <strong>10 Hz resolution</strong> (e.g. <code>7.10325 MHz</code>), bandwidth, and modem (VARA HF/FM, Winmor, Pactor, Packet)</li>
 <li>Entries persist across launches, editable via right-click, auto-selected after add so a single Connect click sends it</li>
-<li>Manual entries merge into the RMS table with an <em>M</em> badge; band/modem filters and favorites work identically</li>
+<li>Manual entries merge into the RMS table with an <code>M</code> badge; band/modem filters and favorites toggle work identically</li>
 </ul>
-<h3>QtGpsSync: grid save on partial success</h3>
+<h3>🛰 QtGpsSync: grid save on partial success</h3>
 <ul>
 <li>When the wall clock is more than a few seconds off from GPS, the clock-sync path could time out and silently drop the position too</li>
 <li>Fixed: if GpsSync got a valid GPS fix, the grid pushes to the Dashboard even when clock-sync fails — amber "clock sync failed — grid updated" state instead of red total failure</li>
-<li>Field Logger's top-right grid badge honors manual <code>user.json</code> grid edits within 30 seconds (was stuck on stale coords from a previous GPS session)</li>
+<li>Field Logger's top-right grid badge now honors manual <code>user.json</code> grid edits within 30 seconds (was stuck on stale coords from a previous GPS session)</li>
 </ul>
-<h3>VarAC updated to 15.0.18</h3>
+<h3>📦 VarAC updated to 15.0.18</h3>
 <ul>
 <li>The bundled Wine-based VarAC install refreshed with the latest upstream release</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.4.0</h2>
-<h3>BBS Publish missions</h3>
+<h2>✨ What's New in 2.4.0</h2>
+<h3>📮 BBS Publish missions</h3>
 <ul>
 <li><strong>New push-side bulletin workflow</strong> — LiaisonOS 2.4.0 adds a "publish when propagation is better" workflow for non-BBS-server operators</li>
 <li><strong>Compose in QtTermTCP</strong> — new <code>[Bulletins]</code> tab with a plain-text Composer (matches the terminal palette; no rich editor, no ruler) and a read-only Outbox view against <code>~/.config/liaisonos/bulletins/</code></li>
@@ -123,28 +215,27 @@ footer a:hover { color: #7de8b0; }
 <li><strong>Filesystem is the message bus</strong> — bulletin store at <code>~/.config/liaisonos/bulletins/{pending,sent,failed}/</code>. Daemon writes status; QtTermTCP reads and watches via inotify. No IPC, no D-Bus</li>
 <li><strong>Same UDP progress feed</strong> (<code>127.0.0.1:7456</code>) and <code>on_fail</code> retry policies (<code>retry_alt</code> / <code>retry_same</code>) as Winlink missions</li>
 </ul>
-<h3>AUTOMATION toggle works on the first click</h3>
+<h3>🔧 AUTOMATION toggle works on the first click</h3>
 <ul>
 <li><strong>Bug fixed</strong> — after manually stopping a presence via the Dashboard STOP button, re-engaging AUTOMATION used to require two or three OFF/ON toggle cycles before the presence would come back up</li>
 <li><strong>Root cause</strong> — the daemon's DEFER branch (stale <code>our_presence_mode</code> + no <code>current_mode</code> + engagement grace) swallowed the <code>start_presence</code> call on the engagement tick, then grace expired and auto-paused with a misleading "operator stopped X" message</li>
 <li><strong>Fix</strong> — the daemon now clears stale presence ownership at the engagement edge, retries <code>start_presence</code> on a 5-second cadence while it owes one, and surfaces the actual failure reason (<code>rigctld unresponsive</code>, <code>supervisor: already in mode X</code>, <code>QSY failed</code>) as a desktop toast instead of silently retrying</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.9</h2>
-<h3>QSY Schedule per presence</h3>
+<h2>✨ What's New in 2.3.9</h2>
+<h3>📡 QSY Schedule per presence</h3>
 <ul>
 <li><strong>Per-presence time-based QSY table</strong> — each presence (JS8Call, VarAC, BBS Server, …) now carries a <code>qsy_schedule</code> of <code>{at: "HH:MM", qsy_khz: …}</code> events with optional <code>band</code>, <code>rig_mode</code>, <code>rig_bw</code>, <code>rig_levels</code> overrides</li>
 <li><strong>Catch-up on activation</strong> — when a presence becomes active mid-day (operator engagement, daemon (re)start), the daemon fires the most-recent past entry so an overnight presence still adopts the right frequency at sunrise</li>
 <li><strong>JS8Call DialFreq sync</strong> — the supervisor's pre-launch <code>JS8Call.ini</code> write is reused for in-presence QSY, so JS8Call's startup "force sync" never undoes a scheduled hop</li>
 <li><strong>Editable from the Automation Editor</strong> — new QSY sub-block per presence card</li>
 </ul>
-<h3>Winlink Mail Viewer launcher</h3>
+<h3>📬 Winlink Mail Viewer launcher</h3>
 <ul>
 <li><strong>New Applications → Ham Radio → <em>Winlink Mail Viewer</em> desktop entry</strong> — launches QtPatWinlink in mail-only mode (<code>--mail-viewer</code>)</li>
 <li><strong>Spawns its own <code>pat http</code></strong> — read, compose and queue Winlink messages while a presence mode keeps the rig on VARA. No conflict, no Connect view, no second modem chain</li>
 <li><strong>Use case</strong> — operator does mail housekeeping during a presence window without disturbing the active session</li>
 </ul>
-<h3>Smarter RMS picker in the Automation Editor</h3>
+<h3>🔍 Smarter RMS picker in the Automation Editor</h3>
 <ul>
 <li><strong>Switched to text-parsing <code>pat rmslist</code></strong> — <code>pat rmslist --json</code> doesn't exist in upstream Pat; the picker now parses the standard text output and works across every Pat version</li>
 <li><strong>Auto-derived band column</strong> — when Pat doesn't print the band, the picker maps the frequency to the canonical amateur band (160m through 70cm)</li>
@@ -152,15 +243,14 @@ footer a:hover { color: #7de8b0; }
 <li><strong>Live callsign filter</strong> — substring match, client-side, so typing doesn't re-hit Pat (which can be 5–30 s round-trip)</li>
 <li><strong>Real errors inline</strong> — no internet, callsign not configured, wrong mode → the picker shows Pat's exit code, stderr and the exact command instead of returning a silent empty list</li>
 </ul>
-<h3>No more bogus "operator override" after Save &amp; restart</h3>
+<h3>🔧 No more bogus "operator override" after Save & restart</h3>
 <ul>
-<li><strong>Long-standing bug fixed</strong> — saving the schedule (<em>Save &amp; restart</em> in the editor) would false-auto-pause automation ~30 s later with a misleading "operator launched 'varac'" toast, because the daemon's in-memory ownership flag was lost on restart</li>
+<li><strong>Long-standing bug fixed</strong> — saving the schedule (<em>Save & restart</em> in the editor) would false-auto-pause automation ~30 s later with a misleading "operator launched 'varac'" toast, because the daemon's in-memory ownership flag was lost on restart</li>
 <li><strong>Daemon now adopts the in-flight presence on (re)start</strong> when it matches the expected window — editing the schedule mid-presence is a no-op for the rig</li>
 <li><strong>Same fix covers</strong> manual <code>systemctl --user restart liaisonos-automation</code>, daemon crash recovery, and toggling AUTOMATION off→on while a presence is running</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.8</h2>
-<h3>Automation Editor (web UI)</h3>
+<h2>✨ What's New in 2.3.8</h2>
+<h3>🖥️ Automation Editor (web UI)</h3>
 <ul>
 <li><strong>New Flask app</strong> at Applications → Ham Radio → <em>Automation Editor</em>. Replaces hand-editing <code>~/.config/liaisonos/automation.json</code></li>
 <li><strong>Presence cards</strong> for JS8Call / VarAC / BBS Server with full modem dropdown (VARA HF, VARA FM, Mercury, HF 300, Pkt 1200, Pkt 9600)</li>
@@ -168,111 +258,115 @@ footer a:hover { color: #7de8b0; }
 <li><strong>Integrated RMS picker</strong> — queries <code>pat rmslist --json</code> for chosen modem + band, auto-builds <code>connect_url</code> from the selected gateway</li>
 <li>Validates with <code>li-automation validate</code> before saving · one-click daemon restart · timestamped backup on every save</li>
 </ul>
-<h3>Engagement toast — instant feedback</h3>
+<h3>⚡ Engagement toast — instant feedback</h3>
 <ul>
 <li>Daemon's idle sleep changed from blocking 60-second wait to 2-second fast-poll on the pause flag</li>
 <li>Toggling AUTOMATION ON surfaces a desktop toast within ~2s naming the next scheduled event</li>
 <li>30-second engagement grace window suppresses false auto-pause on rapid AUTOMATION toggle (race-condition fix)</li>
 </ul>
-<h3>Visible failures across the board</h3>
+<h3>🔔 Visible failures across the board</h3>
 <ul>
-<li>Daemon errors that were silent in 2.3.7 now fire <code>notify-send</code> desktop toasts with explicit causes</li>
-<li><code>DBUS_SESSION_BUS_ADDRESS</code> and <code>DISPLAY</code> set explicitly so notifications reach the XFCE tray from inside a systemd <code>--user</code> service</li>
+<li>Daemon errors that were silent in 2.3.7 (rigctld unreachable, mission failed, retry_alt exhausted, schedule reload error) now fire <code>notify-send</code> desktop toasts with explicit causes</li>
+<li><code>DBUS_SESSION_BUS_ADDRESS</code> and <code>DISPLAY</code> are now set explicitly so notifications actually reach the XFCE tray from inside a systemd <code>--user</code> service</li>
 </ul>
-<h3>System-wide systemd user service</h3>
+<h3>⚙️ System-wide systemd user service</h3>
 <ul>
 <li>Unit moved from per-user <code>/etc/skel/.config/systemd/user/</code> to system-wide <code>/etc/systemd/user/</code></li>
 <li>Every user — Live boot, HDD install, future accounts — gets it auto-enabled at session start</li>
+<li>No operator action, no skel-timing dependency</li>
 </ul>
-<h3>Multi-modem BBS Server presence</h3>
+<h3>📡 Multi-modem BBS Server presence</h3>
 <ul>
-<li>Presence schedule now accepts a <code>modem</code> field; BBS Server presence can run with VARA HF, VARA FM, Mercury, HF 300, Pkt 1200, or Pkt 9600</li>
+<li>Presence schedule now accepts a <code>modem</code> field; daemon forwards it to the supervisor</li>
+<li>BBS Server presence can run with VARA HF, VARA FM, Mercury, HF 300, Pkt 1200, or Pkt 9600</li>
 </ul>
-<h3>Debug mode</h3>
+<h3>🐛 Debug mode</h3>
 <ul>
 <li><code>LI_DEBUG=1</code> (env) or <code>--debug</code> (CLI) → per-tick state + notify-send rc + in-grace flag in the journal</li>
-<li>Enabled by default after <code>install-all.sh</code></li>
+<li>Enabled by default after <code>install-all.sh</code> — debug drop-in at <code>~/.config/systemd/user/liaisonos-automation.service.d/debug.conf</code></li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.7</h2>
-<h3>Autonomous Comms Automation — a first in the emcomm-tools community</h3>
+<h2>✨ What's New in 2.3.7</h2>
+<h3>🤖 Autonomous Comms Automation</h3>
 <ul>
 <li><strong>New <code>li-automation</code> daemon</strong> — runs scheduled Winlink check-ins and time-windowed presence modes (JS8, VarAC, BBS) without operator intervention</li>
-<li><strong>JSON-driven schedule</strong> in <code>~/.config/liaisonos/automation.json</code> (example template in <code>~/Documents/automation.example.json</code> with every feature documented and N0CALL placeholders)</li>
-<li><strong>systemd <code>--user</code> service</strong> — installs disabled; operator opts in with <code>systemctl --user enable --now liaisonos-automation</code></li>
+<li><strong>JSON-driven schedule</strong> in <code>~/.config/liaisonos/automation.json</code> (example in <code>~/Documents/automation.example.json</code> with all features covered + N0CALL placeholders)</li>
+<li><strong>systemd <code>--user</code> service</strong> — installs disabled, operator opts in with <code>systemctl --user enable --now liaisonos-automation</code></li>
 <li><strong>Legal-compliance default</strong>: daemon ships paused — Advanced/Supérieure certified operators only, per ISED rules</li>
 </ul>
-<h3>AUTOMATION Toggle in QtDashboard</h3>
+<h3>🟠 AUTOMATION Toggle in QtDashboard</h3>
 <ul>
 <li><strong>New tile in the TOOLS group</strong> — orange when ON, gray when OFF</li>
 <li><strong>File-backed state</strong> at <code>~/.cache/liaisonos/automation-paused</code> (touch to pause, remove to engage)</li>
-<li><strong>Live-watched via <code>QFileSystemWatcher</code></strong> — when the daemon auto-pauses, the UI tile flips visibly in the same frame</li>
+<li><strong>Live-watched via QFileSystemWatcher</strong> — when the daemon auto-pauses, the UI tile flips visibly in the same frame</li>
 </ul>
-<h3>Mission Orchestration: retry_alt</h3>
+<h3>🔁 Mission Orchestration: retry_alt</h3>
 <ul>
-<li><strong><code>on_fail: "retry_alt"</code></strong> — list of fallback RMS callsigns walked top-to-bottom on mission failure</li>
-<li>Each alt entry can override <code>mode</code>, freq (via <code>connect_url</code>), <code>rig_mode</code>, <code>rig_bw</code>, <code>rig_levels</code>, <code>rig_memory</code>, <code>timeout_min</code> independently</li>
+<li><strong><code>on_fail: "retry_alt"</code></strong> — list of fallback RMS callsigns walked top-to-bottom</li>
+<li>Each alt entry can override mode, freq (via <code>connect_url</code>), <code>rig_mode</code>, <code>rig_bw</code>, <code>rig_levels</code>, <code>rig_memory</code>, <code>timeout_min</code> independently</li>
 <li>Example flow: primary fails → in-band 40m backup → cross-band 80m → cross-mode VHF fallback</li>
 </ul>
-<h3>Operator-Safety Auto-Pause</h3>
+<h3>🛡️ Operator-Safety Auto-Pause</h3>
 <ul>
 <li><strong>Manual mode start while automation is ON</strong> → daemon detects, writes pause flag, fires <code>notify-send</code> toast</li>
 <li><strong>Stopping the daemon's running presence</strong> → same auto-pause + notification</li>
 <li>Daemon stays out of the way until the operator explicitly hands control back via the AUTOMATION tile</li>
 </ul>
-<h3>Hamlib 5.0.0</h3>
+<h3>📡 Hamlib 5.0.0</h3>
 <ul>
 <li><strong>Upgraded from Debian's 4.6.2</strong> — newer rig backends, fresh PKT/data mode handling</li>
 <li><strong>FT-991A levels all settable via CAT</strong> (SQL, RF gain, RFPOWER, MICGAIN, etc.) — enables true multi-band automation</li>
 <li><strong>Parallel install</strong> — Debian's 4.6.2 stays at <code>/usr/bin/rigctld</code> as a one-line-revert fallback</li>
 <li>Built from upstream HEAD, deployed to <code>/usr/local/bin/rigctld</code> and <code>/usr/local/lib/libhamlib.so.5.0.0</code></li>
 </ul>
-<h3>QtPatWinlink Mode Additions</h3>
+<h3>📬 QtPatWinlink Mode Additions</h3>
 <ul>
 <li><strong><code>--auto-mission</code> mode</strong> — headless Winlink session driven by the daemon, no GUI window</li>
-<li><strong>UDP progress broadcast</strong> on <code>:7456</code> with <code>mission_id</code>-keyed state events — <code>li-listen</code> tails them in colour</li>
-<li><strong><code>--mail-viewer</code> mode</strong> — read/compose Winlink mail while a presence (JS8/VarAC) is on the air. Spawns its own <code>pat http</code>, no VARA touched</li>
+<li><strong>UDP progress broadcast</strong> on <code>:7456</code> with <code>mission_id</code>-keyed state events (Connecting, Active, Complete, Failed) — <code>li-listen</code> tails them in colour</li>
+<li><strong><code>--mail-viewer</code> mode</strong> — read/compose Winlink mail while a presence (JS8/VarAC) is on the air. Spawns its own <code>pat http</code> instance, no VARA touched, no modem chain disturbed</li>
 </ul>
-<h3>JS8Call DialFreq Sync Bug Fix</h3>
+<h3>🎯 JS8Call DialFreq Sync Bug Fix</h3>
 <ul>
 <li><strong>Long-standing bug fixed</strong>: JS8Call's startup CAT sync would snap the rig back to its last-saved freq, undoing an automation QSY</li>
 <li><strong>The supervisor now writes the target freq into <code>JS8Call.ini</code> before launch</strong> — JS8Call's "force sync" confirms the correct freq instead of overriding</li>
+<li>Enabled via new <code>ini_target</code> / <code>ini_key</code> fields on the <code>qsy-band</code> action</li>
 </ul>
-<h3>qsy-band Fallback for Cross-Band Starts</h3>
+<h3>⛓️ qsy-band Fallback for Cross-Band Starts</h3>
 <ul>
 <li>When the rig is on a band the new mode doesn't know about, the supervisor <strong>falls back to the first defined band in the frequency table</strong> instead of silently doing nothing</li>
 <li>Eliminates "rig stayed on 2m after starting JS8" surprise</li>
+<li>Mode JSON entry order now matters — put the most common HF default first</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.6</h2>
-<h3>No-CAT Radio Support</h3>
+<h2>✨ What's New in 2.3.6</h2>
+<h3>📻 No-CAT Radio Support</h3>
 <ul>
-<li><strong>Digirig Lite, Digirig Mobile (No CAT), and Yaesu FTX-1</strong> properly recognized as no-CAT setups via a <code>"cat": false</code> flag in their radio profile</li>
-<li><strong>CAT prechecks skipped automatically</strong> when the active radio doesn't have CAT</li>
-<li><strong>CAT status tile shows gray "N/A"</strong> instead of red ✗</li>
+<li><strong>Digirig Lite, Digirig Mobile (No CAT), and Yaesu FTX-1</strong> are now properly recognized as no-CAT setups via a <code>"cat": false</code> flag in their radio profile</li>
+<li><strong>CAT prechecks skipped automatically</strong> — <code>service-active rigctld</code> and <code>device-exists /dev/et-cat</code> no longer block mode launches when the active radio doesn't have CAT</li>
+<li><strong>Pre-start actions skipped</strong> — <code>prime-rigctld</code>, <code>qsy-band</code>, <code>set-radio-width</code> are bypassed (no more 5-second wait while the Hamlib Dummy fails to respond)</li>
+<li><strong>CAT status tile shows gray "N/A"</strong> instead of red ✗ — only for radios explicitly flagged as no-CAT, so accidentally-disconnected CAT still shows red</li>
 </ul>
-<h3>Auto rigctld Restart on Radio Switch</h3>
+<h3>🔄 Auto rigctld Restart on Radio Switch</h3>
 <ul>
 <li><strong>Changing the active radio in the dashboard now reloads <code>rigctld</code></strong> in the right mode (Dummy for no-CAT, full CAT otherwise)</li>
+<li><strong>No more "unplug/replug USB" trap</strong> — used to leave <code>rigctld</code> pinned to the previous radio's serial port and cause a cryptic "Rig Control Error" on the next mode start</li>
 </ul>
-<h3>Dashboard Polish</h3>
+<h3>🏷️ Dashboard Polish</h3>
 <ul>
-<li>Recent buttons use verbatim labels, inline toast for soft errors, proactive launch guard, friendlier supervisor messages</li>
+<li><strong>Recent buttons use verbatim labels</strong> — <code>&lt;Mode&gt; - &lt;Modem&gt;</code> format</li>
+<li><strong>Inline toast for soft errors</strong> — replaces the modal dialog</li>
+<li><strong>Proactive launch guard</strong> + friendly supervisor precheck messages</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.5.1</h2>
-<h3>YAAC / LiaisonSAR — Map Cache Restored</h3>
+<h2>✨ What's New in 2.3.5.1</h2>
+<h3>🗺️ YAAC / LiaisonSAR — Map Cache Restored</h3>
 <ul>
-<li><strong>Long-standing offline-cache bypass fixed</strong> — the plugin was silently falling back to the internet for every tile</li>
-<li><strong>BlueMap-style smooth rendering</strong> — tile-level paint replaces the old full-viewport regenerate model</li>
-<li><strong>Cache Only toggle</strong> (LiaisonOS menu) — skip the internet attempt entirely on cache miss</li>
-<li><strong>Patch Missing in View</strong> button (Map Sources dialog) — download just the missing tiles in the current viewport plus a one-view buffer on each side</li>
-<li><strong>"Tile not in cache" placeholders</strong> — missing tiles paint a labeled placeholder with their z/x/y coordinates</li>
-<li><strong>et-persistence-restore self-heal</strong> — auto-corrects <code>cacheDirectory</code> when a snapshot moves between usernames</li>
+<li><strong>Long-standing offline-cache bypass fixed</strong> — the plugin was silently falling back to the internet for every tile (root cause: a SELECT statement referencing a column missing from legacy cache databases, plus a saved <code>cacheDirectory</code> path that didn't match the operator's home after persistence-restore)</li>
+<li><strong>BlueMap-style smooth rendering</strong> — tile-level paint replaces the old "regenerate the whole viewport" model. No more whole-map blanks during pan or zoom</li>
+<li><strong>Cache Only toggle</strong> (LiaisonOS menu) — skip the internet attempt entirely on cache miss, eliminating network timeouts in known-offline operations</li>
+<li><strong>Patch Missing in View button</strong> (Map Sources dialog) — downloads just the missing tiles in the current viewport plus a one-view buffer on each side</li>
+<li><strong>"Tile not in cache" placeholders</strong> — missing tiles paint a labeled placeholder with their z/x/y coordinates instead of leaving a blank rectangle</li>
+<li><strong>et-persistence-restore self-heal</strong> — when restoring a snapshot saved under a different username, <code>tile-sources.json</code>'s <code>cacheDirectory</code> is auto-corrected to the current <code>$HOME</code></li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.5</h2>
-<h3>LiaisonSAR — SAR Mapping for YAAC</h3>
+<h2>✨ What's New in 2.3.5</h2>
+<h3>🗺️ LiaisonSAR — SAR Mapping for YAAC</h3>
 <ul>
 <li><strong>Renamed and re-shaped</strong> — the PNGTileLayer YAAC plugin is now <strong>LiaisonSAR</strong>, with a full Search-and-Rescue feature set</li>
 <li><strong>Offline PNG tile maps</strong> with on-the-fly grayscale toggle for low-light or printed-map workflows</li>
@@ -283,18 +377,17 @@ footer a:hover { color: #7de8b0; }
 <li><strong>SAR evidence catalog</strong> — typed markers for Clothing / Fire / Food / Shelter / Traces / Tools / Bags / Custom</li>
 <li><strong>Per-station Phase Out</strong> — one lever now controls how long old positions stay visible (replaces YAAC's hidden 24h cap for restored stations)</li>
 </ul>
-<h3>Menu Editor — Hide &amp; Rename What You Don't Use</h3>
+<h3>🎛️ Menu Editor — Hide & Rename What You Don't Use</h3>
 <ul>
-<li><strong>Web-based editor</strong> — launch from the apps menu (<em>Menu Editor</em>), opens in a native window</li>
+<li><strong>Web-based editor</strong> — launch from the apps menu (_Menu Editor_), opens in a native window</li>
 <li><strong>Hide groups or modes</strong> with checkboxes — including parametrized launchers (BBS server, BBS clients, etc.)</li>
 <li><strong>Rename anything</strong> — Desktop label and Touch label independent per mode; group titles too</li>
 <li><strong>Empty input = use default</strong>, type to override — clean mental model</li>
 <li>Settings written to <code>~/.config/liaisonos/dashboard-menu.overrides.json</code>, picked up by QtDashboard on next launch</li>
 <li><strong>One-click Reset</strong> — restore the system defaults</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.4</h2>
-<h3>Dashboard Menu — Fully Customizable</h3>
+<h2>✨ What's New in 2.3.4</h2>
+<h3>🧩 Dashboard Menu — Fully Customizable</h3>
 <ul>
 <li><strong>JSON-driven</strong> — the mode menu is now defined in a single config file, not compiled into the dashboard</li>
 <li><strong>Hide modes you don't use</strong>, reorder groups, rename labels, create your own custom groups</li>
@@ -302,994 +395,191 @@ footer a:hover { color: #7de8b0; }
 <li><strong>One config, both UIs</strong> — Desktop and Touch layouts share the same configuration</li>
 <li><strong>First-boot template</strong> — documents every override option so customization is easy to discover</li>
 </ul>
-<h3>Strip Mode — Reclaim Your Desktop</h3>
+<h3>📐 Strip Mode — Reclaim Your Desktop</h3>
 <ul>
-<li><strong>Collapsible Dashboard</strong> — click <code>⮕ STRIP</code> and the Desktop dashboard animates to a slim 80&nbsp;px vertical sidebar</li>
+<li><strong>Collapsible Dashboard</strong> — click <code>⮕ STRIP</code> and the Desktop dashboard animates to a slim 80 px vertical sidebar</li>
 <li><strong>Glanceable status</strong> — clock, GPS, callsign, rig, CAT/audio, active mode, recent modes always on the right edge</li>
-<li><strong>One click to expand</strong> — <code>⮜</code> brings it back to full size with a smooth 250&nbsp;ms animation</li>
+<li><strong>One click to expand</strong> — <code>⮜</code> brings it back to full size with a smooth 250 ms animation</li>
 <li><strong>Mode icons + short tags</strong> — each recent mode shows an emoji icon and a 3-5 char abbreviation, configurable per-mode in the menu JSON</li>
 </ul>
-<h3>GPS — Live 3-State Indicator</h3>
+<h3>🛰️ GPS — Live 3-State Indicator</h3>
 <ul>
 <li><strong>Red</strong> — no GPS source connected</li>
 <li><strong>Yellow</strong> — waiting for a fix or signal lost</li>
 <li><strong>Green</strong> — fix active and streaming</li>
 <li>Signal loss is reported live, not on a delay</li>
 </ul>
-<h3>Modernized Brand Internals</h3>
+<h3>🧱 Modernized Brand Internals</h3>
 <ul>
 <li>Configuration paths internally renamed to the LiaisonOS brand</li>
 <li>Compatibility layer keeps any legacy script working transparently</li>
 <li>Your callsign, radios, repeaters, VARA, VarAC, logger and POTA databases migrate themselves automatically the first time you restore your configuration on 2.3.4</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.3</h2>
-<h3>QtPatWinlink — Pat Winlink, the LiaisonOS way</h3>
+<h2>✨ What's New in 2.3.3</h2>
+<h3>📧 QtPatWinlink — Pat Winlink, the LiaisonOS way</h3>
 <ul>
 <li><strong>Fully native Qt app</strong> — no browser tabs, no context switching. Pat Winlink reimagined as a LiaisonOS-first experience</li>
-<li><strong>Touch Mode from day one</strong> — designed for 7&quot; tablets and car-mount screens</li>
+<li><strong>Touch Mode from day one</strong> — designed for 7" tablets and car-mount screens</li>
 <li><strong>Inbox / Outbox / Sent / Archive</strong> — one-tap fetch, mark-as-read, message viewer with reply/forward</li>
 <li><strong>Double-tap-to-connect RMS table</strong> — band / mode / distance filters, favourites, last-selected memory</li>
-<li><strong>Session console</strong> — live progress bar, smart Abort / Disconnect button, VARA &amp; Mercury retry handling</li>
+<li><strong>Session console</strong> — live progress bar, smart Abort / Disconnect button, VARA & Mercury retry handling</li>
 </ul>
-<h3>Pat Forms — Embedded</h3>
+<h3>📝 Pat Forms — Embedded</h3>
 <ul>
 <li><strong>Full Pat Forms catalog</strong> rendered inside the app via an embedded web view — pick, fill, send</li>
 <li><strong>Position reports</strong> — submit your current GPS location to the active Winlink session in one tap</li>
 </ul>
-<h3>et-supervisor — Hardened &amp; Snappy</h3>
+<h3>⚙️ et-supervisor — Hardened & Snappy</h3>
 <ul>
 <li><strong>SIGCHLD-driven death detection</strong> — dashboard updates the instant a modem closes (no more half-stuck modes)</li>
-<li><strong>Early state broadcast</strong> — eliminates the &quot;had to click Stop twice&quot; lag</li>
+<li><strong>Early state broadcast</strong> — eliminates the "had to click Stop twice" lag</li>
 <li><strong>Zombie process handling</strong> — closing VARA HF/FM now reliably ends the active mode</li>
 <li><strong>Thread-safety pass</strong> — RLock-based state, cancellable waits, full reactor model</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.3.2 / 2.3.1</h2>
-<h3>QtDashboard — Native C++ Dashboard</h3>
+<h3>🔗 Mode Chains, Refined</h3>
+<ul>
+<li><strong>QtPatWinlink in the chain</strong> — each Winlink mode launches QtPatWinlink as a chain step; close the app, the whole mode shuts down cleanly</li>
+<li><strong>JS8Spotter ignore-exit</strong> — JS8Spotter joins the JS8Call chain without taking JS8Call down when dismissed</li>
+</ul>
+<h2>✨ What's New in 2.3.2 / 2.3.1</h2>
+<h3>🖥️ QtDashboard — Native C++ Dashboard</h3>
 <ul>
 <li><strong>Fully native C++ Qt5 application</strong> — replaces the Python/GTK et-dashboard. Faster, leaner, purpose-built for LiaisonOS</li>
-<li><strong>Embedded UTC clock with seconds</strong> — always visible in the top bar, no lag</li>
+<li><strong>Embedded UTC clock with seconds</strong> — no lag, always visible in the top bar</li>
 <li><strong>Inline modem selector</strong> — choose your modem directly below the active mode, no popup or menu diving</li>
-<li><strong>Radio/CAT and user profile</strong> — configurable directly from the dashboard</li>
+<li><strong>Radio/CAT and user profile</strong> — configurable from the dashboard itself</li>
 <li><strong>6 recent modes</strong> — always ready to relaunch in one tap</li>
 </ul>
-<h3>Desktop &amp; Touch Mode</h3>
+<h3>📱 Desktop & Touch Mode</h3>
 <ul>
-<li><strong>Two distinct UI modes</strong> — Desktop optimized for mouse/keyboard, Touch designed for 7" tablets and car-mount screens</li>
-<li><strong>Instant switching</strong> — no restart required, stored in <code>user.json</code></li>
-<li><strong>Platform feature</strong> — supported apps adapt automatically. et-repeater already includes a full Touch Mode card grid, slide-out filter drawer, and live search bar. More apps to follow.</li>
+<li><strong>Dual UI mode</strong> — Desktop mode for mouse/keyboard, Touch mode for 7" tablets and car-mount screens</li>
+<li><strong>Instant switching</strong> — toggle between modes with no restart required, stored in <code>user.json</code></li>
+<li><strong>Platform feature</strong> — supported apps adapt automatically. et-repeater already includes a full Touch Mode card grid with slide-out filter drawer and live search. More apps to follow.</li>
 </ul>
-<h3>QtTerminal — Native Terminal (v2.3.2)</h3>
+<h3>🖧 QtTerminal — Native Terminal (v2.3.2)</h3>
 <p>LiaisonOS introduced its own terminal app to host Paracon, Chattervox and LinBPQ — better control over modes that still need a terminal interface.</p>
-<hr />
-<h2>What's New in Version 2.3.0</h2>
-<h3>QtGpsSync — Completely Redesigned in C++</h3>
+<h2>✨ What's New in 2.3.0</h2>
+<h3>🛰️ GPS Sync & QtGpsSync</h3>
 <ul>
-<li><strong>Rebuilt from scratch</strong> — QtGpsSync is now a native C++ application</li>
-<li><strong>Sync mode</strong> — Sets system time and Maidenhead grid square in one tap from a Bluetooth GPS source (LiaisonGPS on Android, Kenwood TH-D74, TH-D75)</li>
-<li><strong>GPS mode</strong> — Continuous live GPS feed for real-time position tracking on offline maps</li>
+<li><strong>GPS Sync button</strong> in the dashboard — sync system time in one tap from a Bluetooth Android device running the LiaisonGPS app, or from a serial GPS receiver (Kenwood TH-D74, TH-D75)</li>
+<li><strong>QtGpsSync rebuilt in C++</strong> — connects over Bluetooth in two modes: <em>Sync</em> sets system time and Maidenhead grid square, <em>GPS</em> provides a continuous live feed</li>
 </ul>
-<h3>Mercury HF Modem — Beta Integration</h3>
+<h3>📡 Mercury HF Modem — Beta</h3>
+<p>Mercury v2 (HERMES/Rhizomatica, sponsored by ARDC) included as beta. Client apps connect via VARA protocol name — same client protocol, Mercury modem underneath.</p>
+<h2>✨ What's New in 2.2.7 (1)</h2>
+<h3>🛰️ GPS — Redesigned, Event-Driven</h3>
 <ul>
-<li><strong>Mercury v2</strong> by Rhizomatica's HERMES team, sponsored by ARDC</li>
-<li>QtTermTCP and Winlink connect using the VARA protocol name — same client protocol, Mercury modem underneath</li>
-<li>Open-source: <a href="https://github.com/Rhizomatica/mercury" target="_blank" rel="noopener">github.com/Rhizomatica/mercury</a></li>
+<li><strong>Event-driven architecture</strong> — The dashboard GPS engine is completely rebuilt on a Unix socket notification system. No more polling timer or flag file — state changes are instant and reliable</li>
+<li><strong>Visual GPS states</strong> — The dashboard GPS indicator now shows green (active with fix), yellow (active, no data), and red (inactive), with a pulse blink on each GPS update</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.2.6</h2>
-<h3>Bluetooth GPS Sync</h3>
+<h2>✨ What's New in 2.2.6</h2>
+<h3>🛰️ Bluetooth GPS Sync</h3>
 <ul>
-<li><strong>Sync from Android</strong> — Install the LiaisonGPS app on any Android phone and sync your system clock and Maidenhead grid square over Bluetooth — no internet required</li>
-<li><strong>Sync from Kenwood HT</strong> — Kenwood TH-D74 and TH-D75 radios stream NMEA over Bluetooth natively — no app needed</li>
+<li><strong>Sync from Android</strong> — Install the LiaisonGPS app on any Android phone and sync your system clock and Maidenhead grid square via Bluetooth — no internet required</li>
+<li><strong>Sync from Kenwood radio</strong> — Kenwood TH-D74 and TH-D75 radios broadcast NMEA frames via Bluetooth natively — no app required</li>
 </ul>
-<h3>Bluetooth &amp; WiFi Save/Restore</h3>
+<h3>📡 Bluetooth &amp; WiFi Save/Restore</h3>
 <ul>
 <li><strong>Bluetooth pairings</strong> — Paired devices are saved with USB persistence and restored automatically on next boot</li>
-<li><strong>WiFi credentials</strong> — Known networks are saved and reconnected automatically after every boot</li>
+<li><strong>WiFi credentials</strong> — Known networks are saved and reconnect automatically after every boot</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.2.5</h2>
-<h3>Map Downloads — Improved</h3>
+<h2>✨ What's New in 2.2.3</h2>
+<h3>🏕️ Bug Fix — Overlay Scripts</h3>
+<p>A script error in v2.2.2 corrupted several overlay files (wrapper-rigctld.sh, wrapper-gpsd.sh, et-audio, et-log, radio audio profiles, and others), breaking rigctld, gpsd and et-supervisor on startup. All affected files have been restored.</p>
+<h2>✨ What's New in 2.2.2</h2>
+<h3>🏕️ Pat Winlink — Updated to v1.0.0</h3>
+<p>New field logging application for Parks on the Air and Summits on the Air activations.</p>
 <ul>
-<li><strong>Real-time download progress</strong> — Map tilesets now show a per-file progress bar with byte counter and percentage during download</li>
-<li><strong>VARA HF default bandwidth</strong> — Changed from 2300 Hz to 500 Hz on first run</li>
+<li><strong>Updated to v1.0.0</strong> — Latest upstream release of the Pat Winlink client</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.2.4</h2>
-<h3>QtTermTCP — BBS Directory</h3>
+<h3>📡 QtTermTCP — BBS Session Cache</h3>
 <ul>
-<li><strong>BBS Directory</strong> — Filterable list of known BBS stations (TPRFN network and others). Filters automatically by current band (detected from rigctld/FLRig), VARA bandwidth setting, and UTC operating hours</li>
-<li><strong>QSY on select</strong> — Selecting a station QSYs the rig automatically via rigctld or FLRig</li>
-<li><strong>Auto-add unknown stations</strong> — When connecting to a callsign not in the directory, QtTermTCP offers to add it with the current rig frequency pre-filled</li>
-<li><strong>Station editor</strong> — Add, edit, and delete BBS stations directly from the directory dialog. Supports multiple bands per station and multiple bandwidths (500/2300)</li>
+<li><strong>BBS session cache</strong> — Sessions with packet BBS nodes are now cached locally by callsign using SQLite. Bulletin lists and message bodies are stored automatically during your session</li>
+<li><strong>Offline browsing</strong> — Browse cached bulletins and read messages anytime via the BBS Cache dialog, even without a radio connection</li>
 </ul>
-<hr />
-<h2>What's New in Version 2.2.3</h2>
-<h3>Bug Fix — Overlay Scripts</h3>
-<ul>
-<li><strong>Fixed</strong> — A script error in v2.2.2 corrupted several overlay files (<code>wrapper-rigctld.sh</code>, <code>wrapper-gpsd.sh</code>, <code>et-audio</code>, <code>et-log</code>, radio audio profiles, and others), breaking rigctld, gpsd and et-supervisor on startup. All affected files have been restored</li>
-</ul>
-<hr />
-<h2>What is LiaisonOS?</h2>
-<p>LiaisonOS is a <strong>Debian 13 (Trixie) live and installable Linux ISO</strong> purpose-built for ham radio emergency digital communications. It includes a complete suite of pre-configured digital mode software, offline maps, and a web-based dashboard for one-click operation. Two deployment modes: <strong>USB Live Run</strong> (boot any PC from a USB drive) or <strong>HDD install</strong> (permanent installation with Calamares). Bilingual English/French interface throughout. Created by Sylvain Deguire (VA2OPS), original concept by Gaston Gonzalez (KT7RUN).</p>
-<hr />
-<h2>Pre-Installed: Wine, VARA &amp; VarAC</h2>
-<p><strong>LiaisonOS is the only ham radio Linux distribution that ships VARA and VarAC ready to run.</strong> No manual Wine configuration, no downloading installers, no troubleshooting DLL issues.</p>
-<ul>
-<li><strong>Wine 32-bit</strong> — Pre-configured <code>.wine32</code> prefix, ready to launch Windows ham radio applications</li>
-<li><strong>VARA HF &amp; VARA FM</strong> — High-performance modems pre-installed (included with permission from EA5HVK)</li>
-<li><strong>VarAC</strong> — HF chat client for VARA, pre-installed (Limited Distribution Agreement with 4Z1AC — license presented on first launch)</li>
-<li><strong>Complete vs Lite ISO</strong> — The build system offers both: the Complete ISO includes Wine/VARA/VarAC, the Lite ISO omits them for a smaller download</li>
-<li><strong>Zero configuration</strong> — VARA and VarAC launch from the Dashboard like any native Linux application</li>
-</ul>
-<hr />
-<h2>Bundled Software</h2>
-<h3>Radio Control</h3>
-<ul>
-<li><strong>Hamlib / rigctld</strong> — CAT control with udev auto-detection for 24+ radios</li>
-<li><strong>Direwolf</strong> — Software TNC (AX.25 packet modem)</li>
-<li><strong>Flrig</strong> — Rig control GUI</li>
-</ul>
-<h3>Winlink Email</h3>
-<ul>
-<li><strong>Pat</strong> — Winlink client (custom LiaisonOS build)</li>
-<li><strong>ARDOP modem</strong> — HF Winlink transport</li>
-<li><strong>VARA HF / VARA FM</strong> — High-performance Winlink modems (via Wine)</li>
-</ul>
-<h3>HF Chat</h3>
-<ul>
-<li><strong>VarAC</strong> — HF chat client over VARA modem (via Wine)</li>
-<li><strong>Chattervox</strong> — Signed AX.25 text chat (built from source, LiaisonOS fork)</li>
-</ul>
-<h3>APRS</h3>
-<ul>
-<li><strong>YAAC</strong> — APRS client with mapping</li>
-</ul>
-<h3>BBS (Bulletin Board System)</h3>
-<ul>
-<li><strong>LinBPQ</strong> — Packet BBS server with web admin interface</li>
-<li><strong>QtTermTCP</strong> — BBS terminal client</li>
-<li><strong>Paracon</strong> — BBS / Telnet terminal client</li>
-</ul>
-<h3>Digital Modes</h3>
-<ul>
-<li><strong>WSJT-X</strong> — FT8, FT4, and other weak-signal modes</li>
-<li><strong>JS8Call</strong> — HF keyboard-to-keyboard messaging</li>
-<li><strong>JS8Spotter</strong> — JS8Call activity monitor</li>
-<li><strong>Fldigi / Flmsg / Flamp / Flwrap</strong> — Multi-mode digital suite (PSK, RTTY, CW, NBEMS)</li>
-</ul>
-<h3>Repeater Directory</h3>
-<ul>
-<li><strong>et-repeater</strong> — Offline repeater browser with RepeaterBook CSV import, distance filtering, favorites, and one-click radio programming via rigctld</li>
-</ul>
-<h3>Field Logging</h3>
-<ul>
-<li><strong>et-logger</strong> — POTA/SOTA field logger with auto-QSY, callsign lookup (US/CA), nearest parks, map view, ADIF export, touch-friendly UI</li>
-</ul>
-<h3>Mapping &amp; Navigation</h3>
-<ul>
-<li><strong>Navit</strong> — Offline GPS turn-by-turn navigation with OpenStreetMap</li>
-<li><strong>MBTile server</strong> — Local map tile server for offline mapping</li>
-<li><strong>OpenStreetMap tiles</strong> — Pre-loadable offline map data</li>
-</ul>
-<h3>Offline Reference</h3>
-<ul>
-<li><strong>Kiwix</strong> — Offline Wikipedia / encyclopedia reader</li>
-<li><strong>ZIM files</strong> — Downloadable offline content packages</li>
-</ul>
-<h3>HF Propagation</h3>
-<ul>
-<li><strong>ET-Predict</strong> — HF propagation prediction with VOACAP engine and interactive offline maps, by KT7RUN</li>
-</ul>
-<h3>General Applications</h3>
-<ul>
-<li><strong>QGIS</strong> — Geographic Information System</li>
-<li><strong>Thunderbird</strong> — Email client</li>
-<li><strong>Firefox ESR</strong> — Web browser</li>
-<li><strong>Audacity</strong> — Audio editor</li>
-<li><strong>GnuPG</strong> — Encryption and signing</li>
-</ul>
-<h3>System</h3>
-<ul>
-<li><strong>Calamares</strong> — Graphical installer (live USB to HDD)</li>
-<li><strong>Auto-scaling</strong> — Automatic UI scaling for 7" to 10" screens</li>
-</ul>
-<hr />
-<h2>Operational Modes</h2>
-<p>The Dashboard provides 16 one-click operational modes:</p>
+<hr>
+<h2>📻 Key Features</h2>
 <table>
-<thead>
-<tr>
-<th>Category</th>
-<th>Mode</th>
-<th>Description</th>
-</tr>
-</thead>
+<thead><tr><th>Feature</th><th>Description</th></tr></thead>
 <tbody>
-<tr>
-<td>Winlink</td>
-<td>Winlink (VARA HF)</td>
-<td>Email over VARA HF modem</td>
-</tr>
-<tr>
-<td>Winlink</td>
-<td>Winlink (VARA FM)</td>
-<td>Email over VARA FM modem</td>
-</tr>
-<tr>
-<td>Winlink</td>
-<td>Winlink (Packet)</td>
-<td>Email over AX.25 packet radio</td>
-</tr>
-<tr>
-<td>Winlink</td>
-<td>Winlink (ARDOP)</td>
-<td>Email over ARDOP modem</td>
-</tr>
-<tr>
-<td>Chat</td>
-<td>JS8Call</td>
-<td>HF keyboard messaging</td>
-</tr>
-<tr>
-<td>Chat</td>
-<td>VarAC</td>
-<td>HF chat via VARA modem (Wine)</td>
-</tr>
-<tr>
-<td>Chat</td>
-<td>Fldigi</td>
-<td>Multi-mode digital (SSB/CW/PSK/RTTY)</td>
-</tr>
-<tr>
-<td>Chat</td>
-<td>Chattervox</td>
-<td>Signed packet text chat</td>
-</tr>
-<tr>
-<td>Chat</td>
-<td>Chattervox (BT)</td>
-<td>Signed chat via Bluetooth TNC</td>
-</tr>
-<tr>
-<td>BBS</td>
-<td>BBS Client (Paracon)</td>
-<td>Connect to packet/Telnet BBS</td>
-</tr>
-<tr>
-<td>BBS</td>
-<td>BBS Client (QtTermTCP)</td>
-<td>Connect to packet BBS</td>
-</tr>
-<tr>
-<td>BBS</td>
-<td>BBS Server</td>
-<td>LinBPQ server with web interface</td>
-</tr>
-<tr>
-<td>APRS</td>
-<td>APRS Client (YAAC)</td>
-<td>Position tracking &amp; messaging</td>
-</tr>
-<tr>
-<td>APRS</td>
-<td>APRS Client (BT)</td>
-<td>APRS via Bluetooth TNC</td>
-</tr>
-<tr>
-<td>APRS</td>
-<td>APRS Digipeater</td>
-<td>Fill-in digipeater with position beacon</td>
-</tr>
-<tr>
-<td>Other</td>
-<td>FT8/FT4 (WSJT-X)</td>
-<td>Weak signal digital modes</td>
-</tr>
-<tr>
-<td>Other</td>
-<td>Direwolf KISS TNC</td>
-<td>Network TNC on TCP 8001</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2>Web Dashboard &amp; Supervisor</h2>
-<ul>
-<li><strong>One-click mode launch</strong> from an integrated web dashboard</li>
-<li><strong>Real-time status</strong>: process health, audio devices, CAT control, GPS, Bluetooth TNC</li>
-<li><strong>Automatic prechecks</strong>: callsign, audio devices, radio connection verified before launch</li>
-<li><strong>Modem selection</strong>: BBS modes prompt for modem type (1200/9600/300 baud, VARA HF, VARA FM)</li>
-<li><strong>Single supervisor daemon</strong> (<code>et-supervisor</code>) replaces 12 individual systemd services</li>
-<li><strong>Crash recovery</strong> with automatic retry (handles PulseAudio timing on USB Live Boot)</li>
-<li><strong>Clean shutdown</strong>: processes stopped in reverse order on mode switch</li>
-<li><strong>Bilingual EN/FR</strong> interface based on language preference</li>
-</ul>
-<hr />
-<h2>Persistence System</h2>
-<p>When running from USB, the persistence system saves and restores your complete environment:</p>
-<ul>
-<li><strong>User files</strong>: ~/Documents, ~/Downloads (rsync incremental sync)</li>
-<li><strong>Application configs</strong>: Pat Winlink, JS8Call, WSJT-X, Fldigi, VarAC, YAAC, Navit, Direwolf, Chattervox, Repeater Directory</li>
-<li><strong>Browser data</strong>: Firefox profile, Thunderbird (full profile compressed)</li>
-<li><strong>System settings</strong>: WiFi networks, Bluetooth pairings, active radio selection, VarAC license</li>
-<li><strong>Save &amp; menu</strong>: Save &amp; Reboot / Save &amp; Shutdown / Save &amp; Suspend with progress bar</li>
-<li><strong>Hardware restore</strong>: WiFi and Bluetooth configs restorable to HDD installs via <code>et-restore-hw</code></li>
-</ul>
-<hr />
-<h2>Offline Capabilities</h2>
-<p>LiaisonOS is designed to operate with no internet connection:</p>
-<ul>
-<li><strong>Navit</strong> — Offline GPS navigation with OpenStreetMap data</li>
-<li><strong>Kiwix</strong> — Offline Wikipedia and encyclopedia reader</li>
-<li><strong>MBTile server</strong> — Local map tile server for offline mapping</li>
-<li><strong>Repeater Directory</strong> — Offline repeater browser (import CSV once, use offline forever)</li>
-<li><strong>Offline patch system</strong> — USB-based updates with backup and rollback</li>
-<li><strong>ET-Predict</strong> — HF propagation prediction with VOACAP and offline maps (no internet needed)</li>
-</ul>
-<hr />
-<h2>Supported Radios</h2>
-<p>LiaisonOS includes pre-configured radio profiles with udev auto-detection, rigctld integration, and documented setup notes for each model.</p>
-<h3>USB Direct (built-in USB serial)</h3>
+<tr><td>🌐 <strong>Bilingual</strong></td><td>French and English with language selection at first boot</td></tr>
+<tr><td>📧 <strong>Pat-Winlink</strong></td><td>Email over RF with VARA HF/FM and ARDOP</td></tr>
+<tr><td>💬 <strong>JS8Call / VarAC</strong></td><td>HF keyboard messaging and chat</td></tr>
+<tr><td>📡 <strong>APRS (YAAC)</strong></td><td>Position tracking with SAR plugin for field evidence marking</td></tr>
+<tr><td>📟 <strong>BBS / Packet</strong></td><td>LinBPQ server, QtTermTCP, Paracon clients</td></tr>
+<tr><td>🔭 <strong>WSJT-X / fldigi</strong></td><td>FT8, FT4, PSK, RTTY, CW and more</td></tr>
+<tr><td>🏕️ <strong>POTA/SOTA Logger</strong></td><td>Built-in field logger with ADIF export</td></tr>
+<tr><td>📻 <strong>Repeater Directory</strong></td><td>Offline browser with RepeaterBook import and one-click radio programming</td></tr>
+<tr><td>🛰️ <strong>GPS Tracking</strong></td><td>Real-time grid square updates with repeater distance refresh</td></tr>
+<tr><td>🗺️ <strong>Offline Maps</strong></td><td>Navit navigation + MBTile server for offline mapping</td></tr>
+<tr><td>📖 <strong>Offline Reference</strong></td><td>Kiwix with Wikipedia and encyclopedia ZIM files</td></tr>
+<tr><td>🔌 <strong>24+ Radios</strong></td><td>Icom, Yaesu, Kenwood, Xiegu, Elecraft, QRP Labs and more</td></tr>
+<tr><td>💾 <strong>USB Persistence</strong></td><td>Complete environment saved and restored across reboots</td></tr>
+<tr><td>🖥️ <strong>Web Dashboard</strong></td><td>One-click mode launch with 16 operational modes</td></tr>
+</tbody></table>
+<hr>
+<h2>📥 Quick Start</h2>
+<ol>
+<li><strong>Download</strong> the ISO from <a href="https://liaisonos.com/download">liaisonos.com/download</a></li>
+<li><strong>Write</strong> to USB with <a href="https://etcher.balena.io">balenaEtcher</a> or <a href="https://ventoy.net">Ventoy</a></li>
+<li><strong>Boot</strong> from USB — select your language (FR/EN)</li>
+<li><strong>Configure</strong> your callsign and radio</li>
+<li><strong>Operate</strong> — select a mode from the dashboard and you're on the air</li>
+</ol>
+<blockquote><p><strong>Tip:</strong> Use <a href="https://ventoy.net">Ventoy</a> for multi-boot USB with a separate data partition for maps and Wikipedia files. See the <a href="https://liaisonos.com/blog/ventoy-usb-setup.html">Ventoy guide</a> for the complete setup.</p></blockquote>
+<hr>
+<h2>📻 Supported Radios</h2>
+<h3>USB Direct</h3>
 <table>
-<thead>
-<tr>
-<th>Vendor</th>
-<th>Model</th>
-<th>Notes</th>
-</tr>
-</thead>
+<thead><tr><th>Vendor</th><th>Model</th><th>Notes</th></tr></thead>
 <tbody>
-<tr>
-<td>BG2FX</td>
-<td>FX-4CR</td>
-<td>USB CAT + audio</td>
-</tr>
-<tr>
-<td>Icom</td>
-<td>IC-705</td>
-<td>USB CAT + audio</td>
-</tr>
-<tr>
-<td>Icom</td>
-<td>IC-7100</td>
-<td>USB CAT + audio</td>
-</tr>
-<tr>
-<td>Icom</td>
-<td>IC-7200</td>
-<td>USB CAT + audio</td>
-</tr>
-<tr>
-<td>Icom</td>
-<td>IC-7300</td>
-<td>USB CAT + audio, CP210x dual-port</td>
-</tr>
-<tr>
-<td>Icom</td>
-<td>IC-9700</td>
-<td>USB CAT + audio, CP210x dual-port, VHF/UHF</td>
-</tr>
-<tr>
-<td>QRP Labs</td>
-<td>QMX</td>
-<td>USB CAT</td>
-</tr>
-<tr>
-<td>Xiegu</td>
-<td>X6100</td>
-<td>USB CAT + audio</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-710</td>
-<td>USB CAT + audio, CP2105 dual-port (best effort)</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-891</td>
-<td>Via DigiRig DR-891 interface</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-991A</td>
-<td>USB CAT + audio, CP2105 dual-port</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FTX-1</td>
-<td>USB audio + PTT only (no CAT — Yaesu has not published spec)</td>
-</tr>
-</tbody>
-</table>
+<tr><td>BG2FX</td><td>FX-4CR</td><td>USB CAT + audio</td></tr>
+<tr><td>Icom</td><td>IC-705, IC-7100, IC-7200, IC-7300, IC-9700</td><td>USB CAT + audio</td></tr>
+<tr><td>QRP Labs</td><td>QMX</td><td>USB CAT</td></tr>
+<tr><td>Xiegu</td><td>X6100</td><td>USB CAT + audio</td></tr>
+<tr><td>Yaesu</td><td>FT-710, FT-891, FT-991A, FTX-1</td><td>USB CAT + audio (varies)</td></tr>
+</tbody></table>
 <h3>Via DigiRig Interface</h3>
-<p>These radios require an external <a href="https://digirig.net/digirig-transceiver-compatibility/">DigiRig</a> or DigiRig Lite sound card interface for audio and PTT.</p>
+<p>Elecraft KX-2, Lab599 TX-500MP, Xiegu G90, Yaesu FT-818ND, FT-857D, FT-897D, and any radio with DigiRig Mobile or Lite.</p>
+<h3>Bluetooth KISS TNC</h3>
+<p>Kenwood TH-D74, Kenwood TH-D75, VGC VR-N76, BTECH UV-PRO</p>
+<hr>
+<h2>🏗️ Operational Modes</h2>
+<p>The dashboard provides <strong>16 one-click operational modes:</strong></p>
 <table>
-<thead>
-<tr>
-<th>Vendor</th>
-<th>Model</th>
-<th>Interface</th>
-</tr>
-</thead>
+<thead><tr><th>Category</th><th>Modes</th></tr></thead>
 <tbody>
-<tr>
-<td>Elecraft</td>
-<td>KX-2</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>Lab599</td>
-<td>TX-500MP</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>Xiegu</td>
-<td>G90</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-818ND</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-857D</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>Yaesu</td>
-<td>FT-897D</td>
-<td>DigiRig Mobile</td>
-</tr>
-<tr>
-<td>—</td>
-<td>(Any radio)</td>
-<td>DigiRig Mobile (no CAT)</td>
-</tr>
-<tr>
-<td>—</td>
-<td>(Any radio)</td>
-<td>DigiRig Lite</td>
-</tr>
-</tbody>
-</table>
-<h3>Bluetooth TNC (KISS over Bluetooth)</h3>
-<p>These radios have a built-in hardware TNC and connect via Bluetooth serial (rfcomm). No sound card or Direwolf needed.</p>
+<tr><td><strong>Winlink</strong></td><td>VARA HF, VARA FM, Packet, ARDOP</td></tr>
+<tr><td><strong>Chat</strong></td><td>JS8Call, VarAC, Fldigi, Chattervox, Chattervox BT</td></tr>
+<tr><td><strong>BBS</strong></td><td>Paracon, QtTermTCP, BBS Server (LinBPQ)</td></tr>
+<tr><td><strong>APRS</strong></td><td>YAAC Client, YAAC BT, APRS Digipeater</td></tr>
+<tr><td><strong>Other</strong></td><td>FT8/FT4 (WSJT-X), Direwolf KISS TNC</td></tr>
+</tbody></table>
+<hr>
+<h2>🔗 Links</h2>
 <table>
-<thead>
-<tr>
-<th>Vendor</th>
-<th>Model</th>
-<th>Modes</th>
-</tr>
-</thead>
 <tbody>
-<tr>
-<td>BTECH</td>
-<td>UV-PRO</td>
-<td>YAAC, Chattervox</td>
-</tr>
-<tr>
-<td>Kenwood</td>
-<td>TH-D74</td>
-<td>YAAC, Chattervox</td>
-</tr>
-<tr>
-<td>Kenwood</td>
-<td>TH-D75</td>
-<td>YAAC, Chattervox</td>
-</tr>
-<tr>
-<td>VGC</td>
-<td>VR-N76</td>
-<td>YAAC, Chattervox</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2>Persistence (introduced in 1.5.2)</h2>
-<p>When you boot LiaisonOS from a USB drive, any changes you make — radio configurations, callsign settings, Winlink credentials, custom scripts, desktop preferences — are normally <strong>lost when you shut down</strong>. You start fresh every time.</p>
-<p><strong>Persistence changes that.</strong> Your entire user environment is saved to a dedicated partition on the USB drive (EMCOMM-DATA). The next time you boot, everything is exactly as you left it: your radio profiles, your Pat Winlink mailbox, your JS8Call settings, your bookmarks — everything.</p>
-<h3>Three Ways to Use Persistence</h3>
-<p><strong>1. USB Live Boot (Primary Use Case)</strong></p>
-<p>Boot any PC from your USB drive and pick up right where you left off. Configure your station once, then carry it in your pocket. Plug it into any computer — your complete EmComm station is ready in minutes.</p>
-<p><strong>2. Backup Your Permanent Installation</strong></p>
-<p>Even if you run LiaisonOS installed on a dedicated PC, you can export your entire configuration to a USB drive. If your main system fails during an emergency, boot from the USB on any available computer — your settings, credentials, and radio profiles are all there.</p>
-<p><strong>3. Migrate Between Devices</strong></p>
-<p>Setting up a new laptop or replacing a damaged Toughpad? Instead of reconfiguring everything from scratch, export your persistence data from the old device and import it on the new one. Your complete station configuration moves with you — callsign, radio profiles, Winlink setup, digital mode settings, everything transfers in one step.</p>
-<h3>Why This Matters for Emergency Communications</h3>
-<p>In a real emergency, you don't have time to reconfigure software. Persistence means your USB drive becomes a <strong>complete, portable EmComm station</strong> that works on any available hardware. Lose your laptop? Borrow any PC, plug in your USB, and you're back on the air with your full configuration.</p>
-<hr />
-<h2>Important: Choosing the Right Installation Method</h2>
-<p>Before proceeding, understand when to use USB boot versus permanent installation.</p>
-<h3>Permanent Installation (Recommended for Operations)</h3>
-<p><strong>A dedicated PC or laptop with LiaisonOS installed on the internal drive is always the best solution for serious emergency communications work.</strong></p>
+<tr><td>💾 <strong>ISO Downloads</strong></td><td><a href="https://liaisonos.com/download">liaisonos.com/download</a></td></tr>
+<tr><td>🐙 <strong>GitHub</strong></td><td><a href="https://github.com/liaisonos/debian/">LiaisonOS/debian</a></td></tr>
+<tr><td>👤 <strong>Maintainer</strong></td><td><a href="https://va2ops.ca">va2ops.ca</a></td></tr>
+<tr><td>📧 <strong>Contact</strong></td><td><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c5acaba3aa85a0a8a6aaa8a8e8b1aaaaa9b6eba6a4">[email&#160;protected]</a></td></tr>
+</tbody></table>
+<hr>
+<h2>🙏 Acknowledgments</h2>
 <ul>
-<li><strong>Maximum reliability</strong> — No USB drive to fail, lose, or forget</li>
-<li><strong>Full performance</strong> — Native disk speed, no USB bottleneck</li>
-<li><strong>Persistence built-in</strong> — All configurations saved automatically</li>
-<li><strong>Ready when needed</strong> — Power on and operate immediately</li>
-<li><strong>Professional deployments</strong> — Field hospitals, EOCs, shelters</li>
+<li><strong>The Debian Ham Radio Team</strong> — Maintaining excellent ham radio packages</li>
+<li><strong>José Alberto Nieto Ros (EA5HVK)</strong> — VARA HF/FM modem development</li>
+<li><strong>Irad Deutsch (4Z1AC) and the VarAC Development Team</strong> — VarAC</li>
+<li><strong>Andrew Pavlin (KA2DDO)</strong> — YAAC (Yet Another APRS Client)</li>
+<li><strong>Martin Hebnes Pedersen (LA5NTA)</strong> — Pat Winlink</li>
+<li><strong>John Wiseman (G8BPQ)</strong> — linBPQ / QtTermTCP</li>
+<li><strong>Martin F N Cooper</strong> — Paracon</li>
+<li><strong>David Freese (W1HKJ)</strong> — fldigi</li>
+<li><strong>Joe Taylor (K1JT) and the WSJT Development Team</strong> — WSJT-X</li>
 </ul>
-<p><strong>Use permanent installation when:</strong>
-- Operating a fixed EmComm station
-- Running 24/7 BBS or gateway services
-- Supporting critical emergency operations
-- Maximum reliability is essential</p>
-<h3>USB Boot with Ventoy (Recommended for Testing &amp; Backup)</h3>
-<p><strong>USB boot is ideal for testing, training, demonstrations, and as a backup deployment option.</strong></p>
-<ul>
-<li><strong>Rapid testing</strong> — Try new ISO builds without touching your main system</li>
-<li><strong>Portability</strong> — Carry LiaisonOS in your pocket</li>
-<li><strong>Multi-boot</strong> — Keep multiple ISO versions on one drive</li>
-<li><strong>Emergency backup</strong> — Boot any available PC in a crisis</li>
-<li><strong>Training</strong> — Let students practice without permanent changes</li>
-</ul>
-<p><strong>Use USB boot when:</strong>
-- Testing new ISO releases before deployment
-- Training new operators
-- Demonstrating LiaisonOS at events
-- Backup option when primary system fails
-- Temporarily converting any PC to an EmComm station</p>
-<blockquote>
-<p><strong>USB Speed Matters:</strong> Use a USB 3.x drive for Live Boot. USB 2.0 drives cause noticeably slower boot times, application launches, and persistence save/restore operations. A quality USB 3.0+ drive on a USB 3.0 port makes a significant difference in overall responsiveness.</p>
-</blockquote>
-<hr />
-<h2>Standard USB Boot (Quick Method)</h2>
-<p>The simplest way to create a bootable USB is to write the ISO directly to a drive. This is the recommended method for most users who just need to boot or install LiaisonOS.</p>
-<p>The only software you need is a USB boot creator. Here are the most reliable options by platform:</p>
-<h3>Windows</h3>
-<ul>
-<li><strong>Rufus</strong> — Fast, reliable, open-source. The gold standard for Windows. <a href="https://rufus.ie">rufus.ie</a></li>
-<li><strong>balenaEtcher</strong> — Simple 3-step process, validates writes, cross-platform. <a href="https://etcher.balena.io">etcher.balena.io</a></li>
-<li><strong>Ventoy</strong> — Multi-boot capable, put multiple ISOs on one USB. <a href="https://ventoy.net">ventoy.net</a></li>
-</ul>
-<h3>macOS</h3>
-<ul>
-<li><strong>balenaEtcher</strong> — Best choice for Mac, simple, reliable, native app. <a href="https://etcher.balena.io">etcher.balena.io</a></li>
-<li><strong>UNetbootin</strong> — Cross-platform, works well for Linux ISOs. <a href="https://unetbootin.github.io">unetbootin.github.io</a></li>
-<li><strong>dd (Terminal)</strong> — Built-in, powerful but requires care. <code>sudo dd if=image.iso of=/dev/diskN bs=4M</code></li>
-</ul>
-<h3>Linux</h3>
-<ul>
-<li><strong>balenaEtcher</strong> — Same simple interface as other platforms. AppImage available.</li>
-<li><strong>Ventoy</strong> — Install once, then just copy ISO files to USB. <a href="https://ventoy.net">ventoy.net</a></li>
-<li><strong>GNOME Disks</strong> — Built into most GNOME desktops, "Restore Disk Image" feature. Pre-installed.</li>
-<li><strong>dd</strong> — Classic Unix tool, fast and reliable. <code>sudo dd if=image.iso of=/dev/sdX bs=4M status=progress</code></li>
-</ul>
-<h3>Recommendation</h3>
-<p><strong>For beginners:</strong> <strong>balenaEtcher</strong> — Works on all platforms, impossible to accidentally overwrite your hard drive, validates the write.</p>
-<p><strong>For advanced users:</strong> <strong>Ventoy</strong> — Install it once on your USB drive, then simply copy ISO files to it. You can have LiaisonOS, a Windows installer, and system rescue tools all on one USB. See the detailed Ventoy guide below.</p>
-<hr />
-<h2>Why Ventoy? The Recommended USB Strategy</h2>
-<p>Traditional USB boot methods (dd, Rufus, balenaEtcher) write the ISO directly to the drive, which has significant limitations.</p>
-<p><strong>Traditional vs Ventoy:</strong>
-- One ISO per drive → Multiple ISOs on same drive
-- Must reflash entire drive for updates → Just copy/delete ISO files
-- All drive space used for boot → Dedicated data partition available
-- Data lost with each reflash → Data partition survives ISO updates
-- Complex process each time → Simple file copy operation</p>
-<h3>The Ventoy Advantage</h3>
-<p><strong>Ventoy transforms your USB drive into a boot manager</strong> that can launch any ISO file simply by copying it to the drive. This is revolutionary for LiaisonOS users:</p>
-<ol>
-<li><strong>Test new builds instantly</strong> — Download a new LiaisonOS ISO, copy it to USB, reboot. No reflashing, no data loss.</li>
-<li><strong>Keep multiple versions</strong> — Maintain the current stable release alongside beta versions for testing.</li>
-<li><strong>Separate boot from data</strong> — Your maps, Wikipedia ZIM files, and configurations live on a separate partition that survives ISO updates.</li>
-<li><strong>Emergency flexibility</strong> — In a real emergency, boot the proven stable ISO. For testing, try the latest build.</li>
-</ol>
-<hr />
-<h2>Partition Strategy Overview</h2>
-<p>This guide creates a USB drive optimized for LiaisonOS with the following layout:</p>
-<pre><code>┌─────────────────────────────────────────────────────────────────────┐
-│                    64 GB USB Drive Layout                           │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌──────┐  ┌────────────────────────────────┐  │
-│  │  EMCOMM-ISO     │  │ EFI  │  │        EMCOMM-DATA             │  │
-│  │    ~12 GB       │  │ 32MB │  │          ~46 GB                │  │
-│  │                 │  │      │  │                                │  │
-│  │  • ISO files    │  │ Boot │  │  • Maps (.mbtiles)             │  │
-│  │  • Ventoy       │  │ sys  │  │  • Wikipedia (.zim)            │  │
-│  │                 │  │      │  │  • Documents                   │  │
-│  │  exFAT          │  │FAT16 │  │  • Config backups              │  │
-│  └─────────────────┘  └──────┘  └────────────────────────────────┘  │
-│       Partition 1      Part 2           Partition 3                 │
-└─────────────────────────────────────────────────────────────────────┘
-</code></pre>
-<ul>
-<li><strong>Partition 1</strong> — EMCOMM-ISO, ~12 GB, exFAT — Bootable ISOs via Ventoy</li>
-<li><strong>Partition 2</strong> — (EFI), 32 MB, FAT16 — Boot system (automatic)</li>
-<li><strong>Partition 3</strong> — EMCOMM-DATA, ~46 GB, ext4/exFAT — Maps, ZIM files, offline data</li>
-</ul>
-<h3>Why This Layout?</h3>
-<ul>
-<li><strong>ISO partition sized for multiple versions</strong> — 12 GB holds 3-4 LiaisonOS ISOs</li>
-<li><strong>Data partition maximized</strong> — Maps and Wikipedia files can be several gigabytes each</li>
-<li><strong>Cross-platform compatible</strong> — exFAT on boot partition works with Windows/Mac/Linux</li>
-<li><strong>Linux-optimized data</strong> — ext4 provides better reliability (or exFAT if Windows access needed)</li>
-</ul>
-<hr />
-<h2>Prerequisites</h2>
-<ul>
-<li>64 GB (or larger) USB drive</li>
-<li>LiaisonOS ISO file</li>
-<li>Administrator/root access</li>
-</ul>
-<p><strong>WARNING:</strong> This process will erase all data on the USB drive. Back up any important files first!</p>
-<hr />
-<h2>Step 1: Download Ventoy</h2>
-<p>Download the latest Ventoy release:
-- <strong>Official website:</strong> <a href="https://ventoy.net">https://ventoy.net</a>
-- <strong>GitHub:</strong> <a href="https://github.com/ventoy/Ventoy/releases">https://github.com/ventoy/Ventoy/releases</a></p>
-<p>Downloads:
-- <strong>Windows:</strong> <code>ventoy-x.x.xx-windows.zip</code>
-- <strong>Linux:</strong> <code>ventoy-x.x.xx-linux.tar.gz</code>
-- <strong>macOS:</strong> See macOS section below</p>
-<hr />
-<h2>Step 2: Identify Your USB Drive</h2>
-<p><strong>CRITICAL:</strong> Identifying the correct drive is essential. Using the wrong device will destroy data on that device!</p>
-<h3>Windows</h3>
-<ol>
-<li>Open <strong>Disk Management</strong> (press <code>Win + X</code>, select "Disk Management")</li>
-<li>Locate your USB drive by size (~58 GB for a 64 GB drive)</li>
-<li>Note the disk number (e.g., "Disk 2")</li>
-</ol>
-<p>Or use Command Prompt:</p>
-<pre><code class="language-cmd">diskpart
-list disk
-exit
-</code></pre>
-<h3>Linux</h3>
-<pre><code class="language-bash">lsblk
-</code></pre>
-<p>Look for your USB drive by size. It will typically be <code>/dev/sdb</code> or <code>/dev/sdc</code>.</p>
-<pre><code>NAME   SIZE TYPE MOUNTPOINTS
-sda    500G disk
-├─sda1 512M part /boot/efi
-└─sda2 499G part /
-sdb   58.2G disk              ← Your 64 GB USB
-└─sdb1 58.2G part /media/user/USB
-</code></pre>
-<h3>macOS</h3>
-<pre><code class="language-bash">diskutil list
-</code></pre>
-<p>Look for your USB drive (e.g., <code>/dev/disk2</code>). Verify by size (~58 GB for 64 GB drive).</p>
-<hr />
-<h2>Step 3: Back Up Existing Data</h2>
-<p>If your USB drive contains important data, copy it to a safe location first.</p>
-<h3>Windows</h3>
-<p>Use File Explorer to copy files to your computer.</p>
-<h3>Linux</h3>
-<pre><code class="language-bash">mkdir -p ~/usb-backup
-cp -av /media/$USER/YOUR_USB/* ~/usb-backup/
-</code></pre>
-<h3>macOS</h3>
-<pre><code class="language-bash">mkdir -p ~/usb-backup
-cp -av /Volumes/YOUR_USB/* ~/usb-backup/
-</code></pre>
-<hr />
-<h2>Step 4: Install Ventoy</h2>
-<h3>Windows</h3>
-<ol>
-<li>Extract <code>ventoy-x.x.xx-windows.zip</code></li>
-<li>Run <code>Ventoy2Disk.exe</code> as Administrator</li>
-<li>Select your USB drive from the dropdown menu</li>
-<li>Click <strong>Options</strong> → <strong>Partition Configuration</strong></li>
-<li>Check "Preserve some space at the end of the disk"</li>
-<li>Enter <code>47000</code> MB (47 GB for your data partition)</li>
-<li>Click <strong>Install</strong></li>
-<li>Confirm the warning (this will erase the drive)</li>
-<li>Wait for completion</li>
-</ol>
-<h3>Linux</h3>
-<ol>
-<li>Extract and navigate to Ventoy:</li>
-</ol>
-<pre><code class="language-bash">cd ~/Downloads
-tar -xzf ventoy-x.x.xx-linux.tar.gz
-cd ventoy-x.x.xx
-</code></pre>
-<ol>
-<li>Unmount the USB drive:</li>
-</ol>
-<pre><code class="language-bash">sudo umount /dev/sdb1 2&gt;/dev/null
-sudo umount /dev/sdb2 2&gt;/dev/null
-</code></pre>
-<ol>
-<li>(Optional) Wipe existing partition table:</li>
-</ol>
-<pre><code class="language-bash">sudo wipefs -a /dev/sdb
-</code></pre>
-<ol>
-<li>Install Ventoy with reserved space for data partition:</li>
-</ol>
-<pre><code class="language-bash">sudo ./Ventoy2Disk.sh -i -g -r 47000 /dev/sdb
-</code></pre>
-<p><strong>Options explained:</strong>
-- <code>-i</code> : Install Ventoy
-- <code>-g</code> : Use GPT partition table (recommended for UEFI)
-- <code>-r 47000</code> : Reserve 47000 MB (47 GB) for data partition</p>
-<ol>
-<li>Confirm with <code>y</code> when prompted.</li>
-</ol>
-<p><strong>Example output:</strong></p>
-<pre><code>Ventoy: /dev/sdb will be formatted as GPT style.
-Reserve 47000 MB disk space at the end of the disk.
-Disk: /dev/sdb Size: 58.2 GB
-Partition Style: GPT
-Install Ventoy to /dev/sdb? (y/n) y
-...
-Install Ventoy to /dev/sdb successfully finished.
-</code></pre>
-<h3>macOS</h3>
-<p>Ventoy does not have a native macOS GUI. Use one of these methods:</p>
-<p><strong>Option A:</strong> Boot into a Linux environment (VM or Live USB) and follow Linux instructions.</p>
-<p><strong>Option B:</strong> Use the Ventoy Web UI (experimental):</p>
-<pre><code class="language-bash">cd ventoy-x.x.xx
-sudo ./VentoyWeb.sh
-</code></pre>
-<p>Then open <code>http://127.0.0.1:24680</code> in your browser.</p>
-<p><strong>Option C:</strong> Prepare the USB drive on a Windows or Linux computer.</p>
-<hr />
-<h2>Step 5: Create the EMCOMM-DATA Partition</h2>
-<p>After Ventoy installation, you'll have two partitions and a block of <strong>free space</strong> at the end of the drive:</p>
-<ul>
-<li><code>sdb1</code>: Ventoy boot partition (~12 GB, exFAT)</li>
-<li><code>sdb2</code>: EFI system partition (32 MB, FAT16)</li>
-<li><strong>Free space: ~47 GB — no partition exists yet!</strong></li>
-</ul>
-<p>You must <strong>create a new partition</strong> in that free space and then format it. Simply running <code>mkfs</code> won't work — the partition must be created first.</p>
-<h3>Windows</h3>
-<ol>
-<li>Open <strong>Disk Management</strong> (press <code>Win + X</code>, select "Disk Management")</li>
-<li>Find your USB drive — you'll see the Ventoy partitions and an <strong>Unallocated</strong> block</li>
-<li>Right-click the <strong>Unallocated</strong> space → <strong>New Simple Volume</strong></li>
-<li>Click <strong>Next</strong>, use all available space</li>
-<li>Assign a drive letter, click <strong>Next</strong></li>
-<li>Format as <strong>exFAT</strong>, volume label: <code>EMCOMM-DATA</code></li>
-<li>Click <strong>Finish</strong></li>
-</ol>
-<h3>Linux — GNOME Disks (Recommended)</h3>
-<p>GNOME Disks is the easiest way to create the partition on Linux. It is pre-installed on most desktops including LiaisonOS.</p>
-<ol>
-<li>Open <strong>Disks</strong> from the application menu (or run <code>gnome-disks</code> in a terminal)</li>
-<li>Select your USB drive in the left panel (identify it by size, e.g. 64 GB)</li>
-<li>You'll see a visual bar showing the partitions. Look for the large block of <strong>Free Space</strong> at the end (~47 GB)</li>
-<li>Click on the <strong>Free Space</strong> block to select it</li>
-<li>Click the <strong>+</strong> (plus) button below the partition bar</li>
-<li>In the dialog that appears:</li>
-<li><strong>Partition Size</strong>: Use the full available space (default)</li>
-<li><strong>Volume Name</strong>: <code>EMCOMM-DATA</code></li>
-<li><strong>Type</strong>: Select <strong>Ext4</strong> (recommended) or <strong>Other → exFAT</strong> if you need Windows access</li>
-<li>Click <strong>Create</strong></li>
-<li>The partition is created and formatted — you're done!</li>
-</ol>
-<h3>Linux — Command Line (Alternative)</h3>
-<p>If you prefer the command line, use these two steps — first create the partition, then format it:</p>
-<pre><code class="language-bash"># Step 1: Create partition 3 in the free space
-sudo sgdisk -n 3:0:0 -t 3:8300 -c 3:&quot;EMCOMM-DATA&quot; /dev/sdb
-
-# Step 2: Format as ext4 (recommended)
-sudo mkfs.ext4 -L EMCOMM-DATA /dev/sdb3
-</code></pre>
-<p><strong>Options explained:</strong>
-- <code>sgdisk -n 3:0:0</code> : Create partition 3 using all remaining space
-- <code>-t 3:8300</code> : Set type to Linux filesystem
-- <code>-c 3:"EMCOMM-DATA"</code> : Set the partition name</p>
-<p><strong>For exFAT</strong> (if you need Windows access):</p>
-<pre><code class="language-bash">sudo mkfs.exfat -n EMCOMM-DATA /dev/sdb3
-</code></pre>
-<p>Verify the final layout:</p>
-<pre><code class="language-bash">lsblk /dev/sdb
-</code></pre>
-<pre><code>NAME   SIZE TYPE
-sdb   58.2G disk
-├─sdb1 12.3G part    ← Ventoy (EMCOMM-ISO)
-├─sdb2   32M part    ← EFI
-└─sdb3 45.9G part    ← EMCOMM-DATA (new!)
-</code></pre>
-<p><strong>Important:</strong> After creating the partition, set ownership so your user can write to it:</p>
-<pre><code class="language-bash"># Mount, set ownership, then it's ready to use
-sudo mount /dev/sdb3 /mnt
-sudo chown $USER:$USER /mnt
-sudo umount /mnt
-</code></pre>
-<h3>macOS</h3>
-<ol>
-<li>Open <strong>Disk Utility</strong></li>
-<li>Select your USB drive in the sidebar</li>
-<li>Click <strong>Partition</strong></li>
-<li>Click the <strong>+</strong> button to add a partition in the free space</li>
-<li>Name: <code>EMCOMM-DATA</code></li>
-<li>Format: <strong>ExFAT</strong></li>
-<li>Click <strong>Apply</strong></li>
-</ol>
-<hr />
-<h2>Step 6: Rename Ventoy Partition (Optional)</h2>
-<p>Rename "Ventoy" to "EMCOMM-ISO" for clarity:</p>
-<h3>Windows</h3>
-<p>Right-click the Ventoy drive in File Explorer → <strong>Rename</strong> → <code>EMCOMM-ISO</code></p>
-<h3>Linux</h3>
-<pre><code class="language-bash">sudo umount /dev/sdb1
-sudo exfatlabel /dev/sdb1 EMCOMM-ISO
-</code></pre>
-<h3>macOS</h3>
-<p>Right-click in Finder → <strong>Rename</strong></p>
-<hr />
-<h2>Step 7: Copy Your Files</h2>
-<h3>Copy LiaisonOS ISO to Boot Partition</h3>
-<p>Simply copy your ISO file to the <code>EMCOMM-ISO</code> partition:</p>
-<p><strong>Windows / macOS:</strong> Drag and drop the ISO file using File Explorer / Finder.</p>
-<p><strong>Linux:</strong></p>
-<pre><code class="language-bash">cp liaisonos-debian.iso /media/$USER/EMCOMM-ISO/
-</code></pre>
-<p><strong>Pro tip:</strong> You can keep multiple ISOs on the same partition. Ventoy will show a menu to choose which one to boot.</p>
-<h3>Copy Data Files to Data Partition</h3>
-<p>Copy your maps, ZIM files, and other offline resources to <code>EMCOMM-DATA</code>.</p>
-<p><strong>Recommended folder structure:</strong></p>
-<pre><code>EMCOMM-DATA/
-├── Maps/
-│   ├── osm-ca-zoom0to10-20251120.mbtiles
-│   ├── osm-us-zoom0to11-20251120.mbtiles
-│   └── osm-world-zoom0to7-20251121.mbtiles
-├── Wikipedia/
-│   ├── wikipedia_en_simple_all_nopic.zim
-│   ├── wikipedia_en_medicine_nopic.zim
-│   └── wikipedia_fr_simple_all_nopic.zim
-├── Documents/
-│   ├── emergency-procedures.pdf
-│   └── frequency-plans.pdf
-├── HamRadioEncyclopedia/
-│   └── ham-radio-encyclopedia.zim
-└── Backups/
-    └── config-backup.tar.gz
-</code></pre>
-<hr />
-<h2>Step 8: Boot from USB</h2>
-<ol>
-<li>Insert the USB drive into your computer</li>
-<li>Restart and enter the boot menu:</li>
-<li><strong>Common keys:</strong> F12, F2, F10, ESC, or DEL (varies by manufacturer)</li>
-<li><strong>Mac:</strong> Hold Option key during startup</li>
-<li>Select your USB drive from the boot menu</li>
-<li>Ventoy will display a menu of available ISOs</li>
-<li>Select your LiaisonOS ISO and press Enter</li>
-</ol>
-<h3>BIOS/UEFI Settings</h3>
-<p>If USB boot doesn't work, check these settings:</p>
-<ul>
-<li><strong>Secure Boot</strong> — Disabled</li>
-<li><strong>Boot Mode</strong> — UEFI (or try Legacy/CSM)</li>
-<li><strong>Fast Boot</strong> — Disabled</li>
-<li><strong>USB Boot</strong> — Enabled</li>
-</ul>
-<hr />
-<h2>Updating Your ISO</h2>
-<p>One of the biggest advantages of Ventoy: to test a new ISO build, simply:</p>
-<ol>
-<li>Delete the old ISO from <code>EMCOMM-ISO</code> (optional — you can keep both)</li>
-<li>Copy the new ISO to <code>EMCOMM-ISO</code></li>
-<li>Reboot and select the new ISO from Ventoy menu</li>
-</ol>
-<p><strong>Your data on <code>EMCOMM-DATA</code> remains untouched!</strong></p>
-<hr />
-<h2>Updating Ventoy</h2>
-<p>To update Ventoy without losing your ISOs or data:</p>
-<h3>Windows</h3>
-<ol>
-<li>Run the new <code>Ventoy2Disk.exe</code></li>
-<li>Select your USB drive</li>
-<li>Click <strong>Update</strong> (not Install)</li>
-</ol>
-<h3>Linux</h3>
-<pre><code class="language-bash">cd ventoy-x.x.xx
-sudo ./Ventoy2Disk.sh -u /dev/sdb
-</code></pre>
-<hr />
-<h2>Linking Data Partition to LiaisonOS</h2>
-<p>When booted into LiaisonOS, you can create symlinks to use data from your USB data partition:</p>
-<pre><code class="language-bash"># Mount the data partition (if not auto-mounted)
-sudo mount /dev/sdb3 /mnt/usb-data
-
-# Create symlinks to map files
-ln -s /mnt/usb-data/Maps/*.mbtiles ~/.local/share/liaisonos/mbtileserver/tilesets/
-
-# Create symlinks to Wikipedia files
-ln -s /mnt/usb-data/Wikipedia/*.zim ~/wikipedia/
-</code></pre>
-<p><strong>Note:</strong> The exact device name may vary. Use <code>lsblk</code> to identify the correct partition.</p>
-<hr />
-<h2>Troubleshooting</h2>
-<p><strong>USB drive not showing in boot menu</strong>
-- Ensure Secure Boot is disabled in BIOS/UEFI settings
-- Try both UEFI and Legacy boot modes
-- Some older systems may require MBR instead of GPT</p>
-<p><strong>"Logical sector size is zero" error when renaming</strong>
-- The partition is exFAT, not FAT32
-- Use <code>exfatlabel</code> instead of <code>fatlabel</code></p>
-<p><strong>ISO won't boot</strong>
-- Verify the ISO is not corrupted (check SHA256 hash)
-- Try Ventoy's "memdisk" mode: Press F1 in Ventoy menu, select memdisk
-- Check Ventoy documentation for any ISO-specific requirements</p>
-<p><strong>Partition not recognized after creation</strong>
-- Unplug and replug the USB drive
-- On Linux, run: <code>sudo partprobe /dev/sdb</code></p>
-<p><strong>Slow performance</strong>
-- USB 3.0 drives in USB 3.0 ports perform significantly better
-- Consider a high-quality USB drive rated for sustained read/write speeds
-- For critical operations, permanent installation is recommended</p>
-<p>MBR alternative for older systems:</p>
-<pre><code class="language-bash">sudo ./Ventoy2Disk.sh -i -r 47000 /dev/sdb  # Without -g
-</code></pre>
-<p>exFAT label fix:</p>
-<pre><code class="language-bash">sudo exfatlabel /dev/sdb1 EMCOMM-ISO
-</code></pre>
-<hr />
-<h2>Quick Reference</h2>
-<h3>Linux Commands Summary</h3>
-<pre><code class="language-bash"># Identify USB drive
-lsblk
-
-# Install Ventoy (64 GB drive)
-sudo ./Ventoy2Disk.sh -i -g -r 47000 /dev/sdb
-
-# Create data partition
-sudo sgdisk -n 3:0:0 -t 3:8300 -c 3:&quot;EMCOMM-DATA&quot; /dev/sdb
-
-# Format data partition ext4
-sudo mkfs.ext4 -L EMCOMM-DATA /dev/sdb3
-
-# Set ownership
-sudo mount /dev/sdb3 /mnt &amp;&amp; sudo chown $USER:$USER /mnt &amp;&amp; sudo umount /mnt
-
-# Rename Ventoy partition
-sudo exfatlabel /dev/sdb1 EMCOMM-ISO
-
-# Copy ISO
-cp liaisonos.iso /media/$USER/EMCOMM-ISO/
-
-# Update Ventoy
-sudo ./Ventoy2Disk.sh -u /dev/sdb
-</code></pre>
-<h3>Final Partition Layout</h3>
-<pre><code>/dev/sdb (64 GB USB Drive)
-├── sdb1  EMCOMM-ISO  ~12 GB  exFAT   [Ventoy + ISOs]
-├── sdb2  (EFI)        ~32 MB  FAT16   [Boot system]
-└── sdb3  EMCOMM-DATA  ~46 GB  ext4    [Data]
-</code></pre>
-<hr />
-<h2>Summary: When to Use What</h2>
-<ul>
-<li><strong>Primary EmComm station</strong> → Permanent installation on dedicated hardware</li>
-<li><strong>24/7 BBS or gateway</strong> → Permanent installation</li>
-<li><strong>Testing new ISO builds</strong> → USB with Ventoy</li>
-<li><strong>Training sessions</strong> → USB with Ventoy</li>
-<li><strong>Demonstrations</strong> → USB with Ventoy</li>
-<li><strong>Backup deployment</strong> → USB with Ventoy</li>
-<li><strong>Emergency field deployment</strong> → Either — USB = flexibility, Permanent = reliability</li>
-</ul>
-<p><strong>Remember:</strong> A well-maintained USB boot drive is an excellent backup, but a dedicated EmComm computer with permanent installation remains the gold standard for serious emergency communications work.</p>
-<hr />
-<h2>Resources</h2>
-<ul>
-<li><strong>VA2OPS:</strong> <a href="https://va2ops.ca">https://va2ops.ca</a></li>
-<li><strong>LiaisonOS Project:</strong> <a href="https://liaisonos.ca">https://liaisonos.ca</a></li>
-<li>
-<p><strong>Email:</strong> info@liaisonos.com</p>
-</li>
-<li>
-<p><strong>Ventoy Official Site:</strong> <a href="https://ventoy.net">https://ventoy.net</a></p>
-</li>
-<li><strong>Ventoy GitHub:</strong> <a href="https://github.com/ventoy/Ventoy">https://github.com/ventoy/Ventoy</a></li>
-<li><strong>Ventoy Documentation:</strong> <a href="https://ventoy.net/en/doc_news.html">https://ventoy.net/en/doc_news.html</a></li>
-</ul>
-<hr />
-<p><em>Document version: 2.4.1</em>
-<em>Last updated: May 2026</em>
-<em>Created for LiaisonOS Debian Edition</em></p>
+<hr>
+<h2>📄 License</h2>
+<p>LiaisonOS is licensed under the <strong><a href="https://opensource.org/licenses/MS-PL">Microsoft Public License (Ms-PL)</a></strong>.</p>
 </div>
 <footer>
   <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>

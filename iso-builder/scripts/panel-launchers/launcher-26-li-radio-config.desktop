@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Radio Configuration
+Name[fr]=Configuration radio
+Exec=/opt/liaisonos/bin/li-flask-apps/li-radio-config/li-radio-config.py
+Icon=/usr/share/pixmaps/LiaisonOS-Radio-Configuration-128.png
+Terminal=false

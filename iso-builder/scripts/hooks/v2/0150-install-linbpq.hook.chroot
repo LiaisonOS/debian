@@ -3,7 +3,7 @@ set -e
 
 echo "Installing LinBPQ..."
 
-BBS_HOME="/etc/skel/.local/share/emcomm-tools/bbs-server"
+BBS_HOME="/etc/skel/.local/share/liaisonos/bbs-server"
 BBS_HOME_FILES="${BBS_HOME}/Files"
 INSTALL_DIR="/opt/linbpq-latest"
 INSTALL_BIN_DIR="${INSTALL_DIR}/bin"

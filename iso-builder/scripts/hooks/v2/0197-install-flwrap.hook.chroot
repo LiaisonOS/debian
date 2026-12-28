@@ -18,7 +18,7 @@ INSTALL_BIN_DIR="${INSTALL_DIR}/bin"
 LINK_PATH="/opt/${APP}"
 
 # Pre-built binary location (copied via includes.chroot)
-PREBUILT_BIN="/usr/share/emcomm-tools/prebuilt/flwrap"
+PREBUILT_BIN="/usr/share/liaisonos/prebuilt/flwrap"
 
 echo "═══════════════════════════════════════════════════════════════"
 echo "Installing ${APP} ${VERSION} (pre-built binary)"

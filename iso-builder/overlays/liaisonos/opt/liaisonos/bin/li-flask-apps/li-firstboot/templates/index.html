@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}LiaisonOS — First Boot{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>🛰️ LiaisonOS</h1>
+        <p style="color: #888; margin-top: 10px;">{% if lang == 'fr' %}Explorer. Connecter. Répondre.{% else %}Explore. Connect. Respond.{% endif %}</p>
+    </div>
+    
+    <div class="card" style="text-align: center;">
+        <h2>Choisir la langue / Select Language</h2>
+        <div class="lang-select">
+            <a href="{{ url_for('set_language', lang='fr') }}" class="lang-btn">Français</a>
+            <a href="{{ url_for('set_language', lang='en') }}" class="lang-btn">English</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

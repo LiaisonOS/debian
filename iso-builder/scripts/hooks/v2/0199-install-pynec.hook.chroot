@@ -11,7 +11,7 @@
 # =============================================================================
 
 set -e
-echo "=== Installing PyNEC (antenna patterns for et-logger) ==="
+echo "=== Installing PyNEC (antenna patterns for li-logger) ==="
 
 # Deps: numpy at runtime; swig + C++ headers to build the NEC2++ engine from an
 # sdist if no matching wheel is available. build-essential + python3-pip are

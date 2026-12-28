@@ -1,0 +1,16 @@
+{
+  "id": "qrplabs-qmx",
+  "vendor": "QRP Labs",
+  "model": "QMX",
+  "bands": [
+    "HF"
+  ],
+  "rigctrl": {
+    "id": "2002",
+    "baud": "38400",
+    "ptt": "RIG"
+  },
+  "notes": [
+    "This is device is purely plug-and-play and requires no changes."
+  ]
+}

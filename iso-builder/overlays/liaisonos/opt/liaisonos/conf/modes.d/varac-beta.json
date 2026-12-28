@@ -1,0 +1,77 @@
+{
+  "$schema": "et-mode-v2",
+  "id": "varac-beta",
+  "name": {
+    "en": "VarAC BETA (native Linux)",
+    "fr": "VarAC BETA (Linux natif)"
+  },
+  "category": "vara",
+  "requires": {
+    "devices": [
+      "et-audio",
+      "et-cat"
+    ],
+    "services": [
+      "rigctld"
+    ]
+  },
+  "prechecks": [
+    {
+      "type": "device-exists",
+      "path": "/dev/et-audio"
+    },
+    {
+      "type": "audio-tagged",
+      "tag": "ET_AUDIO"
+    },
+    {
+      "type": "service-active",
+      "name": "rigctld"
+    },
+    {
+      "type": "callsign-set"
+    }
+  ],
+  "config": [],
+  "pre_start": [
+    {
+      "action": "kill-all"
+    },
+    {
+      "action": "audio-config"
+    }
+  ],
+  "chain": [
+    {
+      "name": "vara-auto",
+      "command": [
+        "/usr/local/bin/li-vara-auto"
+      ],
+      "env": {
+        "WINEPREFIX": "~/.wine32",
+        "WINEARCH": "win32"
+      },
+      "health": {
+        "type": "tcp-port",
+        "port": 8300,
+        "timeout": 60,
+        "once": true
+      },
+      "restart": "never"
+    },
+    {
+      "name": "varac-beta",
+      "command": [
+        "/usr/local/bin/li-varac-beta"
+      ],
+      "depends_on": "vara-auto",
+      "health": {},
+      "restart": "never"
+    }
+  ],
+  "post_start": [],
+  "kill_all_first": true,
+  "requires_bands": [
+    "HF"
+  ]
+}

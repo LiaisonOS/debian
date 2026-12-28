@@ -1,0 +1,20 @@
+{
+  "id": "kenwood-thd75",
+  "vendor": "Kenwood",
+  "model": "TH-D75 (BT)",
+  "bands": [
+    "VHF",
+    "UHF"
+  ],
+  "bluetooth": {
+    "deviceName": "TH-D75",
+    "channel": "2",
+    "mac": "",
+    "gps_offset": 0
+  },
+  "notes": [
+    "Menu > Configuration > Bluetooth > On",
+    "Menu > Configuration > Interface > KISS > Bluetooth"
+  ],
+  "fieldNotes": []
+}

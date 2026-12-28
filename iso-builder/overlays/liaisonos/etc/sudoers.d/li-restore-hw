@@ -1,0 +1,1 @@
+%bluetooth ALL=(ALL) NOPASSWD: /opt/liaisonos/bin/li-persistence/li-restore-hw

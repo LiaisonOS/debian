@@ -9,82 +9,82 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'IBM Plex Sans', sans-serif; background: #0f1a13; color: #e8f5ee; min-height: 100vh; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
     .announce-bar {
-      background: #16231a; border-bottom: 1px solid rgba(125,232,176,0.18);
-      padding: 0.6rem 2rem; text-align: center; font-size: 13px; color: #9dbfad;
+      background: #11222a; border-bottom: 1px solid rgba(95,217,234,0.18);
+      padding: 0.6rem 2rem; text-align: center; font-size: 13px; color: #98bfcc;
     }
-    .announce-bar a { color: #7de8b0; font-weight: 500; text-decoration: none; }
-    .announce-bar a:hover { color: #a8f0cc; }
+    .announce-bar a { color: #5fd9ea; font-weight: 500; text-decoration: none; }
+    .announce-bar a:hover { color: #a6ecf4; }
     nav {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 1rem 2rem; border-bottom: 1px solid rgba(125,232,176,0.12);
-      position: sticky; top: 0; background: rgba(15,26,19,0.96);
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12);
+      position: sticky; top: 0; background: rgba(12,22,27,0.96);
       backdrop-filter: blur(8px); z-index: 10;
     }
-    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e8f5ee; }
-    .nav-logo-icon { width: 32px; height: 32px; background: #1a3a2a; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(125,232,176,0.25); }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon { width: 32px; height: 32px; background: #123440; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(95,217,234,0.25); }
     .nav-logo-text { font-size: 15px; font-weight: 500; }
     .nav-links { display: flex; align-items: center; gap: 1.5rem; }
-    .nav-links a { font-size: 13px; color: #9dbfad; text-decoration: none; transition: color 0.15s; }
-    .nav-links a:hover, .nav-links a.active { color: #7de8b0; }
-    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(125,232,176,0.22); background: #1a3a2a; color: #7de8b0 !important; text-decoration: none; }
-    .lang-link:hover { background: #1f4432; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #5fd9ea; }
+    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.22); background: #123440; color: #5fd9ea !important; text-decoration: none; }
+    .lang-link:hover { background: #173e4c; }
     .hero-section { max-width: 760px; margin: 0 auto; padding: 4rem 2rem 3rem; text-align: center; }
-    .hero-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #5ab887; margin-bottom: 1rem; }
+    .hero-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #36b5c6; margin-bottom: 1rem; }
     .hero-title { font-size: 42px; font-weight: 500; line-height: 1.15; margin-bottom: 0.5rem; }
-    .hero-title span { color: #7de8b0; }
-    .hero-tagline { font-size: 14px; color: #6a9a7a; font-style: italic; letter-spacing: 0.05em; margin-bottom: 1.5rem; }
-    .hero-sub { font-size: 15px; color: #9dbfad; line-height: 1.7; margin-bottom: 2.5rem; max-width: 580px; margin-left: auto; margin-right: auto; }
+    .hero-title span { color: #5fd9ea; }
+    .hero-tagline { font-size: 14px; color: #679aa8; font-style: italic; letter-spacing: 0.05em; margin-bottom: 1.5rem; }
+    .hero-sub { font-size: 15px; color: #98bfcc; line-height: 1.7; margin-bottom: 2.5rem; max-width: 580px; margin-left: auto; margin-right: auto; }
     .hero-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 3rem; }
-    .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #1a3a2a; color: #7de8b0; text-decoration: none; border: 1px solid rgba(125,232,176,0.35); border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 500; transition: background 0.15s; }
-    .btn-primary:hover { background: #1f4432; }
-    .btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: none; color: #9dbfad; text-decoration: none; border: 1px solid rgba(125,232,176,0.15); border-radius: 8px; padding: 10px 20px; font-size: 14px; transition: all 0.15s; }
-    .btn-secondary:hover { color: #7de8b0; border-color: rgba(125,232,176,0.3); background: #1a3a2a; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #123440; color: #5fd9ea; text-decoration: none; border: 1px solid rgba(95,217,234,0.35); border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 500; transition: background 0.15s; }
+    .btn-primary:hover { background: #173e4c; }
+    .btn-secondary { display: inline-flex; align-items: center; gap: 8px; background: none; color: #98bfcc; text-decoration: none; border: 1px solid rgba(95,217,234,0.15); border-radius: 8px; padding: 10px 20px; font-size: 14px; transition: all 0.15s; }
+    .btn-secondary:hover { color: #5fd9ea; border-color: rgba(95,217,234,0.3); background: #123440; }
     .badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 3rem; }
-    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-family: 'IBM Plex Mono', monospace; background: #16231a; border: 1px solid rgba(125,232,176,0.15); border-radius: 4px; padding: 4px 10px; color: #9dbfad; }
-    .badge span { color: #7de8b0; font-weight: 500; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-family: 'IBM Plex Mono', monospace; background: #11222a; border: 1px solid rgba(95,217,234,0.15); border-radius: 4px; padding: 4px 10px; color: #98bfcc; }
+    .badge span { color: #5fd9ea; font-weight: 500; }
     .content { max-width: 760px; margin: 0 auto; padding: 0 2rem 4rem; }
     .section { margin-bottom: 3rem; }
-    .section-title { font-size: 18px; font-weight: 500; color: #e8f5ee; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(125,232,176,0.12); }
-    .section-title span { color: #7de8b0; }
-    p { font-size: 14px; color: #9dbfad; line-height: 1.7; margin-bottom: 0.75rem; }
+    .section-title { font-size: 18px; font-weight: 500; color: #e6f4f9; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(95,217,234,0.12); }
+    .section-title span { color: #5fd9ea; }
+    p { font-size: 14px; color: #98bfcc; line-height: 1.7; margin-bottom: 0.75rem; }
     p:last-child { margin-bottom: 0; }
-    a { color: #5ab887; text-decoration: none; }
-    a:hover { color: #7de8b0; }
-    strong { color: #e8f5ee; font-weight: 500; }
+    a { color: #36b5c6; text-decoration: none; }
+    a:hover { color: #5fd9ea; }
+    strong { color: #e6f4f9; font-weight: 500; }
     .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 1rem; }
-    .feature-card { background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 8px; padding: 12px 14px; }
+    .feature-card { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 8px; padding: 12px 14px; }
     .feature-card-icon { font-size: 16px; margin-bottom: 6px; }
-    .feature-card-title { font-size: 13px; font-weight: 500; color: #e8f5ee; margin-bottom: 3px; }
-    .feature-card-desc { font-size: 12px; color: #6a9a7a; line-height: 1.5; }
+    .feature-card-title { font-size: 13px; font-weight: 500; color: #e6f4f9; margin-bottom: 3px; }
+    .feature-card-desc { font-size: 12px; color: #679aa8; line-height: 1.5; }
     .modes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin-top: 1rem; }
-    .mode-group { background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 8px; padding: 12px 14px; }
-    .mode-group-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #5ab887; margin-bottom: 6px; font-weight: 500; }
+    .mode-group { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 8px; padding: 12px 14px; }
+    .mode-group-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #36b5c6; margin-bottom: 6px; font-weight: 500; }
     .mode-group ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
-    .mode-group li { font-size: 12px; color: #9dbfad; }
+    .mode-group li { font-size: 12px; color: #98bfcc; }
     .radio-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 13px; }
-    .radio-table thead tr { border-bottom: 1px solid rgba(125,232,176,0.2); }
-    .radio-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #6a9a7a; font-weight: 500; padding: 0 8px 8px 0; text-align: left; }
-    .radio-table tbody tr { border-bottom: 1px solid rgba(125,232,176,0.07); }
+    .radio-table thead tr { border-bottom: 1px solid rgba(95,217,234,0.2); }
+    .radio-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #679aa8; font-weight: 500; padding: 0 8px 8px 0; text-align: left; }
+    .radio-table tbody tr { border-bottom: 1px solid rgba(95,217,234,0.07); }
     .radio-table tbody tr:last-child { border-bottom: none; }
-    .radio-table td { padding: 7px 8px 7px 0; color: #9dbfad; vertical-align: top; }
-    .radio-table td:first-child { color: #e8f5ee; font-weight: 500; width: 80px; }
+    .radio-table td { padding: 7px 8px 7px 0; color: #98bfcc; vertical-align: top; }
+    .radio-table td:first-child { color: #e6f4f9; font-weight: 500; width: 80px; }
     .radio-table td:nth-child(2) { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
-    .card { background: #16231a; border: 1px solid rgba(125,232,176,0.1); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 8px; }
-    .card h3 { font-size: 14px; font-weight: 500; color: #e8f5ee; margin-bottom: 0.5rem; }
+    .card { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 8px; }
+    .card h3 { font-size: 14px; font-weight: 500; color: #e6f4f9; margin-bottom: 0.5rem; }
     .card p { font-size: 13px; }
-    .new-badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; background: rgba(125,232,176,0.12); color: #7de8b0; border: 1px solid rgba(125,232,176,0.25); margin-left: 8px; vertical-align: middle; }
+    .new-badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 20px; background: rgba(95,217,234,0.12); color: #5fd9ea; border: 1px solid rgba(95,217,234,0.25); margin-left: 8px; vertical-align: middle; }
     .ack-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 0.75rem; }
-    .ack-list li { font-size: 13px; color: #9dbfad; padding-left: 1rem; position: relative; }
-    .ack-list li::before { content: '·'; position: absolute; left: 0; color: #5ab887; font-size: 18px; line-height: 1; top: -1px; }
+    .ack-list li { font-size: 13px; color: #98bfcc; padding-left: 1rem; position: relative; }
+    .ack-list li::before { content: '·'; position: absolute; left: 0; color: #36b5c6; font-size: 18px; line-height: 1; top: -1px; }
     .links-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
-    .link-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #9dbfad; text-decoration: none; border: 1px solid rgba(125,232,176,0.12); border-radius: 6px; padding: 6px 12px; transition: all 0.15s; }
-    .link-btn:hover { color: #7de8b0; border-color: rgba(125,232,176,0.3); background: #1a3a2a; }
-    hr { border: none; border-top: 1px solid rgba(125,232,176,0.1); margin: 2rem 0; }
-    footer { border-top: 1px solid rgba(125,232,176,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #6a9a7a; }
-    footer a { color: #6a9a7a; }
-    footer a:hover { color: #7de8b0; }
+    .link-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #98bfcc; text-decoration: none; border: 1px solid rgba(95,217,234,0.12); border-radius: 6px; padding: 6px 12px; transition: all 0.15s; }
+    .link-btn:hover { color: #5fd9ea; border-color: rgba(95,217,234,0.3); background: #123440; }
+    hr { border: none; border-top: 1px solid rgba(95,217,234,0.1); margin: 2rem 0; }
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; }
+    footer a:hover { color: #5fd9ea; }
     @media (max-width: 600px) {
       nav { padding: 0.875rem 1rem; }
       .hero-section { padding: 2.5rem 1rem 2rem; }
@@ -118,9 +118,9 @@
   <a class="nav-logo" href="index_fr.html">
     <div class="nav-logo-icon">
       <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
-        <circle cx="14" cy="14" r="10" stroke="#7de8b0" stroke-width="1.5"/>
-        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#7de8b0" opacity="0.7"/>
-        <circle cx="14" cy="14" r="2.5" fill="#7de8b0"/>
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
       </svg>
     </div>
     <span class="nav-logo-text">LiaisonOS</span>
@@ -147,7 +147,7 @@
     <a class="btn-secondary" href="mailto:info@liaisonos.com">✉ Nous joindre</a>
   </div>
   <div class="badges">
-    <span class="badge"><span>v2.5.2</span></span>
+    <span class="badge"><span>v3.0</span></span>
     <span class="badge">Debian <span>13</span></span>
     <span class="badge">x86_64</span>
     <span class="badge">Licence <span>Ms-PL</span></span>
@@ -161,7 +161,7 @@
   <div class="container">
     <div class="column-alpha-omega"></div>
     <div class="column"><script async src="https://subscribe-forms.beehiiv.com/v3/loader.js"
-data-beehiiv-form="12328a64-4ff4-456a-9557-fc3ecb84804d"></script></div>
+data-beehiiv-form="dcb4fe32-046b-42a9-9d3f-bd6fef9ceaab"></script></div>
     <div class="column-alpha-omega"></div>
   </div>  
 
@@ -178,7 +178,7 @@ data-beehiiv-form="12328a64-4ff4-456a-9557-fc3ecb84804d"></script></div>
 
   <!-- SCREENSHOT -->
   <div style="text-align:center; margin-bottom: 3rem;">
-    <img src="imgs/desktop-screen-liaisonos-2.3.6.png" alt="Bureau LiaisonOS" style="width:100%; max-width:760px; border-radius:8px; border:1px solid #2a4a35;">
+    <img src="imgs/desktop-screen-liaisonos-3.0.png" alt="Bureau LiaisonOS" style="width:100%; max-width:760px; border-radius:8px; border:1px solid #204452;">
   </div>
 
   <div class="section">
@@ -204,35 +204,37 @@ data-beehiiv-form="12328a64-4ff4-456a-9557-fc3ecb84804d"></script></div>
   </div>
 
   <div class="section">
-    <h2 class="section-title">Nouveautés <span class="new-badge">v2.5.2</span></h2>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.2</span> &nbsp; <strong>Mesh25 &mdash; un suivi plus intelligent et des cartes de qualité SAR.</strong> La balise intelligente <strong>règle sa cadence selon votre vitesse</strong> à partir d'un seul réglage &mdash; un même détail de trace convient à la marche et à la route, avec une balise à chaque vrai virage. La carte enregistre chaque trace dès le démarrage, importe un journal GPS en <strong>trace complète ou balises seules</strong>, filtre par plage horaire, et marque d'un anneau <strong>ambre</strong> les points où le GPS peinait. <a href="blog/mesh25-auto-pace_fr.html" style="color:#5ab887; font-weight:600;">Cadence auto &rarr;</a> &middot; <a href="blog/mesh25-sar-trails_fr.html" style="color:#5ab887; font-weight:600;">Traces SAR &rarr;</a></p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.2</span> &nbsp; <strong>Mesh25 &mdash; une passerelle ATAK mûrie, une station Android renforcée, l'APRS et la météo.</strong> Les stations et le clavardage sont reliés à <strong>ATAK</strong> dans les deux sens, et Mesh25 peut servir de serveur compatible TAK. Sur Android le GPS survit à une marche en poche et prévient fort si le téléphone le coupe, la carte reçoit toute la liste de fournisseurs du bureau, et les épingles sont recolorables. Mesh25 <strong>entend aussi les HT APRS</strong> de votre fréquence (losanges jaunes + onglet APRS, comme invités), et un nouveau <strong>salon WX</strong> porte les alertes d'Environnement Canada et de la NOAA à tout le réseau. <a href="blog/mesh25-atak_fr.html" style="color:#5ab887; font-weight:600;">ATAK &rarr;</a> &middot; <a href="blog/mesh25-android-field_fr.html" style="color:#5ab887; font-weight:600;">Android &rarr;</a> &middot; <a href="blog/mesh25-aprs_fr.html" style="color:#5ab887; font-weight:600;">APRS &rarr;</a></p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.2</span> &nbsp; <strong>VarAC, maintenant natif sous Linux (bêta).</strong> Le VarAC natif Linux (sans Wine) arrive comme mode à côté de la version Wine éprouvée, s'ouvrant avec tout votre VarAC déjà migré &mdash; réglages, base de contacts et journaux. En évaluation seulement ; le VarAC standard (Wine) reste le choix EmComm jusqu'à une version officielle du natif. <a href="blog/varac-native-beta_fr.html" style="color:#5ab887; font-weight:600;">VarAC &rarr;</a></p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.2</span> &nbsp; <strong>Data2G rejoint QtTermTCP (bêta).</strong> Le modem de données HF <strong>Data2G</strong> se choisit maintenant dans le sélecteur de modem de QtTermTCP, comme Mercury. En évaluation : les deux stations ont besoin de Data2G et de la même version, point à point pour l'instant. Les stations permanentes passent de 2.5.1 à 2.5.2 <strong>sans réinstaller</strong>. <a href="blog/data2g-qttermtcp_fr.html" style="color:#5ab887; font-weight:600;">Data2G &rarr;</a></p>
+    <h2 class="section-title">Nouveautés <span class="new-badge">v3.0</span></h2>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>Le Pool de radios &mdash; deux radios, deux modes, en même temps.</strong> LiaisonOS n'a plus une seule &laquo; radio active &raquo;. Liez chaque poste à son propre adaptateur USB et chaque mode est dirigé vers une radio capable de faire le travail. Testé sur le terrain deux à la fois : <strong>deux WSJT-X, deux JS8Call, deux réseaux Mesh25 distincts</strong>, chacun avec ses réglages, ses journaux et son historique. Un mode ne démarre que sur une radio dont vous avez coché les <strong>bandes</strong> &mdash; sinon il est refusé, avec la raison à l'écran. <a href="blog/liaisonos-radio-pool_fr.html" style="color:#36b5c6; font-weight:600;">Pool de radios &rarr;</a></p>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>Configuration Radio, rebâtie autour de la vérité.</strong> Une radio est reconnue par son adaptateur, pas par un numéro de port qui change selon l'ordre de branchement. &laquo; Connectée &raquo; veut dire que le périphérique est vraiment là ; une radio dont le périphérique manque est <strong>désactivée sur-le-champ</strong>, et la réactiver vous amène à la liste USB pour choisir celui qui est branché. Les tests CAT et PTT visent le poste exact que vous avez choisi, les niveaux audio affichent les vraies valeurs appliquées, et un bouton <strong>Rapport de diagnostic</strong> remplace le terminal. <a href="blog/liaisonos-radio-config_fr.html" style="color:#36b5c6; font-weight:600;">Configuration Radio &rarr;</a></p>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>Votre radio reste où vous l'avez laissée &mdash; et vous gardez le contrôle.</strong> Démarrer un mode ne déplace plus la radio : la bascule de VFO qui renvoyait les postes de type FT-817/857/897 sur une autre fréquence à chaque démarrage de mode a disparu. Le GPS ne démarre plus tout seul &mdash; l'application de synchro GPS accepte maintenant un <strong>GPS USB</strong> en plus de votre téléphone, quand <em>vous</em> le demandez. Le tableau de bord vous suit sur tous les espaces de travail, et il y en a deux par défaut.</p>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>Mesh25 (bureau) &mdash; téléchargez une zone de carte pour le jour où il n'y a plus d'internet.</strong> Sur la carte du Mesh25 de bureau (pas l'application Android), le nouveau bouton <strong>&#11015; Area</strong> télécharge toutes les tuiles de la zone affichée, du zoom actuel jusqu'à la profondeur que vous choisissez, dans le cache hors ligne. Il indique le nombre de tuiles et la durée avant de commencer. Un ordinateur peut aussi faire tourner <strong>deux réseaux Mesh25</strong> en même temps, chacun avec son historique, sa carte et son suivi, le courrier étant conservé par indicatif. <a href="mesh25_fr.html" style="color:#36b5c6; font-weight:600;">Mesh25 &rarr;</a></p>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>QtPredict &mdash; la propagation HF, maintenant en application native.</strong> L'outil de propagation a été réécrit en application native LiaisonOS : il s'ouvre tout de suite au lieu de vous faire attendre. Entrez où vous êtes et qui vous voulez joindre &mdash; par locator, par coordonnées, ou en cherchant un indicatif ou une ville &mdash; choisissez votre puissance et votre mode, et il affiche la <strong>fiabilité du circuit pour chaque bande, heure par heure</strong> sur la journée, avec le trajet sur la carte hors ligne. Même moteur VOACAP en dessous, entièrement hors ligne.</p>
+      <p style="margin: 0 0 12px 0;"><span class="new-badge">v3.0</span> &nbsp; <strong>Dix thèmes, et une clé qui retient davantage.</strong> Une application de thèmes rhabille tout le bureau en un clic (Blue est le nouveau thème par défaut). La sauvegarde sur votre clé conserve maintenant <strong>un jeu de réglages JS8Call et WSJT-X par radio ainsi que vos journaux de contacts</strong>, et ne remplace jamais un journal plus gros par un plus petit. Les outils passent des anciens noms <code>et-</code> à <code>li-</code> : le dossier sur votre clé devient <code>li-config</code> à la première sauvegarde, et une clé plus ancienne est restaurée telle quelle. <a href="blog/liaisonos-themes_fr.html" style="color:#36b5c6; font-weight:600;">Thèmes &rarr;</a> &middot; <a href="blog/liaisonos-persistence_fr.html" style="color:#36b5c6; font-weight:600;">Persistance &rarr;</a></p>
       
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.1</span> &nbsp; <strong>Mesh25 devient mobile &mdash; trois nouvelles applications Android.</strong> <strong>Mesh25 Remote</strong> met votre station dans votre poche : surveillez le r&eacute;seau, lisez et envoyez du courrier, clavardez et envoyez une balise depuis votre t&eacute;l&eacute;phone par votre r&eacute;seau, pendant que la radio reste &agrave; la maison. <strong>Mesh25 pour Android</strong> est une station Mesh25 compl&egrave;te <em>sur</em> le t&eacute;l&eacute;phone &mdash; branchez un TNC KISS en <strong>Bluetooth ou USB</strong> et vous &ecirc;tes sur les ondes, avec une <strong>passerelle ATAK/TAK</strong> qui place votre r&eacute;seau RF sur la carte ATAK. Et <strong>TNC25</strong> fait du téléphone lui-même le TNC : le modem Dire Wolf éprouvé (300/1200/9600&nbsp;bd) en application Android &mdash; branchez un <strong>DigiRig Lite</strong> entre le téléphone et la radio et Mesh25 est sur les ondes <strong>sans aucun TNC matériel</strong>. <a href="mesh25_fr.html" style="color:#5ab887; font-weight:600;">Voir les applications Android Mesh25 &rarr;</a></p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.1</span> &nbsp; <strong>Data2G &mdash; un nouveau mode de donn&eacute;es HF open source pour Winlink.</strong> LiaisonOS inclut maintenant <strong>Data2G</strong>, un modem OFDM open source (carte son) pour <strong>Pat Winlink</strong> en point &agrave; point sur HF &mdash; sans licence, sans limite de vitesse, int&eacute;gr&eacute; et pr&ecirc;t comme option de modem Winlink. Il est exp&eacute;rimental : un protocole r&eacute;cent sur les ondes, donc les deux stations doivent utiliser la m&ecirc;me version de Data2G, et c'est de station &agrave; station seulement pour l'instant.</p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5.1</span> &nbsp; <strong>Mesh25 (bureau) &mdash; la carte fait grandir ses propres tuiles.</strong> La carte réseau partage maintenant le cache de tuiles LiaisonOS avec YAAC/LiaisonSAR et le remplit à la demande : une tuile manquante est téléchargée en ligne et <strong>conservée pour toujours</strong>, et peu importe quelle application la télécharge, toutes l'ont &mdash; même complètement hors ligne sur le terrain. Un nouveau dialogue <strong>Edit sources&hellip;</strong> gère les fournisseurs de carte (URL, clé API, niveaux de zoom) dans un seul fichier partagé : une clé entrée une fois fonctionne partout.</p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5</span> &nbsp; <strong>Node 2.0 &mdash; votre nœud packet devient une vraie application.</strong> Connectez QtTermTCP à un nœud LinBPQ et la nouvelle fenêtre <strong>Node 2.0</strong> en fait une station graphique : chaque application du nœud (BBS, WX, CHAT&hellip;) a son propre onglet, avec un bouton vert <strong>Connect</strong> / rouge <strong>Disconnect</strong> qui sait comment quitter chacune d'elles. <strong>L'onglet BBS est un vrai lecteur de courrier</strong> : une liste des bulletins avec leur taille, un volet de lecture avec De, À, Date et Titre, <strong>Compose</strong> et <strong>Reply</strong>, votre propre courrier (LM), des listes par indicatif (L&gt; L&lt; L@) et les <strong>fichiers</strong> du nœud &mdash; et les commandes que vous tapez fonctionnent toujours et pilotent l'affichage. Les bulletins déjà lus sont conservés (en vert) et <strong>se lisent hors ligne</strong>, pour tout nœud déjà visité; effacez les anciens quand bon vous semble. Les applications de nœud qui parlent Node 2.0 &mdash; la première est une application de prévisions météo &mdash; affichent leur propre vue plutôt que du texte brut. Un mode sombre, une option sans terminal et une nouvelle barre d'outils en haut (Disconnect, Node 2.0, Directory) complètent le tout.</p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5</span> &nbsp; <strong>Mesh25 1.2 apprend la forme du réseau.</strong> Mesh25 apprend maintenant qui entend qui, et s'en sert : les messages privés sont <strong>confirmés</strong> (&#10003;) ou renvoyés puis marqués non livrés, les lignes passent <strong>par un relais, saut par saut</strong>, les rooms rejoignent les stations qui ne s'entendent pas, le relais le mieux placé passe en premier, et un saut qui échoue est mis de côté jusqu'à ce qu'il fonctionne de nouveau. Deux nouveaux outils, <strong>Traceroute</strong> et <strong>Range test</strong>, montrent le chemin vers une station et votre couverture réelle. Le lien radio est surveillé : un bandeau et un bouton <strong>Reconnect</strong>, et les radios <strong>se rétablissent d'elles-mêmes</strong> après un arrêt-redémarrage, une perte du Bluetooth ou un redémarrage de Direwolf &mdash; un Kenwood TH-D72 est remis en mode KISS automatiquement. Toutes les stations d'un réseau Mesh25 doivent se mettre à jour ensemble (jour J). <a href="mesh25_fr.html" style="color:#5ab887; font-weight:600;">En savoir plus sur Mesh25 &rarr;</a></p>
-      <p style="margin: 0 0 12px 0;"><span class="new-badge">v2.5</span> &nbsp; <strong>Et aussi :</strong> le <strong>répertoire BBS</strong> se met à jour de façon fiable à partir de la liste en ligne, et son éditeur accepte les fréquences en MHz, kHz ou Hz. L'application <strong>APRS Beacon</strong> s'adapte maintenant aux écrans de 7 pouces 1280&times;800. Et le <strong>Yaesu FTM-200D</strong> s'ajoute aux radios supportées, avec une interface <strong>SignaLink</strong>.</p>
 
   </div>
 
   <!-- LATEST BLOG POST -->
   <div class="section">
     <h2 class="section-title">Sur le blogue</h2>
-    <a class="card" href="blog/mesh25-learns-the-net_fr.html" style="display:block; border-color: rgba(90,184,135,0.35); background: rgba(90,184,135,0.05); text-decoration:none; color:inherit;">
-      <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#5ab887; margin:0 0 6px 0;">2026-11-30 &middot; Dernier article</p>
-      <h3 style="margin:0 0 8px 0;">Mesh25 1.2 — un réseau qui apprend sa propre forme</h3>
-      <p style="margin:0 0 12px 0;">Mesh25 apprend qui entend qui à partir du trafic déjà en ondes : chaque message privé <strong>confirmé saut par saut</strong>, des rooms qui rejoignent les stations qui ne s'entendent pas, les sauts qui échouent mis de côté, et deux nouveaux outils — <strong>Traceroute</strong> et <strong>Range test</strong>.</p>
-      <span style="color:#5ab887; font-weight:600;">Lire l'article →</span>
+    <a class="card" href="blog/liaisonos-radio-pool_fr.html" style="display:block; border-color: rgba(54,181,198,0.35); background: rgba(54,181,198,0.05); text-decoration:none; color:inherit;">
+      <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#36b5c6; margin:0 0 6px 0;">2026-12-28 &middot; Dernier article</p>
+      <h3 style="margin:0 0 8px 0;">Le Pool de radios — une station, plusieurs postes</h3>
+      <p style="margin:0 0 12px 0;">Vos radios en pool, plutôt qu'une seule &laquo; radio active &raquo; : liez chaque poste, lancez un mode, et il tourne sur une radio capable de faire le travail. <strong>Deux modes sur deux postes en même temps</strong> &mdash; et une règle de bandes qui garde un mode loin de la mauvaise radio.</p>
+      <span style="color:#36b5c6; font-weight:600;">Lire l'article →</span>
     </a>
-    <a class="card" href="blog/node2_fr.html" style="display:block; border-color: rgba(90,184,135,0.25); text-decoration:none; color:inherit; margin-top:10px;">
-      <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#5ab887; margin:0 0 6px 0;">2026-11-30</p>
-      <h3 style="margin:0 0 8px 0;">Node 2.0 — votre nœud packet devient une vraie application</h3>
-      <p style="margin:0 0 12px 0;">Le <strong>Node 2.0</strong> de QtTermTCP : un onglet par application du nœud, un BBS qui se lit comme du courriel, et des bulletins que vous pouvez <strong>lire hors ligne</strong>.</p>
-      <span style="color:#5ab887; font-weight:600;">Lire l'article →</span>
+    <a class="card" href="blog/liaisonos-radio-config_fr.html" style="display:block; border-color: rgba(54,181,198,0.25); text-decoration:none; color:inherit; margin-top:10px;">
+      <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#36b5c6; margin:0 0 6px 0;">2026-12-28</p>
+      <h3 style="margin:0 0 8px 0;">Configuration Radio — liez votre poste, testez-le, en route</h3>
+      <p style="margin:0 0 12px 0;">Une radio est reconnue par son adaptateur, pas par un numéro de port. <strong>&laquo; Connectée &raquo; veut dire connectée</strong>, les tests visent le poste exact choisi, et une radio dont le périphérique manque est désactivée sur-le-champ.</p>
+      <span style="color:#36b5c6; font-weight:600;">Lire l'article →</span>
+    </a>
+    <a class="card" href="blog/liaisonos-themes_fr.html" style="display:block; border-color: rgba(54,181,198,0.25); text-decoration:none; color:inherit; margin-top:10px;">
+      <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#36b5c6; margin:0 0 6px 0;">2026-12-28</p>
+      <h3 style="margin:0 0 8px 0;">L'application Thèmes — dix looks, un clic</h3>
+      <p style="margin:0 0 12px 0;">Dix thèmes rhabillent tout le bureau et chaque application LiaisonOS en <strong>un clic</strong>.</p>
+      <span style="color:#36b5c6; font-weight:600;">Lire l'article →</span>
     </a>
   </div>
 
@@ -269,7 +271,7 @@ data-beehiiv-form="12328a64-4ff4-456a-9557-fc3ecb84804d"></script></div>
 
   <div class="section">
     <h2 class="section-title">Radios supportées</h2>
-    <p style="font-size:13px; color:#9dbfad; margin-bottom:1rem;">L'interface <strong style="color:#e8f5ee;">DigiRig Mobile</strong> est supportée et étend considérablement la compatibilité radio — toute radio fonctionnant avec DigiRig fonctionne avec LiaisonOS. Le tableau ci-dessous liste les radios testées directement par l'équipe. Pour la liste complète de compatibilité DigiRig, visitez <a href="https://digirig.net/digirig-transceiver-compatibility/" target="_blank" rel="noopener">digirig.net</a>.</p>
+    <p style="font-size:13px; color:#98bfcc; margin-bottom:1rem;">L'interface <strong style="color:#e6f4f9;">DigiRig Mobile</strong> est supportée et étend considérablement la compatibilité radio — toute radio fonctionnant avec DigiRig fonctionne avec LiaisonOS. Le tableau ci-dessous liste les radios testées directement par l'équipe. Pour la liste complète de compatibilité DigiRig, visitez <a href="https://digirig.net/digirig-transceiver-compatibility/" target="_blank" rel="noopener">digirig.net</a>.</p>
     <table class="radio-table">
       <thead><tr><th>Fabricant</th><th>Modèles</th><th>Interface</th></tr></thead>
       <tbody>
@@ -323,14 +325,13 @@ data-beehiiv-form="12328a64-4ff4-456a-9557-fc3ecb84804d"></script></div>
       <li><strong>Martin F N Cooper</strong> — Paracon</li>
       <li><strong>David Freese (W1HKJ)</strong> — fldigi</li>
       <li><strong>Joe Taylor (K1JT) et l'équipe WSJT</strong> — WSJT-X</li>
-      <li><strong>Gaston Gonzalez (KT7RUN)</strong> — Concept original EmComm Tools OS Community</li>
       <li><strong>Rafael Diniz, Pedro Messetti, Matheus Thibau — Rhizomatica HERMES</strong> — Modem HF Mercury v2 (sponsorisé par ARDC)</li>
     </ul>
   </div>
 
   <div class="section">
     <h2 class="section-title">Licence</h2>
-    <p>Ce projet est une œuvre dérivée d'EmComm Tools OS Community, licenciée sous la <strong>Microsoft Public License (Ms-PL)</strong>. Conformément à la section 3(C) de la Ms-PL, nous conservons tous les avis de droit d'auteur, de brevet, de marque et d'attribution du logiciel original. Le passage d'Ubuntu à Debian élimine les restrictions de marque Ubuntu qui empêchaient auparavant la distribution d'images pré-construites.</p>
+    <p>LiaisonOS est distribué sous la <strong>Microsoft Public License (Ms-PL)</strong>.</p>
   </div>
 
 </div>

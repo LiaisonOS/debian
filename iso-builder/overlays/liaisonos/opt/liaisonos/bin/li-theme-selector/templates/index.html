@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiaisonOS Theme Selector</title>
+<style>
+  :root { --accent: {{ accent }}; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1b1b1b; color: #e0e0e0;
+         font-family: "Segoe UI", system-ui, sans-serif; }
+  header { padding: 14px 18px; border-bottom: 1px solid #333;
+           display: flex; align-items: baseline; gap: 10px; }
+  header h1 { font-size: 18px; margin: 0; color: var(--accent); }
+  header small { color: #888; }
+  .wrap { padding: 16px 18px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .card { width: 150px; border: 2px solid #333; border-radius: 6px;
+          background: #262626; cursor: pointer; overflow: hidden;
+          transition: border-color .12s, transform .12s; }
+  .card:hover { transform: translateY(-2px); border-color: #555; }
+  .card.sel { border-color: var(--accent); }
+  .card .thumb { width: 100%; height: 86px; background: #111 center/cover no-repeat; }
+  .card .cap { padding: 7px 9px; display: flex; justify-content: space-between;
+               align-items: center; }
+  .card .cap .nm { font-weight: 600; }
+  .card .cap .act { color: var(--accent); font-size: 11px; }
+  .preview { border: 1px solid #333; border-radius: 6px; overflow: hidden;
+             background: #111; margin-bottom: 14px; }
+  .preview img { width: 100%; display: block; }
+  .preview .empty { padding: 40px; text-align: center; color: #666; }
+  .bar { display: flex; align-items: center; gap: 14px; }
+  button#apply { background: var(--accent); color: #111; border: none;
+                 border-radius: 5px; padding: 11px 26px; font-size: 15px;
+                 font-weight: 700; cursor: pointer; }
+  button#apply:disabled { background: #444; color: #777; cursor: default; }
+  #status { color: #9e9e9e; font-size: 13px; }
+  #status.ok { color: #7bd88f; }
+  #status.err { color: #f87171; }
+  .none { color: #888; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Theme</h1>
+  <small>{{ 'Choisissez un thème' if lang == 'fr' else 'Choose a theme' }}</small>
+</header>
+
+<div class="wrap">
+  {% if themes %}
+  <div class="grid" id="grid">
+    {% for t in themes %}
+    <div class="card{{ ' sel' if t.id == active else '' }}" data-id="{{ t.id }}"
+         data-name="{{ t.name }}" onclick="pick(this)">
+      <div class="thumb" style="background-image:url('/preview/{{ t.id }}')"></div>
+      <div class="cap">
+        <span class="nm">{{ t.name }}</span>
+        <span class="act">{{ ('actif' if lang == 'fr' else 'active') if t.id == active else '' }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="preview" id="preview">
+    <div class="empty">{{ 'Sélectionnez un thème ci-dessus' if lang == 'fr' else 'Select a theme above' }}</div>
+  </div>
+
+  <div class="bar">
+    <button id="apply" disabled onclick="apply()">{{ 'Appliquer' if lang == 'fr' else 'Apply' }}</button>
+    <span id="status"></span>
+  </div>
+  {% else %}
+  <div class="none">
+    {{ 'Aucun arrière-plan trouvé dans' if lang == 'fr' else 'No backgrounds found in' }}
+    <code>{{ bg_dir }}</code><br>
+    <small>LiaisonOS-&lt;Color&gt;-{{ 'FR' if lang == 'fr' else 'EN' }}-FHD.png</small>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+const LANG = "{{ lang }}";
+let selected = "{{ active }}";
+
+function pick(card) {
+  document.querySelectorAll(".card").forEach(c => c.classList.remove("sel"));
+  card.classList.add("sel");
+  selected = card.dataset.id;
+  const pv = document.getElementById("preview");
+  pv.innerHTML = '<img src="/preview/' + selected + '" alt="' + card.dataset.name + '">';
+  document.getElementById("apply").disabled = false;
+  setStatus("", "");
+}
+
+function setStatus(msg, cls) {
+  const s = document.getElementById("status");
+  s.textContent = msg; s.className = cls || "";
+}
+
+async function apply() {
+  if (!selected) return;
+  const btn = document.getElementById("apply");
+  btn.disabled = true;
+  setStatus(LANG === "fr" ? "Application…" : "Applying…", "");
+  try {
+    const r = await fetch("/api/apply", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ theme: selected })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      const good = (d.launchers || []).filter(x => x.indexOf("→") >= 0);
+      const warn = (d.launchers || []).filter(x => x.indexOf("→") < 0);
+      if (d.menu_icon === false) warn.unshift("menu: " + (d.menu_icon_msg || "?"));
+      if (!d.wallpaper) warn.push("wallpaper: " + (d.wallpaper_msg || "?"));
+      if (!good.length && !(d.launchers || []).length && d.launchers_msg)
+        warn.push(d.launchers_msg);
+      let tail = "";
+      if (good.length) tail += " · " + good.length + (LANG === "fr" ? " icônes" : " icons");
+      setStatus((LANG === "fr" ? "Thème appliqué : " : "Theme applied: ") + d.theme + tail
+                + (warn.length ? "  ⚠ " + warn.join("; ") : ""), "ok");
+      document.querySelectorAll(".card .act").forEach(e => e.textContent = "");
+      const card = document.querySelector('.card[data-id="' + d.theme + '"]');
+      if (card) card.querySelector(".act").textContent = (LANG === "fr" ? "actif" : "active");
+    } else {
+      setStatus((LANG === "fr" ? "Échec : " : "Failed: ") + (d.error || "?"), "err");
+    }
+  } catch (e) {
+    setStatus("Error: " + e, "err");
+  }
+  btn.disabled = false;
+}
+
+// Pre-load the active theme's preview on open.
+if (selected) {
+  const c = document.querySelector('.card[data-id="' + selected + '"]');
+  if (c) pick(c);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE map SYSTEM "http://java.sun.com/dtd/preferences.dtd">
+<map MAP_XML_VERSION="1.0">
+  <entry key="ambiguity" value="1.6666666E-4"/>
+  <entry key="beaconName" value="MYCALL"/>
+  <entry key="ctcss" value="TOFF"/>
+  <entry key="decayRatio" value="2"/>
+  <entry key="digipeaters" value=" "/>
+  <entry key="directionality" value="0"/>
+  <entry key="enabled" value="false"/>
+  <entry key="fixedAltitudeM" value="NaN"/>
+  <entry key="freeText" value="liaisonos"/>
+  <entry key="gain" value="0"/>
+  <entry key="height" value="0"/>
+  <entry key="initialRateSecs" value="60"/>
+  <entry key="latitude" value="0.0"/>
+  <entry key="longitude" value="0.0"/>
+  <entry key="monitorFreq" value="0.0"/>
+  <entry key="offset" value="0"/>
+  <entry key="positionType" value="NO_TIME_W_MESSAGING"/>
+  <entry key="power" value="0"/>
+  <entry key="reportAltitude" value="false"/>
+  <entry key="reportSpeed" value="false"/>
+  <entry key="showDFS" value="false"/>
+  <entry key="showPHG" value="false"/>
+  <entry key="slowRateSecs" value="1800"/>
+  <entry key="status" value="7"/>
+  <entry key="symTableId" value="/"/>
+  <entry key="symbolCode" value="z"/>
+  <entry key="type" value="MicE"/>
+  <entry key="useGpsForPosition" value="true"/>
+  <entry key="useWeather" value="false"/>
+</map>

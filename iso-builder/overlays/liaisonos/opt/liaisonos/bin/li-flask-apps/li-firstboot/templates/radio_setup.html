@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('radio_setup') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('radio_setup') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 2 {{ t('of') }} 8</div>
+    </div>
+    
+    <form method="POST">
+        <div class="card">
+            <h2>{{ t('select_radio') }}</h2>
+            
+            {% if radios %}
+            <div class="radio-list">
+                {% for radio in radios %}
+                <label class="radio-item {{ 'selected' if current_radio == radio.filename else '' }}" onclick="this.querySelector('input').checked=true; document.querySelectorAll('.radio-item').forEach(r=>r.classList.remove('selected')); this.classList.add('selected');">
+                    <input type="radio" name="radio" value="{{ radio.filename }}" style="display:none;"
+                        {{ 'checked' if current_radio == radio.filename else '' }}>
+                    <div class="name">{{ radio.get('vendor', '') }} {{ radio.get('model', '') }}</div>
+                </label>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: #888; text-align: center; padding: 20px;">{{ t('no_radios') }}</p>
+            {% endif %}
+        </div>
+        
+        <div class="buttons">
+            <a href="{{ url_for('user_setup') }}" class="btn btn-secondary">{{ t('back') }}</a>
+            <button type="submit" class="btn btn-primary">{{ t('next') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

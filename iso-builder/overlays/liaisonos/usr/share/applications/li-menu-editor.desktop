@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LiaisonOS Dashboard Modes
+Name[fr]=Modes du tableau de bord LiaisonOS
+Comment=Hide groups or modes from the LiaisonOS dashboard menu
+Comment[fr]=Masquer des groupes ou des modes du menu LiaisonOS
+Exec=python3 /opt/liaisonos/bin/li-flask-apps/li-menu-editor/li-menu-editor.py
+Icon=/usr/share/pixmaps/LiaisonOS-Generic-App-128.png
+Terminal=false
+Categories=System;
+Keywords=dashboard;modes;menu;customize;hide;visibility;

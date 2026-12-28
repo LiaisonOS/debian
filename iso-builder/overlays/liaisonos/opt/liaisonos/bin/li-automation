@@ -1,0 +1,2682 @@
+#!/usr/bin/env python3
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : May 2026
+# Purpose : li-automation — LiaisonOS scheduled comms automation daemon and CLI.
+#           Phase 1 ships only the `validate` subcommand: parse a schedule
+#           JSON file and emit any structural / semantic issues. No daemon,
+#           no IPC, no mode-launching yet.
+#
+# Usage:
+#   li-automation validate [<schedule.json>]   # default ~/.config/liaisonos/automation.json
+#
+
+import argparse
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, date, timezone, timedelta
+from typing import Any
+
+DEFAULT_SCHEDULE = os.path.expanduser("~/.config/liaisonos/automation.json")
+VALID_DAYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
+
+# Debug switch — flipped on by either `--debug` on the CLI or LI_DEBUG=1 in the
+# environment. When on, every internal decision gets printed with a [dbg] tag,
+# notify-send attempts include the env they ran with, and tick boundaries +
+# expected-mode + paused state get dumped each minute. Lets you watch what
+# the daemon actually thinks without spelunking journalctl.
+DEBUG = os.environ.get("LI_DEBUG", "").strip() in ("1", "true", "yes", "on")
+
+
+def _dbg(msg: str) -> None:
+    """Debug print. No-op unless DEBUG is on."""
+    if DEBUG:
+        print(f"  [dbg] {msg}", flush=True)
+VALID_ON_FAIL = {"skip", "retry_same", "retry_alt"}
+
+# Ham band edges in kHz (HF + 6m + 2m). Used to sanity-check qsy_khz against
+# the declared band so a typo like 140708 (= 140.7 MHz) for a 20m presence is
+# rejected before it ever reaches the rig.
+BANDS_KHZ = {
+    "160m": (1800, 2000),   "80m": (3500, 4000),   "60m": (5250, 5450),
+    "40m":  (7000, 7300),   "30m": (10100, 10150), "20m": (14000, 14350),
+    "17m":  (18068, 18168), "15m": (21000, 21450), "12m": (24890, 24990),
+    "10m":  (28000, 29700), "6m":  (50000, 54000), "2m":  (144000, 148000),
+}
+
+def band_range_khz(band):
+    """Return (min,max) kHz for a band label ('20m','20M','20 m'...), else None."""
+    if not isinstance(band, str):
+        return None
+    return BANDS_KHZ.get(band.strip().lower().replace(" ", ""))
+
+def check_qsy_in_band(qsy_khz, band, ctx, rep):
+    """If band is a known ham band and qsy_khz is a number, require the freq to
+    fall within that band. Unknown/blank band → no cross-check (can't judge)."""
+    rng = band_range_khz(band)
+    if rng is None or not isinstance(qsy_khz, (int, float)):
+        return
+    lo, hi = rng
+    if not (lo <= qsy_khz <= hi):
+        rep.err(ctx, f"qsy_khz {qsy_khz:g} kHz is outside band {band} "
+                     f"({lo}-{hi} kHz) — check the frequency or the band")
+
+RE_TIME = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+RE_WINDOW = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
+
+
+# ── Result accumulator ────────────────────────────────────────────────────────
+class Report:
+    def __init__(self):
+        self.errors: list[str] = []
+        self.warnings: list[str] = []
+
+    def err(self, path: str, msg: str) -> None:
+        self.errors.append(f"{path}: {msg}")
+
+    def warn(self, path: str, msg: str) -> None:
+        self.warnings.append(f"{path}: {msg}")
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+# ── Time helpers ──────────────────────────────────────────────────────────────
+def time_to_minutes(s: str) -> int:
+    """HH:MM → minute-of-day (0..1439)."""
+    h, m = s.split(":")
+    return int(h) * 60 + int(m)
+
+
+def expand_window(win: str) -> list[int]:
+    """HH:MM-HH:MM → list of minute-of-day integers covered (handles wrap)."""
+    m = RE_WINDOW.match(win)
+    if not m:
+        return []
+    start = int(m.group(1)) * 60 + int(m.group(2))
+    end = int(m.group(3)) * 60 + int(m.group(4))
+    if end >= start:
+        return list(range(start, end + 1))
+    # wraps midnight, e.g. 20:00-07:59
+    return list(range(start, 1440)) + list(range(0, end + 1))
+
+
+# ── Field-level validators ────────────────────────────────────────────────────
+def require(obj: dict, key: str, kind: type, where: str, rep: Report) -> Any:
+    if key not in obj:
+        rep.err(where, f"missing required field '{key}'")
+        return None
+    val = obj[key]
+    if not isinstance(val, kind):
+        rep.err(where, f"field '{key}' must be {kind.__name__}, got {type(val).__name__}")
+        return None
+    return val
+
+
+def validate_station(station: Any, rep: Report) -> None:
+    where = "station"
+    if not isinstance(station, dict):
+        rep.err(where, "must be an object")
+        return
+    require(station, "role", str, where, rep)
+    require(station, "radio", str, where, rep)
+    if "callsign_must_be_set" in station and not isinstance(station["callsign_must_be_set"], bool):
+        rep.err(where, "callsign_must_be_set must be boolean")
+
+
+def validate_presence(presence: Any, rep: Report) -> None:
+    where = "presence"
+    if not isinstance(presence, list):
+        rep.err(where, "must be a list")
+        return
+    if not presence:
+        rep.warn(where, "no presence windows defined — station will idle when no mission is active")
+        return
+
+    # Track which minute-of-day is covered, watch overlaps + gaps.
+    coverage: dict[int, str] = {}
+    for i, p in enumerate(presence):
+        ctx = f"presence[{i}]"
+        if not isinstance(p, dict):
+            rep.err(ctx, "must be an object")
+            continue
+        win = require(p, "window", str, ctx, rep)
+        require(p, "mode", str, ctx, rep)
+        if "band" in p and not isinstance(p["band"], str):
+            rep.err(ctx, "band must be string")
+        if "qsy_khz" in p and not isinstance(p["qsy_khz"], (int, float)):
+            rep.err(ctx, "qsy_khz must be number")
+        # Cross-check: qsy_khz must fall inside the declared band.
+        check_qsy_in_band(p.get("qsy_khz"), p.get("band"), ctx, rep)
+        if "rig_mode" in p and not isinstance(p["rig_mode"], str):
+            rep.err(ctx, "rig_mode must be string (e.g. PKTUSB, PKTFM, USB)")
+        if "rig_bw" in p and not isinstance(p["rig_bw"], int):
+            rep.err(ctx, "rig_bw must be int (Hz; 0 = rig default)")
+        if "rig_levels" in p and not isinstance(p["rig_levels"], dict):
+            rep.err(ctx, "rig_levels must be an object: { 'SQL': 0.3, 'RF': 0.8, ... }")
+        if "modem" in p and not isinstance(p["modem"], str):
+            rep.err(ctx, "modem must be string (e.g. vara-hf, vara-fm, mercury, 300, 1200, 9600)")
+        if "rig" in p and not isinstance(p["rig"], str):
+            rep.err(ctx, "rig must be a string (a bound pool rig id)")
+        if not (isinstance(p.get("rig"), str) and p["rig"].strip()):
+            rep.err(ctx, "no radio selected - pick the Rig for this presence "
+                         "(an entry with no radio never runs)")
+        if "rig_memory" in p:
+            ch = p["rig_memory"]
+            if not isinstance(ch, int) or ch < 1:
+                rep.err(ctx, "rig_memory must be positive integer (memory channel number)")
+        # qsy_schedule: list of timed QSY events that fire while this presence
+        # is active. Each entry needs at (HH:MM) + qsy_khz; band / rig_mode /
+        # rig_bw / rig_levels are optional per-entry overrides applied when the
+        # entry fires. Daemon catches up to the most-recent past entry on
+        # start (so a daemon restart at 15:00 ends up where it should be).
+        if "qsy_schedule" in p:
+            qs = p["qsy_schedule"]
+            if not isinstance(qs, list):
+                rep.err(ctx, "qsy_schedule must be a list of QSY events")
+            else:
+                seen_at: dict[str, int] = {}
+                for j, q in enumerate(qs):
+                    qctx = f"{ctx}.qsy_schedule[{j}]"
+                    if not isinstance(q, dict):
+                        rep.err(qctx, "must be an object with at + qsy_khz")
+                        continue
+                    qat = require(q, "at", str, qctx, rep)
+                    if qat is not None and not RE_TIME.match(qat):
+                        rep.err(qctx, f"'at' = {qat!r} must match HH:MM (zero-padded 24h)")
+                    qkhz = require(q, "qsy_khz", (int, float), qctx, rep)
+                    if isinstance(qkhz, (int, float)) and qkhz <= 0:
+                        rep.err(qctx, f"qsy_khz must be > 0 (got {qkhz})")
+                    if "band" in q and not isinstance(q["band"], str):
+                        rep.err(qctx, "band must be string (e.g. 40m)")
+                    # Cross-check freq vs band (entry band, else the presence band).
+                    check_qsy_in_band(qkhz, q.get("band", p.get("band")), qctx, rep)
+                    if "rig_mode" in q and not isinstance(q["rig_mode"], str):
+                        rep.err(qctx, "rig_mode must be string (e.g. PKTUSB)")
+                    if "rig_bw" in q and not isinstance(q["rig_bw"], int):
+                        rep.err(qctx, "rig_bw must be int (Hz; 0 = rig default)")
+                    if "rig_levels" in q and not isinstance(q["rig_levels"], dict):
+                        rep.err(qctx, "rig_levels must be an object")
+                    if isinstance(qat, str):
+                        seen_at[qat] = seen_at.get(qat, 0) + 1
+                for atstr, count in seen_at.items():
+                    if count > 1:
+                        rep.warn(ctx, f"qsy_schedule has {count} entries at "
+                                      f"{atstr} — only the first will fire")
+        if win is None:
+            continue
+        if not RE_WINDOW.match(win):
+            rep.err(ctx, f"window '{win}' must be HH:MM-HH:MM")
+            continue
+        minutes = expand_window(win)
+        name = p.get("mode", "?")
+        for minute in minutes:
+            if minute in coverage:
+                rep.err(ctx, f"window '{win}' overlaps with '{coverage[minute]}' "
+                             f"at minute {minute // 60:02d}:{minute % 60:02d}")
+                break
+            coverage[minute] = f"{win} ({name})"
+
+    missing = [m for m in range(1440) if m not in coverage]
+    if missing:
+        # Coalesce contiguous missing ranges for a clean message.
+        ranges = []
+        s = missing[0]; prev = missing[0]
+        for m in missing[1:]:
+            if m == prev + 1:
+                prev = m
+            else:
+                ranges.append((s, prev)); s = m; prev = m
+        ranges.append((s, prev))
+        gap_strs = [f"{a // 60:02d}:{a % 60:02d}-{b // 60:02d}:{b % 60:02d}"
+                    for (a, b) in ranges]
+        rep.warn(where, f"day not fully covered by presence; gaps: {', '.join(gap_strs)}")
+
+
+def validate_mission(mission: dict, ctx: str, rep: Report) -> None:
+    if not isinstance(mission, dict):
+        rep.err(ctx, "must be an object")
+        return
+    require(mission, "name", str, ctx, rep)
+    at = require(mission, "at", str, ctx, rep)
+    if at and not RE_TIME.match(at):
+        rep.err(ctx, f"'at' time '{at}' must be HH:MM")
+    require(mission, "mode", str, ctx, rep)
+    if "rig" in mission and not isinstance(mission["rig"], str):
+        rep.err(ctx, "rig must be a string (a bound pool rig id)")
+    if (mission.get("type", "winlink") != "bbs_publish"
+            and not (isinstance(mission.get("rig"), str) and mission["rig"].strip())):
+        rep.err(ctx, "no radio selected - pick the Rig for this mission "
+                     "(an entry with no radio never runs)")
+    timeout = require(mission, "timeout_min", int, ctx, rep)
+    if isinstance(timeout, int) and timeout <= 0:
+        rep.err(ctx, f"timeout_min must be > 0 (got {timeout})")
+
+    # Type-specific required fields.
+    mtype = mission.get("type", "winlink")
+    if mtype not in ("winlink", "bbs_publish"):
+        rep.err(ctx, f"unknown mission type '{mtype}' — "
+                     "expected 'winlink' or 'bbs_publish'")
+    elif mtype == "winlink":
+        require(mission, "connect_url", str, ctx, rep)   # operator owns it
+    elif mtype == "bbs_publish":
+        require(mission, "bulletin_id", str, ctx, rep)
+        require(mission, "connect_url", str, ctx, rep)
+        # mode for bbs_publish: telnet (v1) or vara_hf (future). Telnet path
+        # needs --user / --pwd credentials; VARA HF needs --callsign.
+        if mission.get("mode") == "telnet":
+            require(mission, "user", str, ctx, rep)
+            require(mission, "pwd",  str, ctx, rep)
+        elif mission.get("mode") == "vara_hf":
+            require(mission, "callsign", str, ctx, rep)
+        elif isinstance(mission.get("mode"), str):
+            rep.err(ctx, f"bbs_publish mode '{mission['mode']}' not supported "
+                         "in this phase (expected 'telnet' or 'vara_hf')")
+        # bbs_publish-specific on_fail: only "skip" or "retry_same" make
+        # sense. retry_alt walks alternate gateways — that's a Winlink
+        # concept. The BBS itself is the destination here, so retry means
+        # the same target with a delay.
+        bp_on_fail = mission.get("on_fail", "skip")
+        if bp_on_fail not in ("skip", "retry_same"):
+            rep.err(ctx, f"bbs_publish on_fail must be 'skip' or "
+                         f"'retry_same' (got {bp_on_fail!r})")
+        if bp_on_fail == "retry_same":
+            rd = mission.get("retry_delay_min", 5)
+            mr = mission.get("max_retries", 3)
+            if not isinstance(rd, int) or rd <= 0:
+                rep.err(ctx, "retry_delay_min must be a positive int (minutes)")
+            if not isinstance(mr, int) or mr <= 0:
+                rep.err(ctx, "max_retries must be a positive int")
+
+    if "days" in mission:
+        days = mission["days"]
+        if not isinstance(days, list):
+            rep.err(ctx, "days must be a list of weekday names")
+        else:
+            for d in days:
+                if not isinstance(d, str) or d.lower() not in VALID_DAYS:
+                    rep.err(ctx, f"invalid day '{d}' (expected one of {sorted(VALID_DAYS)})")
+
+    if "rms" in mission and not isinstance(mission["rms"], str):
+        rep.err(ctx, "rms must be string (informational only)")
+    if "rig_mode" in mission and not isinstance(mission["rig_mode"], str):
+        rep.err(ctx, "rig_mode must be string (e.g. PKTUSB, PKTFM, USB)")
+    if "rig_bw" in mission and not isinstance(mission["rig_bw"], int):
+        rep.err(ctx, "rig_bw must be int (Hz; 0 = rig default)")
+    if "rig_levels" in mission and not isinstance(mission["rig_levels"], dict):
+        rep.err(ctx, "rig_levels must be an object: { 'SQL': 0.3, 'RF': 0.8, ... }")
+    if "rig_memory" in mission:
+        ch = mission["rig_memory"]
+        if not isinstance(ch, int) or ch < 1:
+            rep.err(ctx, "rig_memory must be positive integer (memory channel number)")
+
+    on_fail = mission.get("on_fail", "skip")
+    if not isinstance(on_fail, str) or on_fail not in VALID_ON_FAIL:
+        rep.err(ctx, f"on_fail must be one of {sorted(VALID_ON_FAIL)} (got {on_fail!r})")
+    # Winlink retry_same needs the same two knobs bbs_publish validates above.
+    if on_fail == "retry_same" and mtype == "winlink":
+        rd = mission.get("retry_delay_min", 5)
+        mr = mission.get("max_retries", 3)
+        if not isinstance(rd, int) or rd <= 0:
+            rep.err(ctx, "retry_delay_min must be a positive int (minutes)")
+        if not isinstance(mr, int) or mr <= 0:
+            rep.err(ctx, "max_retries must be a positive int")
+    if on_fail == "retry_alt":
+        alt = mission.get("alt_rms")
+        if not isinstance(alt, list) or not alt:
+            rep.err(ctx, "on_fail=retry_alt requires non-empty 'alt_rms' list")
+        else:
+            for j, a in enumerate(alt):
+                actx = f"{ctx}.alt_rms[{j}]"
+                if not isinstance(a, dict):
+                    rep.err(actx, "must be an object with at least 'rms' and 'connect_url'")
+                    continue
+                require(a, "rms", str, actx, rep)
+                require(a, "connect_url", str, actx, rep)
+                if "mode" in a and not isinstance(a["mode"], str):
+                    rep.err(actx, "mode override must be string (e.g. winlink-vara-fm)")
+                if "rig_mode" in a and not isinstance(a["rig_mode"], str):
+                    rep.err(actx, "rig_mode override must be string (e.g. FM-D, PKTUSB)")
+                if "rig_bw" in a and not isinstance(a["rig_bw"], int):
+                    rep.err(actx, "rig_bw override must be int (Hz; 0 = rig default)")
+                if "rig_levels" in a and not isinstance(a["rig_levels"], dict):
+                    rep.err(actx, "rig_levels override must be an object")
+                if "rig_memory" in a:
+                    ch = a["rig_memory"]
+                    if not isinstance(ch, int) or ch < 1:
+                        rep.err(actx, "rig_memory override must be positive integer (memory channel)")
+                if "timeout_min" in a:
+                    t = a["timeout_min"]
+                    if not isinstance(t, int) or t <= 0:
+                        rep.err(actx, f"timeout_min override must be > 0 (got {t!r})")
+
+
+def validate_missions(missions: Any, rep: Report) -> None:
+    where = "missions"
+    if missions is None:
+        return  # missions are optional
+    if not isinstance(missions, list):
+        rep.err(where, "must be a list")
+        return
+    seen_names: dict[str, int] = {}
+    for i, m in enumerate(missions):
+        ctx = f"missions[{i}]"
+        validate_mission(m, ctx, rep)
+        if isinstance(m, dict) and isinstance(m.get("name"), str):
+            seen_names.setdefault(m["name"], 0)
+            seen_names[m["name"]] += 1
+    for name, count in seen_names.items():
+        if count > 1:
+            rep.err("missions", f"duplicate mission name '{name}' ({count}×)")
+
+
+def validate_boot(boot: Any, rep: Report) -> None:
+    if boot is None:
+        return
+    where = "boot"
+    if not isinstance(boot, dict):
+        rep.err(where, "must be an object")
+        return
+    if "start_current_presence" in boot and not isinstance(boot["start_current_presence"], bool):
+        rep.err(where, "start_current_presence must be boolean")
+    if "delay_seconds" in boot:
+        d = boot["delay_seconds"]
+        if not isinstance(d, int) or d < 0:
+            rep.err(where, f"delay_seconds must be non-negative int (got {d!r})")
+
+
+# ── Top-level validate ────────────────────────────────────────────────────────
+def validate_schedule(doc: Any, rep: Report) -> None:
+    if not isinstance(doc, dict):
+        rep.err("root", "schedule must be a JSON object")
+        return
+    if "station" not in doc:
+        rep.err("root", "missing required section 'station'")
+    else:
+        validate_station(doc["station"], rep)
+
+    validate_presence(doc.get("presence", []), rep)
+    validate_missions(doc.get("missions"), rep)
+    validate_boot(doc.get("boot"), rep)
+
+    if "override_flag" in doc and not isinstance(doc["override_flag"], str):
+        rep.err("override_flag", "must be a path string")
+
+
+# ── CLI ───────────────────────────────────────────────────────────────────────
+def cmd_validate(args: argparse.Namespace) -> int:
+    path = os.path.expanduser(args.file or DEFAULT_SCHEDULE)
+    if not os.path.isfile(path):
+        print(f"error: schedule file not found: {path}", file=sys.stderr)
+        return 2
+
+    try:
+        with open(path) as f:
+            doc = json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"error: {path} is not valid JSON: {e}", file=sys.stderr)
+        return 2
+
+    rep = Report()
+    validate_schedule(doc, rep)
+
+    print(f"li-automation validate: {path}")
+    if rep.errors:
+        print(f"\n{len(rep.errors)} error(s):")
+        for e in rep.errors:
+            print(f"  ERROR  {e}")
+    if rep.warnings:
+        print(f"\n{len(rep.warnings)} warning(s):")
+        for w in rep.warnings:
+            print(f"  WARN   {w}")
+    if rep.ok and not rep.warnings:
+        print("OK — schedule is valid.")
+        return 0
+    if rep.ok:
+        print("\nOK — schedule is valid (with warnings).")
+        return 0
+    print(f"\nFAILED — {len(rep.errors)} error(s).")
+    return 1
+
+
+# ── Scheduler runtime ─────────────────────────────────────────────────────────
+SUPERVISOR_SOCK = f"/run/user/{os.getuid()}/li-supervisor.sock"
+WEEKDAY_SHORT   = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+# mode-id → default modem string sent in params
+MODE_DEFAULT_MODEM = {
+    "winlink-vara-hf": "vara-hf",
+    "winlink-vara-fm": "vara-fm",
+    "winlink-packet":  "packet",
+    "winlink-ardop":   "ardop",
+}
+
+# Path to the QtTermTCP binary used for headless bbs_publish missions
+# (--send-bulletin mode). Falls back to PATH lookup if /usr/local/bin/QtTermTCP
+# isn't present, so a USB-staged binary that's added to PATH still works.
+QTTERMTCP_BIN = "/usr/local/bin/QtTermTCP"
+
+# bbs_publish state stores. The daemon owns these; the editor reads them via
+# its API to render mission status pills and the Re-arm button.
+BULLETIN_PENDING_DIR = os.path.expanduser(
+    "~/.config/liaisonos/bulletins/pending")
+DISABLED_STATE_PATH = os.path.expanduser(
+    "~/.cache/liaisonos/automation-disabled.json")
+RETRY_STATE_PATH    = os.path.expanduser(
+    "~/.cache/liaisonos/automation-retry-state.json")
+
+
+def _load_json_state(path: str) -> dict:
+    """Load a small JSON state dict, returning {} on any IO/parse failure.
+    The state files are operator-visible by design — they double as
+    inspection points during incident triage."""
+    try:
+        with open(path) as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _save_json_state(path: str, data: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp, path)
+
+
+def _md5_file(path: str) -> str:
+    """Return hex MD5 of a file, or '' if it doesn't exist / can't be read."""
+    import hashlib as _hashlib
+    try:
+        h = _hashlib.md5()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return ""
+
+
+def bbs_publish_disabled(mission_name: str) -> dict | None:
+    """Return the disabled-state entry for a mission, or None if active.
+    Editor's Re-arm button removes the entry; the daemon writes one when
+    max_retries is exhausted."""
+    return _load_json_state(DISABLED_STATE_PATH).get(mission_name)
+
+
+def bbs_publish_disable(mission_name: str, reason: str,
+                        last_error: str, attempts: int) -> None:
+    state = _load_json_state(DISABLED_STATE_PATH)
+    state[mission_name] = {
+        "disabled_at":    datetime.now().isoformat(timespec="seconds"),
+        "reason":         reason,
+        "last_error":     last_error,
+        "last_attempt":   datetime.now().isoformat(timespec="seconds"),
+        "attempts_taken": attempts,
+    }
+    _save_json_state(DISABLED_STATE_PATH, state)
+
+
+def bbs_publish_clear_disabled(mission_name: str) -> None:
+    state = _load_json_state(DISABLED_STATE_PATH)
+    if state.pop(mission_name, None) is not None:
+        _save_json_state(DISABLED_STATE_PATH, state)
+
+
+def bbs_publish_retry_state(mission_name: str) -> dict | None:
+    return _load_json_state(RETRY_STATE_PATH).get(mission_name)
+
+
+def bbs_publish_record_retry(mission_name: str, attempts_so_far: int,
+                             next_retry_at: datetime, last_error: str) -> None:
+    state = _load_json_state(RETRY_STATE_PATH)
+    state[mission_name] = {
+        "attempts_so_far": attempts_so_far,
+        "last_attempt_at": datetime.now().isoformat(timespec="seconds"),
+        "next_retry_at":   next_retry_at.isoformat(timespec="seconds"),
+        "last_error":      last_error,
+    }
+    _save_json_state(RETRY_STATE_PATH, state)
+
+
+def bbs_publish_clear_retry(mission_name: str) -> None:
+    state = _load_json_state(RETRY_STATE_PATH)
+    if state.pop(mission_name, None) is not None:
+        _save_json_state(RETRY_STATE_PATH, state)
+
+
+def bbs_publish_md5_already_sent(bulletin_id: str) -> bool:
+    """True if the bulletin's TXT MD5 matches its last_sent_md5 — i.e. the
+    operator hasn't regenerated or edited the body since the last successful
+    send. Used by the run loop to silently skip slots whose content is
+    stale-vs-last-send."""
+    txt = os.path.join(BULLETIN_PENDING_DIR, bulletin_id + ".txt")
+    jsn = os.path.join(BULLETIN_PENDING_DIR, bulletin_id + ".json")
+    if not os.path.isfile(txt) or not os.path.isfile(jsn):
+        return False
+    try:
+        with open(jsn) as f:
+            meta = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return False
+    last_md5 = meta.get("last_sent_md5", "")
+    if not last_md5:
+        return False
+    return _md5_file(txt) == last_md5
+
+
+def bbs_publish_bulletin_exists(bulletin_id: str) -> bool:
+    """Both the .json and the .txt must be present in pending/. Either being
+    missing means the slot is unfireable — daemon skips silently."""
+    base = os.path.join(BULLETIN_PENDING_DIR, bulletin_id)
+    return os.path.isfile(base + ".json") and os.path.isfile(base + ".txt")
+
+
+def send_supervisor(cmd: dict, timeout: float = 30.0) -> dict:
+    """Send a single JSON command over li-supervisor's Unix socket. Returns
+    the parsed JSON response (or an error dict on transport failure).
+    """
+    if not os.path.exists(SUPERVISOR_SOCK):
+        return {"status": "error",
+                "message": f"Socket not found: {SUPERVISOR_SOCK} — is li-supervisor running?"}
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect(SUPERVISOR_SOCK)
+        s.sendall((json.dumps(cmd) + "\n").encode("utf-8"))
+        buf = b""
+        while b"\n" not in buf:
+            chunk = s.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+        line = buf.split(b"\n", 1)[0].decode("utf-8", errors="replace")
+        try:
+            return json.loads(line)
+        except json.JSONDecodeError:
+            return {"status": "error", "message": f"Bad response: {line!r}"}
+    finally:
+        s.close()
+
+
+def _mission_freq_hz(mission: dict) -> int:
+    """Extract dial freq (Hz) from a mission. Looks at qsy_khz first, then
+    parses 'freq=' from the connect_url (Pat's URL format). Returns 0 if
+    no freq is specified."""
+    qsy_khz = mission.get("qsy_khz")
+    if qsy_khz:
+        try: return int(float(qsy_khz) * 1000)
+        except (TypeError, ValueError): pass
+    url = mission.get("connect_url", "")
+    m = re.search(r"[?&]freq=([\d.]+)", url)
+    if m:
+        try: return int(float(m.group(1)) * 1000)
+        except (TypeError, ValueError): pass
+    return 0
+
+
+def fire_bbs_publish_mission(mission: dict) -> dict:
+    """Spawn QtTermTCP --send-bulletin as a headless subprocess for a
+    bbs_publish mission. Returns dict with 'status' and a 'proc' (Popen)
+    handle that the run loop polls until the subprocess exits.
+
+    No supervisor IPC, no rigctld coordination — telnet missions don't
+    touch the radio. (vara_hf bbs_publish, when added, will need both.)
+    """
+    bin_path = QTTERMTCP_BIN
+    if not os.path.exists(bin_path):
+        # PATH fallback so a USB-staged binary works without /usr/local/bin
+        # surgery during testing.
+        import shutil as _shutil
+        path_hit = _shutil.which("QtTermTCP")
+        if path_hit:
+            bin_path = path_hit
+        else:
+            return {"status": "error",
+                    "message": f"QtTermTCP not found at {QTTERMTCP_BIN} or on PATH"}
+
+    bulletin_id = mission.get("bulletin_id", "")
+    if not bulletin_id:
+        return {"status": "error",
+                "message": "bbs_publish mission missing bulletin_id"}
+
+    mode = mission.get("mode", "telnet")
+    args = [
+        bin_path,
+        "--send-bulletin", bulletin_id,
+        "--mode",        mode,
+        "--connect",     mission.get("connect_url", ""),
+        "--timeout",     str(mission.get("timeout_min", 5)),
+        "--mission-id",  mission["name"],
+    ]
+    if mode == "telnet":
+        args += ["--user", mission.get("user", ""),
+                 "--pwd",  mission.get("pwd",  "")]
+    elif mode == "vara_hf":
+        args += ["--callsign", mission.get("callsign", "")]
+
+    # QT_FORCE_STDERR_LOGGING=1 — Qt routes qCritical to journald when stderr
+    # isn't a tty; the daemon's stderr is a pipe, so without this every error
+    # disappears. Keeps BulletinSender's BSLOG lines visible in the journal.
+    env = dict(os.environ)
+    env["QT_FORCE_STDERR_LOGGING"] = "1"
+
+    try:
+        # stderr=PIPE so the run-loop's retry handler can read the BSLOG /
+        # qCritical lines after the subprocess exits and use the most recent
+        # error tail in the disabled-state record. stdout stays muted — the
+        # operational signal is exit code + stderr; stdout would only carry
+        # noise.
+        proc = subprocess.Popen(
+            args,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            env=env)
+    except FileNotFoundError:
+        return {"status": "error",
+                "message": f"QtTermTCP could not be exec'd: {bin_path}"}
+    except OSError as e:
+        return {"status": "error",
+                "message": f"spawn failed: {e}"}
+
+    print(f"  bbs_publish: QtTermTCP pid={proc.pid} "
+          f"mode={mode} bulletin={bulletin_id}")
+    return {"status": "ok", "proc": proc}
+
+
+def fire_mission(mission: dict) -> dict:
+    """Dispatcher — routes the mission to the right runner based on its type.
+    Winlink missions (default, when no type field is set) go through the
+    existing supervisor IPC path. BBS publish missions spawn QtTermTCP
+    directly as a headless subprocess.
+    """
+    mtype = mission.get("type", "winlink")
+    if mtype == "bbs_publish":
+        return fire_bbs_publish_mission(mission)
+    # Falls through to the Winlink path below.
+    return fire_winlink_mission(mission)
+
+
+def _fire_winlink_mission_pool(mission: dict, rigid: str) -> dict:
+    """Winlink mission on a SPECIFIC pool rig. Dispatches via the supervisor
+    pool, which spawns THIS rig's own rigctld, QSYs to the mission freq, and
+    launches Pat headless (--auto-mission: connect RMS, transfer, report on
+    UDP 7456, exit). The daemon's existing 7456 listener + run loop handle
+    success/retry exactly as for the legacy path. Additive — no-rig missions
+    use the legacy path below. (kiss_port override is legacy-only for now.)"""
+    mp = {
+        "connect_url": mission.get("connect_url", ""),
+        "rms":         mission.get("rms", ""),
+        "timeout_min": mission.get("timeout_min", 10),
+        "mission_id":  mission["name"],
+        "freq_hz":     _mission_freq_hz(mission),
+    }
+    return send_supervisor({"cmd": "start-pool", "mode": mission["mode"],
+                            "rig": rigid, "mission": mp}, timeout=180.0)
+
+
+def fire_winlink_mission(mission: dict) -> dict:
+    """QSY to the mission's freq FIRST so supervisor's band check passes
+    (a HF presence is on the wrong band for a VHF mission). Then send
+    start-mode. Long IPC timeout — chain spawn can take 60-90s.
+
+    Retries once on `mode_still_running` (`_stopping` race window between
+    our stop's IPC response and the supervisor's internal flag clearing).
+    """
+    # Per-rig pool dispatch (additive): a mission that names a bound rig runs
+    # on THAT rig via the pool; no "rig" → the legacy single-rig path below.
+    rigid = mission.get("rig")
+    if rigid:
+        taken = _rig_taken(rigid)
+        if taken:
+            if _RIG["flag"]:
+                _auto_pause(_RIG["flag"],
+                            f"operator is using {rigid} ('{taken}')", datetime.now())
+            return {"status": "error",
+                    "message": f"radio {rigid} is in use by the operator ('{taken}') "
+                               "- automation paused"}
+        return _fire_winlink_mission_pool(mission, rigid)
+    return {"status": "error",
+            "message": "no radio selected for this mission - nothing started"}
+    # Two rig setup paths:
+    #   • rig_memory=N: switch to MEM + recall channel N. Mode, freq, filter,
+    #     tone, and (on Yaesu) the knob function (SQL/RF-Gain) are baked into
+    #     the channel. Skip individual rig commands and tell the supervisor
+    #     to skip its qsy-band action so it doesn't kick the rig back to VFO.
+    #   • Otherwise: force VFOA (clean up from any prior MEM-channel state),
+    #     then set mode / levels / QSY individually.
+    if not rigctld_ensure_ready():
+        _notify("critical", "LiaisonOS Automation",
+                f"Mission '{mission.get('name','?')}' SKIPPED — "
+                "rigctld still down after 3 restart attempts.\n"
+                "Likely a stuck serial port from Wine — unplug/replug the radio USB.")
+        return {"status": "error",
+                "message": "rigctld unresponsive after retries — skipping mission, will retry next tick"}
+    used_memory = _apply_rig_memory(mission)
+    if not used_memory:
+        ok, reason = rigctld_set_vfo("VFOA")
+        print(f"  Rig VFO VFOA (mission) — {'ok' if ok else 'FAILED'}: {reason}")
+        rig_mode = mission.get("rig_mode")
+        if rig_mode:
+            ok, reason = rigctld_set_mode(rig_mode, mission.get("rig_bw", 0))
+            print(f"  Rig mode {rig_mode} (mission) — {'ok' if ok else 'FAILED'}: {reason}")
+        _apply_rig_levels(mission.get("rig_levels", {}))
+
+        freq_hz = _mission_freq_hz(mission)
+        if freq_hz:
+            ok, reason = rigctld_set_freq(freq_hz)
+            print(f"  QSY {freq_hz/1000:.1f} kHz (mission) — {'ok' if ok else 'FAILED'}: {reason}")
+            if not ok:
+                # Abort: don't send start-mode to supervisor with a
+                # half-configured rig. Run loop will retry next tick
+                # (slot stays unmarked in fired_today on supervisor error).
+                return {"status": "error",
+                        "message": f"QSY failed ({reason}) — skipping mission, retry next tick"}
+
+    mode = mission["mode"]
+    modem = MODE_DEFAULT_MODEM.get(mode, "vara-hf")
+    params = {
+        "modem":        modem,
+        "auto_mission": True,
+        "connect_url":  mission["connect_url"],
+        "rms":          mission.get("rms", ""),
+        "timeout_min":  str(mission.get("timeout_min", 10)),
+        "mission_id":   mission["name"],
+    }
+    if used_memory:
+        params["skip_qsy"] = True
+    # VARA missions can override VARA's KISS Port so LinBPQ (configured
+    # for the default 8100 in bpq32.cfg) can't attach during the mission.
+    # Only meaningful for winlink-vara-hf / winlink-vara-fm — other modes
+    # ignore this param harmlessly. Falls through to the mode JSON's
+    # hardcoded default (8101) when not set.
+    if mission.get("kiss_port"):
+        params["kiss_port"] = str(mission["kiss_port"])
+    cmd = {
+        "cmd":   "start-mode",
+        "mode":  mode,
+        "params": params,
+    }
+    resp = send_supervisor(cmd, timeout=180.0)
+    msg = (resp.get("message") or "").lower()
+    if resp.get("status") == "error" and "still running" in msg:
+        # _stopping was still set when start_mode's lock check ran. Wait for
+        # it to actually clear, then retry once.
+        print("  retry: waiting for supervisor _stopping to clear…")
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            if not supervisor_current_mode():
+                time.sleep(0.5)   # extra grace beyond mode-cleared
+                break
+            time.sleep(0.3)
+        resp = send_supervisor(cmd, timeout=180.0)
+    return resp
+
+
+def _apply_qsy_event(presence: dict, event: dict, why: str) -> bool:
+    """Apply a single qsy_schedule event: QSY the rig, optionally set mode,
+    rig_bw, rig_levels. Updates JS8Call.ini DialFreq when the presence mode
+    is js8call so JS8Call's startup CAT-sync doesn't fight us. Silent (no
+    desktop toast — operator opted out). Returns True on success.
+    """
+    try:
+        freq_hz = int(float(event["qsy_khz"]) * 1000)
+    except (KeyError, TypeError, ValueError):
+        print(f"  qsy_schedule: bad qsy_khz {event.get('qsy_khz')!r} — skipped")
+        return False
+    ok, reason = rigctld_set_freq(freq_hz)
+    band_lbl = f" ({event.get('band', '?')})" if event.get("band") else ""
+    print(f"  qsy_schedule QSY → {freq_hz/1000:.1f} kHz{band_lbl} "
+          f"[{why}] — {'ok' if ok else 'FAILED'}: {reason}")
+    if not ok:
+        return False
+    rm = event.get("rig_mode")
+    if rm:
+        m_ok, m_reason = rigctld_set_mode(rm, event.get("rig_bw", 0))
+        print(f"  qsy_schedule mode {rm} — {'ok' if m_ok else 'FAILED'}: {m_reason}")
+    if event.get("rig_levels"):
+        _apply_rig_levels(event["rig_levels"])
+    # JS8Call.ini sync — if this presence is JS8 and we just QSY'd, write the
+    # new DialFreq so the next JS8Call launch doesn't fight us.
+    if presence.get("mode") == "js8call":
+        try:
+            ini_path = os.path.expanduser("~/.config/JS8Call.ini")
+            if os.path.isfile(ini_path):
+                with open(ini_path, encoding="latin-1") as f:
+                    lines = f.readlines()
+                for i, line in enumerate(lines):
+                    if line.startswith("DialFreq="):
+                        lines[i] = f"DialFreq={freq_hz}\n"
+                        break
+                with open(ini_path, "w", encoding="latin-1") as f:
+                    f.writelines(lines)
+                _dbg(f"qsy_schedule: synced DialFreq={freq_hz} → {ini_path}")
+        except OSError as e:
+            print(f"  qsy_schedule: JS8Call.ini sync failed: {e}")
+    return True
+
+
+def _process_qsy_schedule(presence: dict, now: datetime,
+                          last_tick_dt: datetime, qsy_fired_today: set,
+                          _dbg) -> None:
+    """Walk the active presence's qsy_schedule:
+
+    1. Catch-up (only if NOTHING from this presence has fired today yet):
+       find the MOST RECENT entry whose at_dt is <= now and fire just that
+       one. Lands the rig where it should be NOW after a daemon-start
+       mid-day. We don't replay earlier entries.
+
+    2. Normal crossing: for any entry whose at_dt is in (last_tick_dt, now],
+       fire it. Same window-crossing logic as missions.
+
+    Each fired event is recorded as "<presence_window>|<at>" so the marker
+    is stable across schedule reloads.
+    """
+    schedule = presence.get("qsy_schedule") or []
+    if not schedule:
+        return
+    window_key = presence.get("window", "?")
+
+    # Resolve each entry's at_dt for today.
+    resolved: list[tuple[datetime, str, dict]] = []
+    for ev in schedule:
+        if not isinstance(ev, dict):
+            continue
+        atstr = ev.get("at")
+        if not isinstance(atstr, str) or not RE_TIME.match(atstr):
+            continue
+        h, m = atstr.split(":")
+        at_dt = now.replace(hour=int(h), minute=int(m), second=0, microsecond=0)
+        resolved.append((at_dt, atstr, ev))
+
+    # Catch-up pass: did nothing fire today yet for this presence?
+    presence_marked_today = any(k.startswith(f"{window_key}|")
+                                for k in qsy_fired_today)
+    if not presence_marked_today:
+        past = [t for t in resolved if t[0] <= now]
+        if past:
+            past.sort(key=lambda t: t[0], reverse=True)
+            at_dt, atstr, ev = past[0]
+            key = f"{window_key}|{atstr}"
+            _apply_qsy_event(presence, ev, why=f"catch-up to {atstr}")
+            qsy_fired_today.add(key)
+
+    # Normal crossing pass.
+    for at_dt, atstr, ev in resolved:
+        key = f"{window_key}|{atstr}"
+        if key in qsy_fired_today:
+            continue
+        if last_tick_dt < at_dt <= now:
+            _apply_qsy_event(presence, ev, why=f"scheduled {atstr}")
+            qsy_fired_today.add(key)
+
+
+def _pool_rig_rigctld_port(rigid: str) -> int:
+    """Look up a running pool rig's own rigctld port from pool-status.
+    Returns 0 if the rig isn't in the pool or has no port."""
+    resp = send_supervisor({"cmd": "pool-status"}, timeout=10.0)
+    pool = resp.get("pool") or {}
+    try:
+        return int((pool.get(rigid) or {}).get("rigctld_port") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _start_presence_pool(presence: dict, rigid: str) -> dict:
+    """Presence on a SPECIFIC pool rig. Dispatches via the supervisor pool
+    (which spawns THIS rig's own rigctld + launches the mode), then QSYs / sets
+    mode on that rig's per-rig rigctld — so two rigs can hold different presence
+    modes at once. Additive: no-rig presences use the legacy path below.
+    rig_memory / rig_levels stay legacy-only for now (rare; VFO+mode+QSY cover
+    the common case)."""
+    mode = presence["mode"]
+    cmd = {"cmd": "start-pool", "mode": mode, "rig": rigid}
+    modem = presence.get("modem")
+    if modem:
+        cmd["modem"] = modem
+    resp = send_supervisor(cmd, timeout=180.0)
+    if resp.get("status") != "ok":
+        return resp
+    _RIG["ours_rig"] = rigid; _RIG["ours_mode"] = mode
+    # Configure the rig AFTER launch, on its OWN rigctld (not the shared 4532).
+    port = _pool_rig_rigctld_port(rigid)
+    if not port or not rigctld_wait_ready(port=port):
+        print(f"  pool presence {rigid}: rigctld port unavailable — launched, "
+              f"QSY skipped (mode set its own freq)")
+        return resp
+    rigctld_set_vfo("VFOA", port=port)
+    rig_mode = presence.get("rig_mode")
+    if rig_mode:
+        ok, reason = rigctld_set_mode(rig_mode, presence.get("rig_bw", 0), port=port)
+        print(f"  Rig mode {rig_mode} on {rigid}:{port} — {'ok' if ok else 'FAIL'}: {reason}")
+    qsy_khz = presence.get("qsy_khz")
+    if qsy_khz:
+        try:
+            freq_hz = int(float(qsy_khz) * 1000)
+            ok, reason = rigctld_set_freq(freq_hz, port=port)
+            print(f"  QSY {freq_hz/1000:.1f} kHz on {rigid}:{port} — "
+                  f"{'ok' if ok else 'FAIL'}: {reason}")
+        except (TypeError, ValueError) as e:
+            print(f"  QSY skipped — bad qsy_khz={qsy_khz!r}: {e}")
+    return resp
+
+
+def start_presence(presence: dict) -> dict:
+    """Start a presence (long-running) mode. Sets rig mode (PKTUSB/PKTFM/...)
+    if specified, then passes qsy_khz_override as a param so the supervisor's
+    qsy-band action uses the operator's exact freq.
+    """
+    # Per-rig pool dispatch (additive): a presence that names a bound rig
+    # launches on THAT rig via the pool; no "rig" → legacy single-rig below.
+    rigid = presence.get("rig")
+    if rigid:
+        return _start_presence_pool(presence, rigid)
+    return {"status": "error",
+            "message": "no radio selected for this presence - nothing started"}
+    # Same two paths as fire_mission — see comment there.
+    # Guard against the rigctld back-pressure window right after a mission
+    # cascade-stop (FT-897D's 4800-baud serial CAT can hold rigctld busy
+    # for a few seconds while supervisor teardown commands queue).
+    if not rigctld_ensure_ready():
+        _notify("critical", "LiaisonOS Automation",
+                f"Presence '{presence.get('mode','?')}' SKIPPED — "
+                "rigctld still down after 3 restart attempts.\n"
+                "Likely a stuck serial port from Wine — unplug/replug the radio USB.")
+        return {"status": "error",
+                "message": "rigctld unresponsive after retries — skipping presence start, will retry next tick"}
+    used_memory = _apply_rig_memory(presence)
+    if not used_memory:
+        ok, reason = rigctld_set_vfo("VFOA")
+        print(f"  Rig VFO VFOA — {'ok' if ok else 'FAILED'}: {reason}")
+        rig_mode = presence.get("rig_mode")
+        if rig_mode:
+            ok, reason = rigctld_set_mode(rig_mode, presence.get("rig_bw", 0))
+            print(f"  Rig mode {rig_mode} — {'ok' if ok else 'FAILED'}: {reason}")
+        _apply_rig_levels(presence.get("rig_levels", {}))
+        # QSY directly here (symmetric with fire_mission) — coming back from
+        # a VHF mission, the rig is on 145.090 and waiting for supervisor's
+        # qsy-band action alone left the rig stranded on VHF before JS8/VarAC
+        # came up. Daemon does the QSY; supervisor's qsy-band gets the same
+        # override as a belt-and-suspenders so both arrive at the same freq.
+        qsy_khz = presence.get("qsy_khz")
+        if qsy_khz:
+            try:
+                freq_hz = int(float(qsy_khz) * 1000)
+                ok, reason = rigctld_set_freq(freq_hz)
+                print(f"  QSY {freq_hz/1000:.1f} kHz (presence) — {'ok' if ok else 'FAILED'}: {reason}")
+                if not ok:
+                    # Abort: don't send start-mode to supervisor with a
+                    # half-configured rig. Run loop will retry next tick.
+                    return {"status": "error",
+                            "message": f"QSY failed ({reason}) — skipping start, retry next tick"}
+            except (TypeError, ValueError) as e:
+                print(f"  QSY skipped — bad qsy_khz={qsy_khz!r}: {e}")
+
+    params = {}
+    if used_memory:
+        params["skip_qsy"] = True
+    else:
+        qsy_khz = presence.get("qsy_khz")
+        if qsy_khz:
+            params["qsy_khz_override"] = qsy_khz
+    # Forward the modem choice to the supervisor so param-mode presences
+    # (e.g. bbs-server with vara-hf / vara-fm / mercury / packet) resolve
+    # to the right modem config template. Plain modes that don't take a
+    # modem param ignore it harmlessly.
+    modem = presence.get("modem")
+    if modem:
+        params["modem"] = modem
+    cmd = {"cmd": "start-mode", "mode": presence["mode"]}
+    if params:
+        cmd["params"] = params
+    return send_supervisor(cmd, timeout=180.0)
+
+
+def stop_current() -> dict:
+    """Synchronously stop whatever mode is running (returns when teardown is done)."""
+    rigid = _RIG["ours_rig"] or _RIG["rigid"]
+    _RIG["ours_rig"] = ""; _RIG["ours_mode"] = ""
+    if not rigid:
+        return {"status": "ok", "message": "nothing of ours to stop"}
+    resp = send_supervisor({"cmd": "stop-pool", "rig": rigid}, timeout=60.0)
+    if resp.get("status") != "ok" and "not running" in (resp.get("message") or "").lower():
+        return {"status": "ok", "message": resp.get("message", "")}
+    return resp
+    return send_supervisor({"cmd": "stop"}, timeout=60.0)
+
+
+def supervisor_current_mode() -> str:
+    """Returns the mode-id currently running per the supervisor, or '' if none."""
+    resp = send_supervisor({"cmd": "status"}, timeout=10.0)
+    return resp.get("mode") or ""
+
+
+def supervisor_status_busy() -> tuple[str, bool]:
+    """Returns (current_mode, busy). `busy` is True when supervisor is mid-
+    teardown (stopping=True) OR mid-start (start_in_progress=True). Daemon
+    must NOT auto-pause while busy, because current_mode=='' is transient
+    during those windows and would otherwise look like "operator stopped
+    our presence" — triggering a spurious auto-pause toast right after the
+    daemon's own engagement-toast on rapid AUTOMATION-toggle clicks."""
+    resp = send_supervisor({"cmd": "status"}, timeout=10.0)
+    mode    = resp.get("mode") or ""
+    stopping = bool(resp.get("stopping"))
+    starting = bool(resp.get("start_in_progress"))
+    return mode, (stopping or starting)
+
+
+def _rigctld_cmd(sock, cmd: str) -> str:
+    sock.sendall((cmd + "\n").encode("ascii"))
+    resp = b""
+    while b"\n" not in resp and len(resp) < 256:
+        chunk = sock.recv(64)
+        if not chunk: break
+        resp += chunk
+    return resp.decode("ascii", errors="replace").strip()
+
+
+# Number of attempts and backoff for rigctld setter retries. On slow-serial
+# Yaesus the post-mission backlog (and potential rigctld restart) can hold
+# us off for 10-15s; 5 attempts at 3s backoff covers ~12s of congestion.
+# Good paths still complete on attempt 1 in <1s.
+RIGCTLD_MAX_ATTEMPTS = 5
+RIGCTLD_RETRY_BACKOFF_S = 3.0
+
+
+def _is_transient_rigctld_err(reason: str) -> bool:
+    """RPRT-level rejections (rig refused the command) are NOT retryable.
+    Transport-level failures (timeouts, connection refused) ARE retryable
+    because they typically mean rigctld is just momentarily congested.
+    """
+    return "unreachable" in reason or "timed out" in reason
+
+
+# ── Radio selection is mandatory (LiaisonOS 3.0 rig pool) ───────────────────
+# Every presence / Winlink mission must name its radio ("rig"). An entry with
+# no radio does NOTHING: no mode start, no QSY, no rig command - the operator
+# gets one desktop notification and decides. All rig commands below go to the
+# rigctld of the entry's OWN radio; the shared single-radio daemon on port
+# 4532 is never used by automation any more.
+_RIG = {"port": 0, "rigid": "", "ours_rig": "", "ours_mode": "", "flag": ""}
+
+_MODE_ALIAS = {"aprs-client": "yaac", "aprs-client-usb": "yaac",
+               "aprs-client-bt": "yaac", "yaac-bt": "yaac", "yaac-usb": "yaac"}
+
+
+def _same_mode(a: str, b: str) -> bool:
+    """Same mode, allowing for the supervisor's renamed mode ids."""
+    return bool(a) and bool(b) and _MODE_ALIAS.get(a, a) == _MODE_ALIAS.get(b, b)
+
+
+def _pool_now() -> dict:
+    return send_supervisor({"cmd": "pool-status"}, timeout=10.0).get("pool") or {}
+
+
+def _rig_taken(rigid: str, pool: dict = None) -> str:
+    """Mode an OPERATOR is running on this radio right now ('' if the radio is
+    free or is running our own presence)."""
+    ent = (pool if pool is not None else _pool_now()).get(rigid)
+    if not ent:
+        return ""
+    pm = ent.get("mode") or "?"
+    if rigid == _RIG["ours_rig"] and _same_mode(pm, _RIG["ours_mode"]):
+        return ""
+    return pm
+_NORIG_TOLD: set = set()
+
+
+def _rig_port(port: int) -> int:
+    """Port to talk to: an explicit per-radio port is kept; the old default
+    (4532) means 'the current entry's radio' - 0 when it has none."""
+    return _RIG["port"] if port == 4532 else port
+
+
+def _set_rig_target(entry) -> None:
+    """Point every following rig command at this entry's radio (or at nothing)."""
+    rigid = ((entry or {}).get("rig") or "") if isinstance(entry, dict) else ""
+    _RIG["rigid"] = rigid
+    _RIG["port"] = _pool_rig_rigctld_port(rigid) if rigid else 0
+
+
+def _entry_label(kind: str, e: dict) -> str:
+    if kind == "mission":
+        return "Mission '%s'" % e.get("name", "?")
+    return "Presence '%s' (%s)" % (e.get("mode", "?"), e.get("window", "?"))
+
+
+def _require_rig(missions: list, presences: list, today) -> tuple[list, list]:
+    """Drop every entry that names no radio and tell the operator once a day
+    per entry. bbs_publish missions go over telnet and need no radio."""
+    def keep(kind, e):
+        if not isinstance(e, dict):
+            return False
+        if kind == "mission" and e.get("type", "winlink") == "bbs_publish":
+            return True
+        if isinstance(e.get("rig"), str) and e["rig"].strip():
+            return True
+        key = (str(today), kind, e.get("name") or e.get("mode"), e.get("window"))
+        if key not in _NORIG_TOLD:
+            _NORIG_TOLD.add(key)
+            lbl = _entry_label(kind, e)
+            print(f"  {lbl}: NO RADIO selected - it will not run")
+            _notify("normal", "LiaisonOS Automation",
+                    f"{lbl} has no radio selected - it will NOT run.\n"
+                    "Open the Automation Editor and pick its radio.")
+        return False
+    return ([m for m in missions if keep("mission", m)],
+            [p for p in presences if keep("presence", p)])
+
+
+def rigctld_set_level(level: str, value: float,
+                      host: str = "127.0.0.1", port: int = 4532,
+                      timeout_s: float = 5.0) -> tuple[bool, str]:
+    """Set a Hamlib level (SQL, RF, MICGAIN, AGC, RFPOWER, ...) via rigctld.
+    value is the Hamlib normalized 0.0-1.0 range. Returns (ok, reason).
+    Retries transient transport errors with backoff.
+    """
+    port = _rig_port(port)
+    if not port:
+        return (False, "no radio selected for this entry")
+    last_reason = "no attempts"
+    for attempt in range(RIGCTLD_MAX_ATTEMPTS):
+        if attempt > 0:
+            time.sleep(RIGCTLD_RETRY_BACKOFF_S)
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout_s)
+            s.connect((host, port))
+            resp = _rigctld_cmd(s, f"L {level} {value}")
+            s.close()
+            if resp == "RPRT 0":
+                return (True, f"set {level}={value}")
+            return (False, f"rigctld rejected: {resp}")
+        except (OSError, socket.timeout) as e:
+            last_reason = f"rigctld unreachable: {e}"
+            continue
+    return (False, f"{last_reason} (after {RIGCTLD_MAX_ATTEMPTS} attempts)")
+
+
+def _apply_rig_levels(levels: dict) -> None:
+    """Apply each level via rigctld. Bad values get warned, not fatal —
+    operator can keep the schedule running even if one rig command fails.
+    """
+    if not isinstance(levels, dict):
+        return
+    for level, value in levels.items():
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            print(f"  Level {level}={value!r} — SKIPPED (not numeric)")
+            continue
+        ok, reason = rigctld_set_level(str(level), v)
+        print(f"  Level {level}={v} — {'ok' if ok else 'FAILED'}: {reason}")
+
+
+def rigctld_set_mode(mode: str, passband_hz: int = 0,
+                     host: str = "127.0.0.1", port: int = 4532,
+                     timeout_s: float = 10.0) -> tuple[bool, str]:
+    """Set rig mode via rigctld. Returns (ok, reason).
+    Common Hamlib mode names: PKTUSB (HF digital, e.g. JS8/VARA-HF),
+    FM-D (VHF packet on FT-897D, PKTFM on FT-991A — varies by backend),
+    USB, LSB, FM, AM, CW. passband_hz=0 = rig default for that mode.
+    If SET (M) returns RPRT 0 but readback (m) fails, trusts the SET.
+    """
+    port = _rig_port(port)
+    if not port:
+        return (False, "no radio selected for this entry")
+    last_reason = "no attempts"
+    for attempt in range(RIGCTLD_MAX_ATTEMPTS):
+        if attempt > 0:
+            print(f"    rigctld set_mode retry {attempt+1}/{RIGCTLD_MAX_ATTEMPTS} "
+                  f"(prev: {last_reason})")
+            time.sleep(RIGCTLD_RETRY_BACKOFF_S)
+        try:
+            t0 = time.monotonic()
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout_s)
+            s.connect((host, port))
+            set_resp = _rigctld_cmd(s, f"M {mode} {int(passband_hz)}")
+            if set_resp != "RPRT 0":
+                s.close()
+                return (False, f"rigctld rejected: {set_resp}")
+            # SET accepted. Try to verify, but if readback fails, trust SET.
+            try:
+                readback = _rigctld_cmd(s, "m")
+                s.close()
+                elapsed_ms = (time.monotonic() - t0) * 1000
+                actual_mode = readback.split()[0] if readback else ""
+                if actual_mode.upper() == mode.upper():
+                    return (True, f"verified {actual_mode} in {elapsed_ms:.0f}ms")
+                return (False, f"set ok but readback shows {actual_mode!r} (rig may not support {mode})")
+            except (OSError, socket.timeout) as ve:
+                s.close()
+                elapsed_ms = (time.monotonic() - t0) * 1000
+                return (True, f"set {mode} in {elapsed_ms:.0f}ms "
+                              f"(readback unverified: {ve})")
+        except (OSError, socket.timeout) as e:
+            last_reason = f"rigctld unreachable: {e}"
+            continue
+    return (False, f"{last_reason} (after {RIGCTLD_MAX_ATTEMPTS} attempts)")
+
+
+def rigctld_wait_ready(host: str = "127.0.0.1", port: int = 4532,
+                       total_timeout_s: float = 12.0,
+                       probe_interval_s: float = 0.5) -> bool:
+    """Poll rigctld until it accepts a quick probe, or give up.
+
+    After a mission cascade-stop the supervisor flushes a burst of rig
+    commands (PTT release, mode reset, etc.). On slow-serial Yaesus like
+    the FT-897D at 4800 baud, that backlog can hold rigctld's accept
+    loop busy for several seconds. The daemon's first QSY after the
+    mission ends sees a connect timeout even though rigctld is just
+    momentarily congested. This poll waits for it to clear.
+    """
+    port = _rig_port(port)
+    if not port:
+        return False
+    deadline = time.monotonic() + total_timeout_s
+    while time.monotonic() < deadline:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            s.connect((host, port))
+            s.sendall(b"f\n")           # cheapest get-freq probe
+            resp = s.recv(64)
+            s.close()
+            if resp:
+                return True
+        except (OSError, socket.timeout):
+            pass
+        time.sleep(probe_interval_s)
+    return False
+
+
+def rigctld_ensure_ready(host: str = "127.0.0.1", port: int = 4532) -> bool:
+    """Ensure rigctld is answering probes; if not, invoke the recovery
+    script and re-check. Returns True when rigctld is up AND responds
+    to a probe.
+
+    Behavior:
+      1. Poll rigctld for the full congestion-window (12s). If it
+         answers, done — this is the happy path for the "just slow"
+         case (FT-897D at 4800 baud right after a mission cascade-stop).
+      2. If it doesn't answer, run /opt/liaisonos/bin/li-rigctld-recover.
+         That script is the ONE authoritative recovery path — same one
+         mode_engine._restart_rigctld uses. It handles reset-failed,
+         stop, killall, wait-for-port-free, start, and verifies both
+         port bind AND rig response before returning 0.
+      3. Return True if the script exits 0, False otherwise. The
+         script's stderr contains diagnostic info for the caller to log.
+    """
+    port = _rig_port(port)
+    if not port:
+        return False
+    if rigctld_wait_ready(host=host, port=port, total_timeout_s=12.0):
+        return True
+
+    if port != 4532:
+        # A pool radio has its own rigctld; the recovery script restarts the
+        # SHARED single-radio daemon, which must not be touched from here.
+        print(f"  rigctld on port {port} unresponsive")
+        return False
+    print("  rigctld unresponsive — running li-rigctld-recover...")
+    try:
+        r = subprocess.run(
+            ["/opt/liaisonos/bin/li-rigctld-recover"],
+            timeout=30, capture_output=True, text=True,
+        )
+        if r.stderr:
+            for line in r.stderr.rstrip().splitlines():
+                print(f"  {line}")
+        return r.returncode == 0
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        print(f"  li-rigctld-recover invocation failed: {e}")
+        return False
+
+
+def rigctld_set_vfo(vfo: str, host: str = "127.0.0.1", port: int = 4532,
+                    timeout_s: float = 10.0) -> tuple[bool, str]:
+    """Switch the rig's active VFO (VFOA, VFOB, MEM) via rigctld.
+
+    Critical for the memory-channel trick on Yaesu rigs like the FT-897D:
+    the rig remembers per-memory whether the knob acts as SQL or RF-Gain,
+    so flipping V MEM / V VFOA effectively swaps the knob function without
+    operator touch. Retries transient transport errors with backoff.
+    """
+    port = _rig_port(port)
+    if not port:
+        return (False, "no radio selected for this entry")
+    last_reason = "no attempts"
+    for attempt in range(RIGCTLD_MAX_ATTEMPTS):
+        if attempt > 0:
+            print(f"    rigctld set_vfo retry {attempt+1}/{RIGCTLD_MAX_ATTEMPTS} "
+                  f"(prev: {last_reason})")
+            time.sleep(RIGCTLD_RETRY_BACKOFF_S)
+        try:
+            t0 = time.monotonic()
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout_s)
+            s.connect((host, port))
+            resp = _rigctld_cmd(s, f"V {vfo}")
+            s.close()
+            elapsed_ms = (time.monotonic() - t0) * 1000
+            if resp == "RPRT 0":
+                return (True, f"VFO {vfo} in {elapsed_ms:.0f}ms")
+            return (False, f"rigctld rejected: {resp}")
+        except (OSError, socket.timeout) as e:
+            last_reason = f"rigctld unreachable: {e}"
+            continue
+    return (False, f"{last_reason} (after {RIGCTLD_MAX_ATTEMPTS} attempts)")
+
+
+def rigctld_set_mem(channel: int, host: str = "127.0.0.1", port: int = 4532,
+                    timeout_s: float = 5.0) -> tuple[bool, str]:
+    """Recall a programmed memory channel via rigctld (E <n>). The rig
+    must already be in MEM mode (call rigctld_set_vfo('MEM') first).
+    Returns (ok, reason).
+    """
+    port = _rig_port(port)
+    if not port:
+        return (False, "no radio selected for this entry")
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(timeout_s)
+        s.connect((host, port))
+        resp = _rigctld_cmd(s, f"E {int(channel)}")
+        s.close()
+        if resp == "RPRT 0":
+            return (True, f"channel {channel}")
+        return (False, f"rigctld rejected: {resp}")
+    except (OSError, socket.timeout) as e:
+        return (False, f"rigctld unreachable: {e}")
+
+
+def _apply_rig_memory(entry: dict) -> bool:
+    """If `entry` (presence or mission) has `rig_memory` set, switch the rig
+    to MEM and recall that channel via rigctld. Returns True if memory mode
+    was applied — caller should then SKIP rig_mode / rig_bw / rig_levels /
+    qsy and pass `skip_qsy=true` to the supervisor so the chain's qsy-band
+    action doesn't kick the rig back to VFO.
+    """
+    ch = entry.get("rig_memory")
+    if ch is None:
+        return False
+    try:
+        ch_int = int(ch)
+    except (TypeError, ValueError):
+        print(f"  rig_memory={ch!r} — SKIPPED (not integer)")
+        return False
+    ok_v, reason_v = rigctld_set_vfo("MEM")
+    print(f"  Rig VFO MEM — {'ok' if ok_v else 'FAILED'}: {reason_v}")
+    ok_m, reason_m = rigctld_set_mem(ch_int)
+    print(f"  Rig memory ch {ch_int} — {'ok' if ok_m else 'FAILED'}: {reason_m}")
+    return True
+
+
+def rigctld_set_freq(freq_hz: int, host: str = "127.0.0.1",
+                     port: int = 4532, timeout_s: float = 10.0) -> tuple[bool, str]:
+    """QSY via rigctld. If the SET (F) returns RPRT 0, trust it — even if
+    the readback (f) times out due to FT-897D's slow 4800-baud CAT under
+    cumulative mission load. The rig has accepted and moved; we just can't
+    verify within socket timeout. Retries transient transport errors.
+    """
+    port = _rig_port(port)
+    if not port:
+        return (False, "no radio selected for this entry")
+    last_reason = "no attempts"
+    for attempt in range(RIGCTLD_MAX_ATTEMPTS):
+        if attempt > 0:
+            print(f"    rigctld set_freq retry {attempt+1}/{RIGCTLD_MAX_ATTEMPTS} "
+                  f"(prev: {last_reason})")
+            time.sleep(RIGCTLD_RETRY_BACKOFF_S)
+        try:
+            t0 = time.monotonic()
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(timeout_s)
+            s.connect((host, port))
+            set_resp = _rigctld_cmd(s, f"F {int(freq_hz)}")
+            if set_resp != "RPRT 0":
+                s.close()
+                return (False, f"rigctld rejected: {set_resp}")
+            # SET accepted. Try to verify, but if readback fails, trust SET.
+            try:
+                readback = _rigctld_cmd(s, "f")
+                s.close()
+                actual_hz = int(readback)
+                delta = abs(actual_hz - int(freq_hz))
+                elapsed_ms = (time.monotonic() - t0) * 1000
+                if delta > 1000:
+                    return (False,
+                            f"rig stayed at {actual_hz/1000:.1f} kHz "
+                            f"(target {freq_hz/1000:.1f} kHz) — rigctld probably "
+                            "in Dummy mode (wrong active radio?) or stuck")
+                return (True, f"verified {actual_hz/1000:.1f} kHz in {elapsed_ms:.0f}ms")
+            except (OSError, socket.timeout, ValueError) as ve:
+                # SET said RPRT 0, but readback failed. Trust the SET.
+                s.close()
+                elapsed_ms = (time.monotonic() - t0) * 1000
+                return (True, f"set {freq_hz/1000:.1f} kHz in {elapsed_ms:.0f}ms "
+                              f"(readback unverified: {ve})")
+        except (OSError, socket.timeout) as e:
+            last_reason = f"rigctld unreachable: {e}"
+            continue
+    return (False, f"{last_reason} (after {RIGCTLD_MAX_ATTEMPTS} attempts)")
+
+
+def wait_until_idle(timeout_sec: float = 15.0, poll: float = 0.3) -> bool:
+    """Poll supervisor until it's TRULY idle: mode cleared AND no stop
+    teardown in flight AND no start_mode in flight. Reading just `mode`
+    is not enough — supervisor sets mode=None at the start of teardown
+    but _stopping stays True until the finally block runs.
+    Returns True if truly-idle observed, False on timeout.
+    """
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        resp = send_supervisor({"cmd": "status"}, timeout=5.0)
+        mode = resp.get("mode") or ""
+        stopping = resp.get("stopping", False)
+        starting = resp.get("start_in_progress", False)
+        if not mode and not stopping and not starting:
+            return True
+        time.sleep(poll)
+    return False
+
+
+# ── Rig-sanity watchdog ─────────────────────────────────────────────────────
+# A wedged/garbled CAT link (e.g. a Digirig CP2102 that got stuck, cleared only
+# by a reboot/re-enumerate) can leave the rig on an absurd frequency — a x100
+# garble puts 14.078 MHz at ~140 kHz. Below the floor no ham operation is
+# possible, so we treat it as a wedged CAT: recover the link and re-QSY. This
+# is ADAPTER-AGNOSTIC (it watches the symptom, not the chip) and inert during
+# normal operation. Flip RIG_SANITY_WATCHDOG=False to disable without reverting.
+RIG_SANITY_WATCHDOG = True
+RIG_SANE_MIN_HZ = 1_500_000       # below 160m (1.8 MHz) → garbled read
+RIG_SANE_MAX_HZ = 500_000_000     # above any ham allocation → garbled read
+
+def rigctld_read_freq_hz(host: str = "127.0.0.1", port: int = 4532,
+                         timeout_s: float = 5.0):
+    """Read the current dial frequency (Hz) via rigctld 'f'. int or None."""
+    port = _rig_port(port)
+    if not port:
+        return None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(timeout_s)
+        s.connect((host, port))
+        s.sendall(b"f\n")
+        data = s.recv(64).decode("utf-8", errors="replace").strip()
+        s.close()
+        return int(data.splitlines()[0])
+    except (OSError, ValueError):
+        return None
+
+def _rig_sanity_pool(expected_khz) -> bool:
+    """Watchdog for the entry's own radio. Out-of-band read twice = wedged CAT:
+    tell the operator and re-tune once. It never restarts a rig daemon (the
+    old recovery restarted the shared one, which the pool does not use).
+    No radio selected -> nothing to watch."""
+    if not _RIG["port"]:
+        return False
+    hz = rigctld_read_freq_hz()
+    if hz is None or (RIG_SANE_MIN_HZ <= hz <= RIG_SANE_MAX_HZ):
+        return False
+    time.sleep(1.0)
+    hz2 = rigctld_read_freq_hz()
+    if hz2 is None or (RIG_SANE_MIN_HZ <= hz2 <= RIG_SANE_MAX_HZ):
+        return False
+    print(f"[watchdog] {_RIG['rigid']} reads {hz2/1000:.1f} kHz — OUT OF BAND")
+    _notify("critical", "LiaisonOS Automation",
+            f"CAT link looks wedged on {_RIG['rigid']} — it reads "
+            f"{hz2/1000:.1f} kHz (out of band).\nRe-tuning; if it stays wrong, "
+            "stop the mode and start it again.")
+    if expected_khz:
+        try:
+            okk, reason = rigctld_set_freq(int(float(expected_khz) * 1000))
+            print(f"  [watchdog] re-QSY {float(expected_khz):.1f} kHz — "
+                  f"{'ok' if okk else 'FAILED'}: {reason}")
+        except (TypeError, ValueError):
+            pass
+    return True
+
+
+def rig_sanity_check(expected_khz) -> bool:
+    """If rigctld reports an OUT-OF-BAND frequency (wedged CAT), recover the rig
+    link via li-rigctld-recover and re-QSY to expected_khz. Debounced with a
+    second read so a one-off transient garble (e.g. mid-poll) never disrupts a
+    healthy session. Returns True iff it acted."""
+    if not RIG_SANITY_WATCHDOG:
+        return False
+    return _rig_sanity_pool(expected_khz)
+    hz = rigctld_read_freq_hz()
+    if hz is None or (RIG_SANE_MIN_HZ <= hz <= RIG_SANE_MAX_HZ):
+        return False
+    # Confirm — don't disrupt a good session on a single transient bad read.
+    time.sleep(1.0)
+    hz2 = rigctld_read_freq_hz()
+    if hz2 is None or (RIG_SANE_MIN_HZ <= hz2 <= RIG_SANE_MAX_HZ):
+        return False
+    print(f"[watchdog] rig reads {hz2/1000:.1f} kHz — OUT OF BAND "
+          "(wedged CAT); recovering rig link")
+    _notify("critical", "LiaisonOS Automation",
+            f"CAT link wedged — rig read {hz2/1000:.1f} kHz (out of band). "
+            "Recovering the rig link and re-tuning.")
+    try:
+        r = subprocess.run(["/opt/liaisonos/bin/li-rigctld-recover", "--quiet"],
+                           timeout=30, capture_output=True, text=True)
+        recovered = (r.returncode == 0)
+        if r.stderr:
+            for line in r.stderr.rstrip().splitlines():
+                print(f"  [watchdog] {line}")
+    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        print(f"  [watchdog] li-rigctld-recover failed: {e}")
+        recovered = False
+    if recovered and expected_khz:
+        try:
+            okk, reason = rigctld_set_freq(int(float(expected_khz) * 1000))
+            print(f"  [watchdog] re-QSY {float(expected_khz):.1f} kHz — "
+                  f"{'ok' if okk else 'FAILED'}: {reason}")
+        except (TypeError, ValueError):
+            pass
+    return True
+
+
+def next_scheduled_event(missions: list, presences: list,
+                         now: datetime, fired_today: set) -> tuple | None:
+    """Return (when_dt, kind, name) for the next upcoming event today.
+    kind is "mission" or "presence". Returns None if nothing left today.
+    """
+    from datetime import timedelta as _td
+    candidates = []
+    today_short = WEEKDAY_SHORT[now.weekday()]
+
+    # Missions remaining today
+    for m in missions:
+        if not isinstance(m, dict): continue
+        name = m.get("name")
+        at   = m.get("at", "")
+        if not name or not RE_TIME.match(at): continue
+        if name in fired_today: continue
+        days = m.get("days", WEEKDAY_SHORT)
+        if today_short not in [str(d).lower() for d in days]: continue
+        h, mn = at.split(":")
+        m_dt = now.replace(hour=int(h), minute=int(mn), second=0, microsecond=0)
+        if m_dt <= now: continue
+        candidates.append((m_dt, "mission", name))
+
+    # Next presence transition (end of current window → start of next)
+    cur = _find_presence_for_time(presences, now)
+    if cur:
+        mtch = RE_WINDOW.match(cur.get("window", ""))
+        if mtch:
+            e_h = int(mtch.group(3))
+            e_m = int(mtch.group(4))
+            end_dt = now.replace(hour=e_h, minute=e_m, second=0, microsecond=0)
+            if end_dt <= now:
+                end_dt += _td(days=1)
+            after = end_dt + _td(minutes=1)
+            nxt = _find_presence_for_time(presences, after)
+            if nxt and nxt.get("mode") != cur.get("mode"):
+                candidates.append((after, "presence", nxt["mode"]))
+
+    if not candidates:
+        return None
+    candidates.sort()
+    return candidates[0]
+
+
+def _find_presence_for_time(presences: list, now: datetime) -> dict:
+    """Return the presence dict whose window covers `now`, or None."""
+    minute = now.hour * 60 + now.minute
+    for p in presences:
+        if not isinstance(p, dict):
+            continue
+        win = p.get("window", "")
+        m = RE_WINDOW.match(win)
+        if not m:
+            continue
+        s_min = int(m.group(1)) * 60 + int(m.group(2))
+        e_min = int(m.group(3)) * 60 + int(m.group(4))
+        if e_min >= s_min:
+            in_window = s_min <= minute <= e_min
+        else:                              # window wraps midnight
+            in_window = minute >= s_min or minute <= e_min
+        if in_window:
+            return p
+    return None
+
+
+# ── MissionBroadcaster UDP subscriber ────────────────────────────────────────
+# QtPatWinlink --auto-mission emits state events on UDP 127.0.0.1:7456 with
+# JSON {app, mission_id, kind:"state", state:"idle|connecting|active|complete|failed", ...}
+# We listen in a background thread and record the latest state per mission_id
+# so the run loop can distinguish a clean Complete from a Failed mission and
+# decide whether to invoke on_fail (retry_same / retry_alt) instead of moving on.
+_MISSION_STATES: dict[str, str] = {}
+_MISSION_STATES_LOCK = threading.Lock()
+MISSION_BROADCAST_PORT = 7456
+# Path li-automation mirrors every received UDP event to. li-listen, when
+# its bind to UDP 7456 fails (daemon already owns it), tails this file
+# instead. Keeps QtTerminal-spawned li-listen windows alive and informative.
+EVENT_MIRROR_PATH = "/tmp/li-automation-events.jsonl"
+_EVENT_MIRROR_LOCK = threading.Lock()
+# Soft cap to keep the mirror from growing unbounded across long runs.
+_EVENT_MIRROR_MAX_BYTES = 2 * 1024 * 1024
+
+
+def _mirror_event(raw_line: bytes) -> None:
+    """Append a raw UDP datagram (one JSON event) to EVENT_MIRROR_PATH.
+
+    Truncates the mirror file when it exceeds _EVENT_MIRROR_MAX_BYTES so a
+    long daemon run can't fill /tmp. Caller passes the raw bytes so the
+    line going to disk matches exactly what arrived on the wire.
+    """
+    with _EVENT_MIRROR_LOCK:
+        try:
+            if (os.path.exists(EVENT_MIRROR_PATH) and
+                    os.path.getsize(EVENT_MIRROR_PATH) > _EVENT_MIRROR_MAX_BYTES):
+                os.truncate(EVENT_MIRROR_PATH, 0)
+            with open(EVENT_MIRROR_PATH, "ab") as f:
+                f.write(raw_line.rstrip(b"\n") + b"\n")
+        except OSError:
+            pass    # mirror failure is non-fatal — daemon keeps running
+
+
+def _mission_state_listener() -> None:
+    """Daemon thread: bind UDP 7456, parse state events, update _MISSION_STATES,
+    AND mirror every datagram to EVENT_MIRROR_PATH so li-listen sidecar windows
+    can tail the file when they can't dual-bind UDP.
+    """
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(("127.0.0.1", MISSION_BROADCAST_PORT))
+    except OSError as e:
+        print(f"WARN: cannot bind UDP {MISSION_BROADCAST_PORT} for mission state "
+              f"tracking ({e}) — retry/on_fail won't work but daemon continues")
+        return
+    # Truncate the mirror file at daemon start so old events from a previous
+    # session don't confuse tailing li-listen processes.
+    try:
+        open(EVENT_MIRROR_PATH, "wb").close()
+    except OSError:
+        pass
+    while True:
+        try:
+            data, _ = s.recvfrom(8192)
+            _mirror_event(data)
+            msg = json.loads(data.decode("utf-8", errors="replace"))
+            if msg.get("kind") != "state":
+                continue
+            mid   = msg.get("mission_id", "")
+            state = msg.get("state", "")
+            if mid and state:
+                with _MISSION_STATES_LOCK:
+                    _MISSION_STATES[mid] = state
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            pass
+
+
+def _get_mission_state(mission_id: str) -> str:
+    with _MISSION_STATES_LOCK:
+        return _MISSION_STATES.get(mission_id, "")
+
+
+def _clear_mission_state(mission_id: str) -> None:
+    with _MISSION_STATES_LOCK:
+        _MISSION_STATES.pop(mission_id, None)
+
+
+def _record_mission_state(mission_id: str, state: str) -> None:
+    """Synthesize a mission-state entry. Used for bbs_publish missions
+    where the QtTermTCP exit code is the source of truth — its UDP feed
+    may be raced/dropped on fast-exit failures, so we write the terminal
+    state explicitly from the daemon side."""
+    with _MISSION_STATES_LOCK:
+        _MISSION_STATES[mission_id] = state
+
+
+def _notify(level: str, title: str, message: str) -> None:
+    """Surface a daemon error/warning to the desktop via notify-send.
+
+    Critical detail: when this daemon runs under `systemctl --user`, the
+    process environment is MINIMAL. DBUS_SESSION_BUS_ADDRESS and DISPLAY
+    are NOT inherited from the user's graphical session — so notify-send
+    has no idea where to send the notification and silently no-ops. We
+    set them explicitly here. Standard locations:
+      DBUS_SESSION_BUS_ADDRESS = unix:path=/run/user/<uid>/bus
+      DISPLAY                  = :0
+    These work for every systemd-managed user session on LiaisonOS.
+
+    level: "low" | "normal" | "critical" — maps to notify-send urgency.
+    """
+    icon_map = {
+        "low":      "dialog-information",
+        "normal":   "dialog-warning",
+        "critical": "dialog-error",
+    }
+    urgency_map = {"low": "low", "normal": "normal", "critical": "critical"}
+    env = os.environ.copy()
+    if "DBUS_SESSION_BUS_ADDRESS" not in env:
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path=/run/user/{os.getuid()}/bus"
+    env.setdefault("DISPLAY", ":0")
+    _dbg(f"notify({level}) DBUS={env['DBUS_SESSION_BUS_ADDRESS']} "
+         f"DISPLAY={env['DISPLAY']} title={title!r}")
+    try:
+        r = subprocess.Popen(
+            ["notify-send",
+             "-u", urgency_map.get(level, "normal"),
+             "-i", icon_map.get(level, "dialog-warning"),
+             title, message],
+            env=env,
+            stdout=subprocess.PIPE if DEBUG else subprocess.DEVNULL,
+            stderr=subprocess.PIPE if DEBUG else subprocess.DEVNULL)
+        if DEBUG:
+            try:
+                out, errout = r.communicate(timeout=2)
+                _dbg(f"notify-send rc={r.returncode} stdout={out!r} stderr={errout!r}")
+            except subprocess.TimeoutExpired:
+                _dbg("notify-send still running (probably persistent urgency)")
+    except FileNotFoundError:
+        _dbg("notify-send NOT installed — skipping")
+
+
+def _auto_pause(flag_path: str, reason: str, now: datetime) -> bool:
+    """Create the automation pause flag with a reason banner and fire a
+    desktop notification. The safety rule the daemon enforces: once a
+    human touches the rig (start a mode, stop our presence, etc.), the
+    daemon stays out of the way until the operator explicitly re-enables
+    via the QtDashboard toggle (which removes the flag file).
+
+    Returns True if the flag was created (or already existed), False on
+    a write error.
+    """
+    try:
+        os.makedirs(os.path.dirname(flag_path), exist_ok=True)
+        with open(flag_path, "w") as f:
+            f.write(f"auto-paused {now:%Y-%m-%d %H:%M:%S}\n")
+            f.write(f"reason: {reason}\n")
+            f.write("re-enable: toggle AUTOMATION in QtDashboard → TOOLS\n")
+        print(f"  → automation auto-paused, flag created: {flag_path}")
+        try:
+            subprocess.Popen(
+                ["notify-send", "-u", "normal", "-i", "dialog-information",
+                 "LiaisonOS Automation",
+                 f"Auto-paused: {reason}\n"
+                 "Re-enable from QtDashboard → TOOLS."],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except FileNotFoundError:
+            pass
+        return True
+    except OSError as e:
+        print(f"  WARN: could not write pause flag {flag_path}: {e}")
+        return False
+
+
+def _build_alt_mission(parent: dict, alt: dict, attempt: int, total: int) -> dict:
+    """Merge parent mission + alt-RMS overrides into a fresh mission dict.
+
+    The alt entry contributes rms + connect_url at minimum; optionally
+    overrides mode, rig_mode, rig_bw, rig_levels, rig_memory, timeout_min.
+    Anything not specified by the alt is inherited from the parent.
+    Mission name gets a "(alt N/M — RMS)" suffix so the UDP broadcast
+    keys are distinct per attempt — operator sees each try in li-listen.
+    """
+    out = dict(parent)
+    for k in ("rms", "connect_url", "mode", "rig_mode", "rig_bw",
+              "rig_levels", "rig_memory", "timeout_min",
+              # bbs_publish overrides — an alt that points to a different BBS
+              # may need its own credentials.
+              "bulletin_id", "user", "pwd", "callsign"):
+        if k in alt:
+            out[k] = alt[k]
+    # _proc is a runtime handle, never inherited by an alt mission.
+    out.pop("_proc", None)
+    rms_label = alt.get("rms", "?")
+    out["name"] = f"{parent['name']} (alt {attempt}/{total} — {rms_label})"
+    # Drop on_fail / alt_rms from the child so we don't recursively retry
+    # an alt — only the parent's retry policy drives the alt-list rotation.
+    out.pop("on_fail", None)
+    out.pop("alt_rms", None)
+    return out
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """Scheduler daemon. Each minute:
+      1. Reload schedule (live-edit friendly).
+      2. Reap any pending mission that the supervisor has finished.
+      3. Try to fire any mission whose 'at' matches now AND today's weekday.
+         - If a presence WE started is running, stop it first.
+         - If an OPERATOR-launched mode is running, skip (safety).
+      4. Otherwise, manage presence: start the one whose window covers now,
+         or swap to a new one on a window transition (only if we own the
+         currently running mode).
+    """
+    path = os.path.expanduser(args.file or DEFAULT_SCHEDULE)
+    if not os.path.isfile(path):
+        print(f"error: schedule not found: {path}", file=sys.stderr)
+        return 2
+
+    # Read the schedule's timezone preference. Ham radio is UTC universally,
+    # so we default to UTC if the field is absent. Operators who want naive
+    # local time can opt in with "timezone": "local". The choice is read
+    # once at daemon start; restart the service to change it. This MUST run
+    # before any local-state init that uses time_now() / date_today().
+    try:
+        with open(path) as f:
+            _initial_doc = json.load(f)
+        _tz_choice = (_initial_doc.get("timezone") or "UTC").strip().lower()
+    except (OSError, json.JSONDecodeError):
+        _tz_choice = "utc"
+    if _tz_choice not in ("utc", "local"):
+        print(f"WARN: unknown timezone {_tz_choice!r}, falling back to UTC")
+        _tz_choice = "utc"
+    USE_UTC = (_tz_choice == "utc")
+
+    def time_now() -> datetime:
+        """Daemon's clock. Returns naive datetime — UTC or local based on
+        the schedule's `timezone` field. ALL daemon comparisons MUST use
+        this, not datetime.now() directly, or the user's at/window times
+        get interpreted in the wrong zone. Uses tz-aware-then-strip pattern
+        to avoid Python 3.12+ DeprecationWarning on datetime.utcnow().
+        """
+        if USE_UTC:
+            return datetime.now(timezone.utc).replace(tzinfo=None)
+        return datetime.now()
+
+    def date_today() -> date:
+        return time_now().date()
+
+    # Mutable state tracking:
+    fired_today: set[str] = set()
+    # qsy_schedule events that have already fired today. Key is
+    # "<presence_window>|<at>" so the marker is stable across schedule
+    # reloads. Reset on day rollover (same as fired_today) and on daemon
+    # restart (in-memory). On startup we run a "catch-up" pass that picks
+    # the most-recent past entry and fires it, putting the rig where it
+    # should be NOW without replaying the day.
+    qsy_fired_today: set[str] = set()
+    today = date_today()
+    our_presence_mode: str = ""    # mode_id we last started as presence ("" = none / operator)
+    pending_mission: dict | None = None  # mission dict currently running
+    last_announced: tuple | None = None  # last "next up" tuple we printed
+    last_tick_dt: datetime = time_now()  # for catching missions across slow ticks
+    # Track the previous tick's paused state so we can detect the moment the
+    # operator engages automation (paused→unpaused). On that transition we
+    # surface a desktop toast naming what's about to happen — otherwise the
+    # operator stares at a silent dashboard for up to 60s before anything
+    # visible kicks off, and assumes the daemon is broken.
+    prev_paused: bool | None = None
+    # Timestamp of last engagement (paused→unpaused). All auto-pause checks
+    # are suppressed for ENGAGEMENT_GRACE_SECONDS after this — gives the
+    # supervisor a window to spawn the presence chain without the daemon
+    # misreading the transient empty-mode state as "operator intervention"
+    # and bouncing the flag back to paused. 30s covers slow-spawning chains
+    # (Wine VARA) without making real operator-stop detection sluggish.
+    last_engagement_dt: datetime | None = None
+    ENGAGEMENT_GRACE_SECONDS = 30
+    # Fast-retry interval while we owe a presence but haven't started it yet
+    # (operator engaged but start_presence failed — rigctld busy, supervisor
+    # rejected, QSY failed). Without this the next attempt waits a full minute
+    # which feels broken from the dashboard.
+    PRESENCE_RETRY_SECONDS = 5
+
+    print(f"li-automation run: {path}")
+    print(f"Daemon clock: {'UTC' if USE_UTC else 'LOCAL'}  "
+          f"(matches the time values in your schedule's `at` / `window` fields)")
+    print("Polling every minute. Ctrl-C to stop.")
+
+    # Start the UDP listener so we can detect mission Failed vs Complete
+    # — required for on_fail=retry_same / retry_alt to actually fire.
+    t = threading.Thread(target=_mission_state_listener, daemon=True)
+    t.start()
+    # Track the alt-rotation cursor per mission slot. Reset daily.
+    alt_cursor: dict[str, int] = {}
+
+    while True:
+        try:
+            now = time_now()
+
+            # ── New day → reset fired-today + alt cursors ────────────────────
+            if now.date() != today:
+                fired_today.clear()
+                alt_cursor.clear()
+                qsy_fired_today.clear()
+                today = now.date()
+                print(f"[{now:%Y-%m-%d %H:%M:%S}] New day — fired-today cleared")
+
+            # ── Reload schedule each tick (live edit friendly) ───────────────
+            try:
+                with open(path) as f:
+                    doc = json.load(f)
+            except (OSError, json.JSONDecodeError) as e:
+                print(f"[{now:%H:%M:%S}] WARN: cannot read schedule: {e}")
+                _notify("normal", "LiaisonOS Automation",
+                        f"Schedule file unreadable: {e}\nDaemon idle until fixed.")
+                time.sleep(60)
+                continue
+
+            missions  = doc.get("missions", []) or []
+            presences = doc.get("presence", []) or []
+            missions, presences = _require_rig(missions, presences, now.date())
+            override_flag = os.path.expanduser(
+                doc.get("override_flag", "~/.cache/liaisonos/automation-paused"))
+            paused = os.path.exists(override_flag)
+
+            expected_presence = _find_presence_for_time(presences, now)
+            expected_mode = expected_presence["mode"] if expected_presence else ""
+            _set_rig_target(expected_presence)
+            current_mode, sv_busy = supervisor_status_busy()
+            # A rig'd (pool) presence runs in the POOL, invisible to the legacy
+            # current_mode — surface it here so the reconcile treats it as
+            # running instead of restarting it every tick (flapping fix). Only
+            # when the expected presence names a rig; legacy presences unchanged.
+            if not current_mode and expected_presence and expected_presence.get("rig"):
+                _pstat = (send_supervisor({"cmd": "pool-status"}, timeout=10.0)
+                          .get("pool") or {})
+                if _pstat.get(expected_presence["rig"]):
+                    # Our presence's rig is busy in the pool → it IS running.
+                    # Report it as expected_mode so the reconcile adopts it
+                    # (no restart), robust to how the pool names the mode.
+                    current_mode = expected_mode
+
+            # Per-radio view (3.0): the only mode that concerns the presence
+            # logic below is the one on OUR presence radio. A mode the operator
+            # runs on ANOTHER radio is none of automation's business; a mode
+            # the operator starts on OUR radio shows up here under its own
+            # name, and the "operator launched ..." branch pauses automation.
+            _RIG["flag"] = override_flag
+            if not our_presence_mode:
+                _RIG["ours_rig"] = ""; _RIG["ours_mode"] = ""
+            elif not _RIG["ours_rig"]:
+                # adopted presence (daemon restarted while it was running)
+                _RIG["ours_rig"] = (expected_presence or {}).get("rig", "")
+                _RIG["ours_mode"] = our_presence_mode
+            _prig = _RIG["ours_rig"] or (expected_presence or {}).get("rig", "")
+            current_mode = ""
+            _pl = _pool_now()
+            if pending_mission and pending_mission.get("rig"):
+                # A mission is in flight: what matters is ITS radio. It is
+                # still running while that radio holds the mission's mode.
+                _ent = _pl.get(pending_mission["rig"])
+                if _ent and _same_mode(_ent.get("mode") or "", pending_mission["mode"]):
+                    current_mode = pending_mission["mode"]
+            elif _prig:
+                _ent = _pl.get(_prig)
+                if _ent:
+                    _pm = _ent.get("mode") or ""
+                    _mine = our_presence_mode or expected_mode
+                    current_mode = _mine if _same_mode(_pm, _mine) else _pm
+            # Same mode, but the new window is on a DIFFERENT radio: move it.
+            if (our_presence_mode and expected_presence and _RIG["ours_rig"]
+                    and expected_presence.get("rig") != _RIG["ours_rig"]
+                    and current_mode == our_presence_mode == expected_mode
+                    and not paused and not pending_mission):
+                print(f"[{now:%H:%M:%S}] Presence '{expected_mode}' moves from "
+                      f"{_RIG['ours_rig']} to {expected_presence.get('rig')}")
+                stop_current()
+                our_presence_mode = ""
+                current_mode = ""
+
+            _dbg(f"tick {now:%H:%M:%S} paused={paused} prev_paused={prev_paused} "
+                 f"expected_mode={expected_mode!r} current_mode={current_mode!r} "
+                 f"sv_busy={sv_busy} our_presence={our_presence_mode!r} "
+                 f"pending_mission={bool(pending_mission)} "
+                 f"fired_today={sorted(fired_today)}")
+
+            # Engagement toast: fires when automation becomes effective. Two
+            # paths: (a) operator toggles ON via QtDashboard / rm flag —
+            # paused goes True→False; (b) daemon STARTS with no flag —
+            # prev_paused is None on first tick. Both deserve a toast so
+            # the operator knows what's coming and doesn't think the
+            # silent 60s wait means the daemon is broken.
+            if not paused and prev_paused is not False:
+                trigger = "daemon start" if prev_paused is None else "operator engaged"
+                nxt_evt = next_scheduled_event(missions, presences, now, fired_today)
+                bits = []
+                if expected_mode:
+                    bits.append(f"Presence '{expected_mode}' starting within 1 min")
+                if nxt_evt:
+                    when, kind, name = nxt_evt
+                    mins = int((when - now).total_seconds() / 60)
+                    bits.append(f"Next {kind}: '{name}' at {when:%H:%M} (in {mins} min)")
+                if not bits:
+                    bits.append("Daemon armed — no scheduled events today")
+                _notify("low", "LiaisonOS Automation engaged",
+                        "\n".join(bits))
+                print(f"[{now:%H:%M:%S}] Automation engaged ({trigger}) — {bits[0]}")
+                # Snapshot the full state at engagement so the journal makes
+                # any subsequent "presence didn't start" failure self-evident.
+                print(f"  engage-state: expected_mode={expected_mode!r} "
+                      f"current_mode={current_mode!r} "
+                      f"our_presence={our_presence_mode!r} "
+                      f"sv_busy={sv_busy} "
+                      f"window={(expected_presence or {}).get('window','?')}")
+                # Drop stale presence ownership at the engagement edge.
+                # Without this, the DEFER branch (our_presence set + not
+                # current_mode + in_grace) swallows the start_presence call,
+                # then grace expires and we auto-pause with "operator stopped
+                # X" — making the operator click AUTOMATION twice. The
+                # operator's click IS the "I'm handing control back" signal,
+                # so any in-memory ownership from before the pause is moot.
+                if our_presence_mode and not current_mode:
+                    print(f"  engage: clearing stale our_presence={our_presence_mode!r} "
+                          f"(no mode running) so start_presence can fire this tick")
+                    our_presence_mode = ""
+                last_engagement_dt = now      # start grace window
+            prev_paused = paused
+
+            in_grace = (last_engagement_dt is not None and
+                        (now - last_engagement_dt).total_seconds()
+                        < ENGAGEMENT_GRACE_SECONDS)
+            _dbg(f"in_grace={in_grace}"
+                 + (f" ({(now - last_engagement_dt).total_seconds():.0f}s "
+                    f"of {ENGAGEMENT_GRACE_SECONDS}s)" if in_grace else ""))
+
+            # ── 1. Reap finished mission ─────────────────────────────────────
+            if pending_mission:
+                # Two completion-detection paths: the existing Winlink
+                # missions watch the supervisor's current_mode flip away
+                # from mission_mode; bbs_publish missions don't go through
+                # the supervisor at all, so we poll the Popen handle and
+                # synthesize an "ended" event when the process exits.
+                if pending_mission.get("type") == "bbs_publish":
+                    proc = pending_mission.get("_proc")
+                    mission_ended = (proc is None) or (proc.poll() is not None)
+                else:
+                    mission_mode = pending_mission["mode"]
+                    mission_ended = (current_mode != mission_mode)
+                if mission_ended:
+                    # Supervisor sets mode=None at the START of cascade-stop,
+                    # not the end. Wait for stopping=False + start_in_progress=False
+                    # before we touch rigctld for the presence restart — otherwise
+                    # our QSY races the supervisor's teardown commands on the
+                    # FT-897D's slow serial CAT and times out.
+                    # (bbs_publish doesn't engage the supervisor, so this
+                    # wait returns immediately for those.)
+                    ended_mission = pending_mission
+                    print(f"[{now:%H:%M:%S}] Mission '{ended_mission['name']}' "
+                          f"ended — waiting for supervisor teardown to finish…")
+                    if not wait_until_idle(timeout_sec=30.0):
+                        print("  WARN: supervisor still busy after 30s — "
+                              "proceeding anyway, may retry next tick")
+
+                    # For bbs_publish, the QtTermTCP exit code is the
+                    # primary truth (0 = sent + BID, 2-5 = failure modes).
+                    # The UDP feed records the same terminal state in
+                    # parallel, so retry_alt/notify keep working.
+                    if ended_mission.get("type") == "bbs_publish":
+                        proc = ended_mission.get("_proc")
+                        rc = proc.returncode if proc else -1
+                        print(f"  bbs_publish exit code: {rc}")
+                        if rc == 0:
+                            _record_mission_state(ended_mission["name"],
+                                                  "complete")
+                            # Wipe any in-flight retry cycle — content was
+                            # successfully delivered, the slot is done.
+                            bbs_publish_clear_retry(ended_mission["name"])
+                        else:
+                            _record_mission_state(ended_mission["name"],
+                                                  "failed")
+
+                    # Check the UDP-tracked terminal state to distinguish
+                    # Complete from Failed. Without this, on_fail can't fire
+                    # because the daemon doesn't know the mission failed.
+                    last_state = _get_mission_state(ended_mission["name"])
+                    print(f"  Mission terminal state: {last_state or 'unknown'}")
+
+                    # SUCCESS ends the cycle — always wipe any pending retry so a
+                    # leftover entry (with a now-past next_retry_at) can't keep
+                    # re-firing the mission with no delay. Previously only
+                    # bbs_publish cleared on success; winlink never did, so a
+                    # successful run left the retry armed and it looped forever.
+                    if last_state != "failed":
+                        bbs_publish_clear_retry(ended_mission.get(
+                            "_parent_name", ended_mission["name"]))
+
+                    # Determine if on_fail policy should fire a retry.
+                    # Only acts when state is explicitly "failed" — an
+                    # "unknown" state (no broadcast received) is treated
+                    # as success to avoid spurious retries on missions that
+                    # finished before the UDP listener bound, etc.
+                    retry_mission = None
+                    if last_state == "failed":
+                        # Look up the policy on the PARENT mission (alts
+                        # don't carry on_fail). The parent's name is the
+                        # base label — alt entries derive their name from it.
+                        parent_name = ended_mission.get("_parent_name",
+                                                       ended_mission["name"])
+                        parent = next((m for m in missions
+                                       if isinstance(m, dict)
+                                       and m.get("name") == parent_name), None)
+                        if parent:
+                            on_fail = parent.get("on_fail", "skip")
+                            if on_fail == "retry_alt":
+                                alts = parent.get("alt_rms", []) or []
+                                idx = alt_cursor.get(parent_name, 0)
+                                if idx < len(alts):
+                                    a = alts[idx]
+                                    retry_mission = _build_alt_mission(
+                                        parent, a, idx + 1, len(alts))
+                                    retry_mission["_parent_name"] = parent_name
+                                    alt_cursor[parent_name] = idx + 1
+                                    print(f"  retry_alt: trying alt "
+                                          f"{idx+1}/{len(alts)} — RMS "
+                                          f"{a.get('rms','?')}")
+                                else:
+                                    print(f"  retry_alt: exhausted all "
+                                          f"{len(alts)} alts — giving up")
+                                    _notify("critical",
+                                            "LiaisonOS Automation",
+                                            f"Mission '{parent_name}' "
+                                            f"FAILED — all {len(alts)} alt "
+                                            "RMS exhausted.")
+                            elif on_fail == "retry_same":
+                                # Delayed retry of the SAME mission/target,
+                                # honoring max_retries + retry_delay_min.
+                                # Implemented for BOTH bbs_publish and winlink;
+                                # the retry scheduler (section 1b) re-fires from
+                                # the persisted retry state.
+                                is_bbs = (parent.get("type") == "bbs_publish")
+                                max_r = int(parent.get("max_retries", 3))
+                                delay_min = int(
+                                    parent.get("retry_delay_min", 5))
+                                attempts = ended_mission.get(
+                                    "_retry_attempt", 0)
+                                if attempts <= 0:
+                                    # First failure of this slot — count the
+                                    # initial fire as attempt #1, so the next
+                                    # is #2.
+                                    attempts = 1
+                                # Failure detail for the editor's retry banner.
+                                # bbs has a Popen stderr; winlink's truth is the
+                                # UDP-tracked terminal state.
+                                if is_bbs:
+                                    last_err = (proc.stderr.read().decode(
+                                        "utf-8", errors="replace")[-200:]
+                                        if proc and proc.stderr
+                                        else f"exit {rc}")
+                                else:
+                                    last_err = ("winlink session failed "
+                                                f"(state={last_state or 'unknown'})")
+                                if attempts >= max_r:
+                                    # Retries exhausted — end the cycle.
+                                    bbs_publish_clear_retry(parent_name)
+                                    if is_bbs:
+                                        # BBS: disable the slot; operator must
+                                        # re-arm it from the Automation Editor.
+                                        bbs_publish_disable(
+                                            parent_name,
+                                            reason=f"max_retries ({max_r}) "
+                                                   "exhausted",
+                                            last_error=last_err,
+                                            attempts=attempts)
+                                        print(f"  retry_same: max_retries "
+                                              f"({max_r}) exhausted — "
+                                              "mission DISABLED")
+                                        _notify("critical",
+                                                "LiaisonOS Automation",
+                                                f"Mission '{parent_name}' "
+                                                f"disabled after {max_r} "
+                                                "failed retries. Re-arm "
+                                                "from Automation Editor.")
+                                    else:
+                                        # Winlink: give up THIS slot only. The
+                                        # supervisor teardown below returns us
+                                        # to the presence mode and the mission
+                                        # runs again at its next scheduled
+                                        # time/day — no permanent disable.
+                                        print(f"  retry_same: max_retries "
+                                              f"({max_r}) exhausted — giving "
+                                              "up this slot; will run again at "
+                                              "next scheduled time")
+                                        _notify("critical",
+                                                "LiaisonOS Automation",
+                                                f"Mission '{parent_name}' "
+                                                f"FAILED after {max_r} "
+                                                "attempts. Returning to "
+                                                "presence; will retry at its "
+                                                "next scheduled time.")
+                                else:
+                                    next_dt = now + timedelta(
+                                        minutes=delay_min)
+                                    bbs_publish_record_retry(
+                                        parent_name, attempts, next_dt,
+                                        last_err)
+                                    print(f"  retry_same: attempt "
+                                          f"{attempts}/{max_r} failed — "
+                                          f"next retry at "
+                                          f"{next_dt:%H:%M}")
+                        # Even when on_fail==skip (or no parent found),
+                        # the operator should know the mission failed.
+                        if retry_mission is None:
+                            _notify("normal", "LiaisonOS Automation",
+                                    f"Mission '{ended_mission['name']}' "
+                                    "FAILED.")
+
+                    # Clean state for the ended mission before reusing IDs.
+                    _clear_mission_state(ended_mission["name"])
+
+                    if retry_mission:
+                        # Fire the retry. Supervisor is idle (wait_until_idle
+                        # ran above), rigctld is free.
+                        print(f"  FIRE retry: {retry_mission['name']}")
+                        resp = fire_mission(retry_mission)
+                        if resp.get("status") == "ok":
+                            pending_mission = retry_mission
+                            current_mode = retry_mission["mode"]
+                        else:
+                            print(f"  retry supervisor: {resp.get('status')} "
+                                  f"— {resp.get('message','?')}")
+                            pending_mission = None
+                            current_mode = supervisor_current_mode()
+                    else:
+                        pending_mission = None
+                        current_mode = supervisor_current_mode()
+
+            today_short = WEEKDAY_SHORT[now.weekday()]
+
+            # ── 1b. Mission retry scheduler (bbs_publish + winlink) ───────────
+            # Pending retries (recorded by the on-fail handler) fire at their
+            # next_retry_at without waiting for the mission's normal 'at'
+            # time. This sits BEFORE the regular mission-firing loop so
+            # retries take priority over fresh slots.
+            if not paused and not pending_mission:
+                retry_state_now = _load_json_state(RETRY_STATE_PATH)
+                for retry_name, rs in list(retry_state_now.items()):
+                    try:
+                        nxt = datetime.fromisoformat(rs.get("next_retry_at",""))
+                    except ValueError:
+                        continue
+                    if now < nxt:
+                        continue
+                    parent = next((m for m in missions
+                                   if isinstance(m, dict)
+                                   and m.get("name") == retry_name), None)
+                    if not parent or parent.get("type", "winlink") \
+                            not in ("bbs_publish", "winlink"):
+                        # Mission was removed or retyped — drop the orphan.
+                        bbs_publish_clear_retry(retry_name)
+                        continue
+                    if parent.get("on_fail", "skip") != "retry_same":
+                        # The operator turned the retry feature OFF (or changed
+                        # it) on this mission. Honour the CURRENT config over the
+                        # saved state — otherwise a stale retry entry keeps
+                        # firing forever even though retries are no longer wanted.
+                        print(f"[{now:%H:%M:%S}] retry cleared: {retry_name} "
+                              "no longer has on_fail=retry_same — dropping stale retry")
+                        bbs_publish_clear_retry(retry_name)
+                        continue
+                    if bbs_publish_disabled(retry_name):
+                        bbs_publish_clear_retry(retry_name)
+                        continue
+                    is_bbs = (parent.get("type") == "bbs_publish")
+                    print(f"[{now:%H:%M:%S}] retry due: {retry_name} "
+                          f"(attempt {rs.get('attempts_so_far',0)+1})")
+
+                    # Winlink retries need the radio: stop our presence first,
+                    # exactly like a fresh slot (section 2). bbs_publish never
+                    # engages the supervisor, so it fires straight through. If
+                    # the operator owns the radio, defer — the retry stays
+                    # pending and we try again next tick.
+                    if not is_bbs and current_mode:
+                        if current_mode == our_presence_mode:
+                            print(f"  Stopping presence '{our_presence_mode}' "
+                                  "for retry")
+                            r = stop_current()
+                            if r.get("status") != "ok":
+                                print(f"  Stop failed: {r.get('message','?')} "
+                                      "— deferring retry to next tick")
+                                continue
+                            our_presence_mode = ""
+                            current_mode = ""
+                            if not wait_until_idle(timeout_sec=15.0):
+                                print("  Stop didn't reach idle in 15s — "
+                                      "deferring retry to next tick")
+                                continue
+                        else:
+                            print(f"  retry deferred — operator is in "
+                                  f"'{current_mode}'")
+                            continue
+
+                    print(f"  FIRE retry: {retry_name}")
+                    resp = fire_mission(parent)
+                    if resp.get("status") == "ok":
+                        pending_mission = dict(parent)
+                        # _retry_attempt carries the in-progress retry count
+                        # so the completion handler knows where in the cycle
+                        # we are without re-reading the state file.
+                        pending_mission["_retry_attempt"] = \
+                            rs.get("attempts_so_far", 0) + 1
+                        if is_bbs:
+                            pending_mission["_proc"] = resp.get("proc")
+                        else:
+                            current_mode = parent["mode"]
+                        break    # one retry per tick
+                    else:
+                        print(f"  retry spawn failed: {resp.get('message','?')}")
+
+            # ── 2. Mission firing ────────────────────────────────────────────
+            # Match missions whose 'at' time has been CROSSED since the
+            # last tick — not just "current minute equals at". Otherwise
+            # a slow tick (presence-start can take 60-90s) blows right
+            # past the slot and the mission is silently skipped.
+            if not paused and not pending_mission:
+                for m in missions:
+                    if not isinstance(m, dict): continue
+                    name = m.get("name")
+                    if not name or name in fired_today: continue
+                    at = m.get("at", "")
+                    if not RE_TIME.match(at): continue
+                    days = m.get("days", WEEKDAY_SHORT)
+                    if today_short not in [str(d).lower() for d in days]:
+                        continue
+                    h, mn = at.split(":")
+                    at_dt = now.replace(hour=int(h), minute=int(mn),
+                                         second=0, microsecond=0)
+                    # Fire if at_dt was crossed between last_tick_dt and now.
+                    if not (last_tick_dt < at_dt <= now):
+                        continue
+
+                    # bbs_publish gates — all silent skips, no toast spam.
+                    if m.get("type") == "bbs_publish":
+                        bid = m.get("bulletin_id", "")
+                        if bbs_publish_disabled(name):
+                            _dbg(f"slot {name}: mission disabled — skipping")
+                            fired_today.add(name)
+                            continue
+                        if not bbs_publish_bulletin_exists(bid):
+                            print(f"[{now:%H:%M:%S}] {name}: bulletin "
+                                  f"'{bid}' not in pending — slot skipped")
+                            fired_today.add(name)
+                            continue
+                        if bbs_publish_md5_already_sent(bid):
+                            print(f"[{now:%H:%M:%S}] {name}: bulletin "
+                                  f"'{bid}' MD5 matches last send — "
+                                  "content unchanged, skipping silently")
+                            fired_today.add(name)
+                            continue
+
+                    print(f"[{now:%H:%M:%S}] Mission slot: {name}")
+
+                    # If something is running, decide: stop or skip
+                    if current_mode:
+                        if current_mode == our_presence_mode:
+                            print(f"  Stopping our presence '{our_presence_mode}' "
+                                  f"to make room for mission")
+                            resp = stop_current()
+                            if resp.get("status") != "ok":
+                                print(f"  Stop failed: {resp.get('message','?')} — skipping")
+                                fired_today.add(name)
+                                continue
+                            our_presence_mode = ""
+                            current_mode = ""
+                            # Belt-and-suspenders: wait until supervisor
+                            # confirms idle before firing. Avoids the
+                            # "Mode '?' is still running" race seen when
+                            # stop's response races with cascade-stop
+                            # teardown.
+                            if not wait_until_idle(timeout_sec=15.0):
+                                print("  Stop didn't reach idle in 15s — skipping")
+                                fired_today.add(name)
+                                continue
+                        else:
+                            # Operator owns the radio — declined slot, don't
+                            # bombard them every minute. Mark as handled.
+                            print(f"  SKIPPED — operator is in '{current_mode}'")
+                            fired_today.add(name)
+                            continue  # don't break; check other missions same minute
+
+                    # Final supervisor state check before firing — useful
+                    # diagnostic when we get the "Mode '?'" error.
+                    pre_fire_mode = supervisor_current_mode()
+                    print(f"  pre-fire supervisor mode: '{pre_fire_mode or 'idle'}'")
+
+                    # Radio clear — fire
+                    print(f"  FIRE: {name}")
+                    resp = fire_mission(m)
+                    status = resp.get("status", "?")
+                    msg    = resp.get("message", "")
+                    if status == "ok":
+                        pending_mission = m
+                        # For bbs_publish missions, the Popen handle is the
+                        # only completion-detection channel — stash it on
+                        # the mission dict so the run-loop poller finds it
+                        # next tick.
+                        if m.get("type") == "bbs_publish":
+                            pending_mission["_proc"] = resp.get("proc")
+                            # No supervisor mode is engaged; keep
+                            # current_mode unchanged so presence tracking
+                            # isn't confused.
+                        else:
+                            current_mode = m["mode"]
+                        fired_today.add(name)
+                    else:
+                        # Don't mark fired_today on supervisor error —
+                        # otherwise next_scheduled_event hides the slot
+                        # and the operator thinks nothing's planned.
+                        print(f"  supervisor: {status}"
+                              + (f" — {msg}" if msg else ""))
+                    break  # one mission per tick regardless
+
+            # ── 3. Presence management (only when nothing mission-related) ───
+            if not paused and not pending_mission:
+                # Operator-stopped-our-presence: we had a presence running,
+                # nothing is running now, and we aren't between mission slots.
+                # → operator hit Stop. Auto-pause until they re-enable.
+                # SUPPRESSED when supervisor is mid-transition (stopping or
+                # start_in_progress): current_mode='' is transient during
+                # supervisor's own chain spawn / cascade-stop and would
+                # otherwise look like operator intervention. We just toggled
+                # AUTOMATION on and the supervisor is launching our presence
+                # right now — don't auto-pause the same instant we engaged.
+                if our_presence_mode and not current_mode and not sv_busy and not in_grace:
+                    print(f"[{now:%H:%M:%S}] Our presence '{our_presence_mode}' "
+                          f"is no longer running — operator stopped it")
+                    _auto_pause(override_flag,
+                                f"operator stopped '{our_presence_mode}'", now)
+                    our_presence_mode = ""
+                    paused = True
+                elif our_presence_mode and not current_mode and (sv_busy or in_grace):
+                    _dbg(f"presence empty — deferring auto-pause "
+                         f"(sv_busy={sv_busy} in_grace={in_grace})")
+                elif not current_mode and expected_mode:
+                    # Nothing running, expected presence has a slot — start it
+                    print(f"[{now:%H:%M:%S}] Starting presence '{expected_mode}' "
+                          f"(window {expected_presence.get('window','?')}) — "
+                          f"current_mode='' our_presence='' sv_busy={sv_busy} "
+                          f"in_grace={in_grace}")
+                    resp = start_presence(expected_presence)
+                    if resp.get("status") == "ok":
+                        our_presence_mode = expected_mode
+                        print(f"  presence '{expected_mode}' start accepted by supervisor")
+                    else:
+                        # Surface the failure to the operator — silent retries
+                        # left them clicking AUTOMATION on/off wondering why
+                        # nothing happened.
+                        reason = resp.get("message", "?")
+                        print(f"  presence start FAILED — {reason}")
+                        _notify("normal", "LiaisonOS Automation",
+                                f"Presence '{expected_mode}' did not start.\n"
+                                f"Reason: {reason}\n"
+                                f"Retrying every {PRESENCE_RETRY_SECONDS}s.")
+                elif current_mode and current_mode == our_presence_mode \
+                        and expected_mode and current_mode != expected_mode:
+                    # Window changed AND we own the current mode — swap
+                    print(f"[{now:%H:%M:%S}] Presence window changed: "
+                          f"swap '{current_mode}' → '{expected_mode}'")
+                    stop_current()
+                    our_presence_mode = ""
+                    resp = start_presence(expected_presence)
+                    if resp.get("status") == "ok":
+                        our_presence_mode = expected_mode
+                elif current_mode and current_mode == our_presence_mode \
+                        and expected_presence:
+                    # Rig-sanity watchdog: catch a wedged/garbled CAT that left
+                    # the rig out of band; recover + re-QSY. Runs ~once per idle
+                    # tick (≈1/min) so it adds negligible CAT load. If it acted,
+                    # skip the qsy_schedule this tick (it already re-QSY'd).
+                    if not rig_sanity_check(expected_presence.get("qsy_khz")):
+                        # We own the current presence and it matches the window —
+                        # check the qsy_schedule for events to fire.
+                        _process_qsy_schedule(
+                            expected_presence, now, last_tick_dt,
+                            qsy_fired_today, _dbg)
+                elif current_mode and current_mode == our_presence_mode \
+                        and not expected_presence:
+                    # Our presence window has ENDED and no other window covers
+                    # `now` (e.g. a single 13:00-23:59 window, or a gap between
+                    # windows). The swap branch above only fires when there's a
+                    # successor window; with none, nothing was stopping us and
+                    # the presence ran indefinitely. Stand down. This is a NORMAL
+                    # scheduled end — NOT operator intervention — so we do NOT
+                    # auto-pause: the daemon stays engaged and will start
+                    # presence again at the next window's start time.
+                    print(f"[{now:%H:%M:%S}] Presence window ended — stopping "
+                          f"'{our_presence_mode}' (no window covers "
+                          f"{now:%H:%M}); daemon stays engaged for the next window")
+                    stop_current()
+                    our_presence_mode = ""
+                elif current_mode and current_mode == expected_mode \
+                        and current_mode != our_presence_mode:
+                    # Supervisor is already running the mode we'd want to
+                    # start — ADOPT it instead of treating it as an operator
+                    # override. Reached when our in-memory state lost track
+                    # of ownership: editor "Save & restart" reload, daemon
+                    # crash-recovery, or manual `systemctl --user restart`.
+                    # Without this branch, the next tick after our 30s
+                    # engagement grace expires would auto-pause with the
+                    # bogus message "operator launched 'X'" — even though
+                    # WE started X before the restart.
+                    print(f"[{now:%H:%M:%S}] Adopting in-flight presence "
+                          f"'{current_mode}' — matches expected window "
+                          f"(daemon (re)started while presence was active)")
+                    our_presence_mode = current_mode
+                    # Also fire the QSY schedule for catch-up on the
+                    # adopted presence (otherwise scheduled QSY events
+                    # between restart and the first natural tick are lost).
+                    _process_qsy_schedule(
+                        expected_presence, now, last_tick_dt,
+                        qsy_fired_today, _dbg)
+                elif current_mode and current_mode != our_presence_mode \
+                        and not sv_busy and not in_grace:
+                    # Operator launched a mode we don't own → AUTO-PAUSE.
+                    # Once a human starts driving the rig, we stand down
+                    # until they explicitly hand control back via the
+                    # QtDashboard AUTOMATION toggle.
+                    # sv_busy gate: avoid catching the brief window where
+                    # the supervisor reports our newly-started mode-id but
+                    # our_presence_mode hasn't been set yet by start_presence
+                    # (between IPC send and IPC ok-return).
+                    if our_presence_mode:
+                        print(f"[{now:%H:%M:%S}] Operator took over with "
+                              f"'{current_mode}' (was running '{our_presence_mode}')")
+                    else:
+                        print(f"[{now:%H:%M:%S}] Operator started '{current_mode}'")
+                    _auto_pause(override_flag,
+                                f"operator launched '{current_mode}'", now)
+                    our_presence_mode = ""
+                    paused = True
+
+            # Announce next upcoming event (only when it changes — so the
+            # operator sees what's next without spamming every minute).
+            nxt = next_scheduled_event(missions, presences,
+                                       time_now(), fired_today)
+            if nxt != last_announced:
+                if nxt:
+                    when, kind, name = nxt
+                    mins = int((when - time_now()).total_seconds() / 60)
+                    print(f"  Next {kind}: '{name}' at {when:%H:%M}  "
+                          f"(in {mins} min)")
+                else:
+                    print("  Nothing else scheduled today.")
+                last_announced = nxt
+
+            # Update tick boundary BEFORE sleeping so next iteration knows
+            # which slots were already considered.
+            last_tick_dt = now
+            # Sleep strategy:
+            #   • If a mission is running → poll every 5s so the moment the
+            #     supervisor cascade-stops the chain we see it.
+            #   • Otherwise → sleep up to the top of the next minute, BUT
+            #     in 2s chunks while polling the pause flag. The moment the
+            #     operator toggles automation ON/OFF, we wake up and tick
+            #     immediately instead of making them wait up to 59s for the
+            #     engagement toast.
+            # Owe-a-presence detection: automation is engaged, the current
+            # window has an expected presence, and we haven't started it yet.
+            # Either start_presence failed this tick (rigctld busy, supervisor
+            # rejected) or in_grace deferred us. Either way we want to retry
+            # within seconds, not next minute — the operator just clicked
+            # AUTOMATION on the dashboard and expects sub-10s response.
+            owe_presence = (not paused
+                            and bool(expected_mode)
+                            and not our_presence_mode
+                            and not pending_mission)
+            if pending_mission:
+                time.sleep(5)
+            elif owe_presence:
+                _dbg(f"owe-presence retry in {PRESENCE_RETRY_SECONDS}s "
+                     f"(expected={expected_mode!r})")
+                slept = 0
+                while slept < PRESENCE_RETRY_SECONDS:
+                    time.sleep(1.0)
+                    slept += 1
+                    if os.path.exists(override_flag) != paused:
+                        _dbg(f"pause flag changed during owe-presence retry "
+                             f"(was paused={paused}, now {not paused}) — "
+                             f"breaking out after {slept}s")
+                        break
+            else:
+                target_seconds = max(1, 60 - time_now().second)
+                slept = 0
+                CHUNK = 2.0
+                while slept < target_seconds:
+                    time.sleep(min(CHUNK, target_seconds - slept))
+                    slept += CHUNK
+                    if os.path.exists(override_flag) != paused:
+                        _dbg(f"pause flag changed during sleep "
+                             f"(was paused={paused}, now {not paused}) — "
+                             f"breaking out after {slept:.0f}s of {target_seconds:.0f}s")
+                        break
+        except KeyboardInterrupt:
+            print("\nStopped.")
+            return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="li-automation",
+        description="LiaisonOS scheduled comms automation."
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_val = sub.add_parser("validate", help="Parse and validate a schedule JSON file.")
+    p_val.add_argument("file", nargs="?", default=None,
+                        help=f"schedule file (default: {DEFAULT_SCHEDULE})")
+    p_val.set_defaults(func=cmd_validate)
+
+    p_run = sub.add_parser("run", help="Run the scheduler daemon (polls every minute).")
+    p_run.add_argument("file", nargs="?", default=None,
+                        help=f"schedule file (default: {DEFAULT_SCHEDULE})")
+    p_run.add_argument("--debug", action="store_true",
+                        help="Verbose tick/decision/notify output (also: LI_DEBUG=1)")
+    p_run.set_defaults(func=cmd_run)
+
+    args = parser.parse_args()
+    global DEBUG
+    if getattr(args, "debug", False):
+        DEBUG = True
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

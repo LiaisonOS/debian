@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('drive_setup') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('drive_setup') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 4 {{ t('of') }} 8</div>
+    </div>
+    
+    {% if error_message %}
+    <div style="background: rgba(255, 100, 100, 0.15); border: 1px solid rgba(255, 100, 100, 0.4); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+        <strong style="color: #ff6b6b;">⚠️ {{ t('error') }}</strong><br>
+        <span style="color: #ffaaaa;">{{ error_message }}</span>
+    </div>
+    {% endif %}
+    
+    <form method="POST" id="driveForm">
+        <input type="hidden" name="usb_path" id="usb_path_input" value="">
+        
+        <div class="card">
+            <h2>{{ t('select_drive') }}</h2>
+            
+            <div class="drive-options">
+                <div class="drive-option" onclick="selectDriveType('local')">
+                    <input type="radio" name="drive_type" value="local" id="drive-local" style="display:none;" checked>
+                    <div class="icon">💾</div>
+                    <div class="title">{{ t('local_drive') }}</div>
+                    <div class="desc">{{ t('local_desc') }}</div>
+                </div>
+                
+                <div class="drive-option" onclick="selectDriveType('usb')">
+                    <input type="radio" name="drive_type" value="usb" id="drive-usb" style="display:none;">
+                    <div class="icon">🔌</div>
+                    <div class="title">{{ t('usb_drive') }}</div>
+                    <div class="desc">{{ t('usb_desc') }}</div>
+                </div>
+            </div>
+            
+            <div class="usb-select" id="usb-select">
+                <label>{{ t('select_usb') }}</label>
+                {% if drives %}
+                <div class="radio-list" style="margin-top: 10px;" id="usb-drive-list">
+                    {% for drive in drives %}
+                    <label class="radio-item" id="drive-item-{{ loop.index }}" 
+                           onclick="selectUsbDrive('{{ drive.path }}', this);">
+                        <span class="drive-check-icon" id="icon-{{ loop.index }}"></span>
+                        <div class="name">🔌 {{ drive.name }}</div>
+                        <div class="details">{{ drive.path }} {% if drive.size %}({{ drive.size }}){% endif %}</div>
+                    </label>
+                    {% endfor %}
+                </div>
+                
+                <div class="usb-status" id="usb-status">
+                    <span id="usb-status-text"></span>
+                    <span class="help-link" id="help-link" onclick="showHelpModal()" style="display:none;">{{ t('usb_how_to_fix') }}</span>
+                </div>
+                {% else %}
+                <p style="color: #ff6b6b; margin-top: 10px;">{{ t('no_usb') }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <a href="{{ url_for('internet_check') }}" class="btn btn-secondary">{{ t('back') }}</a>
+            <button type="submit" class="btn btn-primary" id="next-btn">{{ t('next') }}</button>
+        </div>
+    </form>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="help-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>🔧 {{ t('usb_help_title') }}</h3>
+            <button class="modal-close" onclick="hideHelpModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p><span class="step-num">1.</span> {{ t('usb_help_step1') }}</p>
+            <p><span class="step-num">2.</span> {{ t('usb_help_step2') }}</p>
+            <div class="command-box">
+                <code id="remount-command">sudo mount -o remount,rw /path/to/drive</code>
+                <button onclick="copyCommand()">📋 {{ t('usb_help_copy') }}</button>
+            </div>
+            <p><span class="step-num">3.</span> {{ t('usb_help_step3') }}</p>
+        </div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="btn btn-secondary" onclick="hideHelpModal()">{{ t('usb_help_close') }}</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentDriveType = 'local';
+    let usbValidated = false;
+    let validatedUsbPath = '';
+    
+    // Translations from server
+    const MESSAGES = {
+        checking: "{{ t('usb_checking') }}",
+        success: "{{ t('usb_write_ok') }}",
+        error: "{{ t('usb_read_only') }}",
+        copied: "{{ t('usb_help_copied') }}"
+    };
+    
+    let lastCheckedPath = '';
+    
+    function showHelpModal() {
+        // Update command with actual path
+        const cmd = 'sudo mount -o remount,rw ' + lastCheckedPath;
+        document.getElementById('remount-command').textContent = cmd;
+        document.getElementById('help-modal').classList.add('visible');
+    }
+    
+    function hideHelpModal() {
+        document.getElementById('help-modal').classList.remove('visible');
+    }
+    
+    function copyCommand() {
+        const cmd = document.getElementById('remount-command').textContent;
+        navigator.clipboard.writeText(cmd).then(() => {
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = '✓ ' + MESSAGES.copied;
+            setTimeout(() => { btn.textContent = originalText; }, 2000);
+        });
+    }
+    
+    function selectDriveType(type) {
+        currentDriveType = type;
+        
+        // Update UI
+        document.querySelectorAll('.drive-option').forEach(d => d.classList.remove('selected'));
+        document.getElementById('drive-' + type).checked = true;
+        document.getElementById('drive-' + type).closest('.drive-option').classList.add('selected');
+        document.getElementById('usb-select').classList.toggle('visible', type === 'usb');
+        
+        // Update button state
+        updateNextButton();
+    }
+    
+    async function selectUsbDrive(path, element) {
+        // Store path for help modal
+        lastCheckedPath = path;
+        
+        // Hide help link initially
+        document.getElementById('help-link').style.display = 'none';
+        
+        // Reset all drive items
+        document.querySelectorAll('.radio-item').forEach(item => {
+            item.classList.remove('selected', 'checking', 'validated', 'invalid');
+        });
+        document.querySelectorAll('.drive-check-icon').forEach(icon => {
+            icon.textContent = '';
+        });
+        
+        // Mark as checking
+        element.classList.add('selected', 'checking');
+        const iconEl = element.querySelector('.drive-check-icon');
+        iconEl.textContent = '⏳';
+        
+        // Show checking status
+        const statusEl = document.getElementById('usb-status');
+        const statusText = document.getElementById('usb-status-text');
+        statusEl.className = 'usb-status checking';
+        statusText.textContent = '⏳ ' + MESSAGES.checking;
+        
+        // Reset validation state
+        usbValidated = false;
+        validatedUsbPath = '';
+        document.getElementById('usb_path_input').value = '';
+        updateNextButton();
+        
+        try {
+            const response = await fetch('/api/drive/check', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({path: path})
+            });
+            const result = await response.json();
+            
+            element.classList.remove('checking');
+            
+            if (result.writable) {
+                // Success - drive is writable
+                element.classList.add('validated');
+                iconEl.textContent = '✓';
+                iconEl.style.color = 'var(--accent)';
+                
+                statusEl.className = 'usb-status success';
+                statusText.textContent = '✓ ' + MESSAGES.success;
+                
+                usbValidated = true;
+                validatedUsbPath = path;
+                document.getElementById('usb_path_input').value = path;
+            } else {
+                // Error - drive is read-only
+                element.classList.add('invalid');
+                element.classList.remove('selected');
+                iconEl.textContent = '🔒';
+                iconEl.style.color = '#ff6b6b';
+                
+                statusEl.className = 'usb-status error';
+                statusText.textContent = '🔒 ' + (result.error || MESSAGES.error);
+                
+                // Show help link
+                document.getElementById('help-link').style.display = 'inline';
+                
+                usbValidated = false;
+                validatedUsbPath = '';
+            }
+        } catch (e) {
+            // Network error
+            element.classList.remove('checking');
+            element.classList.add('invalid');
+            element.classList.remove('selected');
+            iconEl.textContent = '⚠️';
+            
+            statusEl.className = 'usb-status error';
+            statusText.textContent = '⚠️ Error checking drive: ' + e.message;
+            
+            usbValidated = false;
+            validatedUsbPath = '';
+        }
+        
+        updateNextButton();
+    }
+    
+    function updateNextButton() {
+        const nextBtn = document.getElementById('next-btn');
+        
+        if (currentDriveType === 'local') {
+            // Local drive always OK
+            nextBtn.disabled = false;
+            nextBtn.style.opacity = '1';
+        } else {
+            // USB requires validation
+            if (usbValidated && validatedUsbPath) {
+                nextBtn.disabled = false;
+                nextBtn.style.opacity = '1';
+            } else {
+                nextBtn.disabled = true;
+                nextBtn.style.opacity = '0.5';
+            }
+        }
+    }
+    
+    // Initialize
+    selectDriveType('local');
+</script>
+{% endblock %}

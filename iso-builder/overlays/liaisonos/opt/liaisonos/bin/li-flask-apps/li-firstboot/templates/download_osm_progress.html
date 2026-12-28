@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('download_osm') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('download_osm') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 6 {{ t('of') }} 8</div>
+    </div>
+    
+    <div class="card">
+        <h2>{{ t('downloading') }}</h2>
+        
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 0%"></div>
+            </div>
+            <div class="progress-text" id="progress-text">Starting...</div>
+        </div>
+        
+        <div class="status-list" id="status-list">
+            {% for item in regions %}
+            <div class="status-item pending" id="status-{{ loop.index }}">
+                <span class="icon">⏳</span>
+                <span>{{ item.split(':')[1].replace('-', ' ').title() }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="buttons">
+        <button class="btn btn-primary" id="next-btn" disabled>{{ t('next') }}</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const regions = {{ regions | tojson }};
+    let currentIndex = 0;
+    
+    async function downloadRegion(index) {
+        if (index >= regions.length) {
+            document.getElementById('progress-text').textContent = '{{ t("complete") }}!';
+            document.getElementById('next-btn').disabled = false;
+            document.getElementById('next-btn').onclick = () => window.location.href = '{{ url_for("download_wiki") }}';
+            return;
+        }
+        
+        const item = regions[index];
+        const [country, region] = item.split(':');
+        const statusEl = document.getElementById('status-' + (index + 1));
+        
+        statusEl.className = 'status-item active';
+        statusEl.querySelector('.icon').innerHTML = '<span class="spinner"></span>';
+        document.getElementById('progress-text').textContent = '{{ t("downloading") }}: ' + region.replace(/-/g, ' ');
+        
+        try {
+            const response = await fetch('/api/download/osm', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({region: region, country: country})
+            });
+            
+            const result = await response.json();
+            
+            if (result.success || result.skipped) {
+                statusEl.className = 'status-item done';
+                statusEl.querySelector('.icon').textContent = '✓';
+                if (result.skipped) {
+                    statusEl.innerHTML += ' <span style="color:#888;font-size:0.8rem">(exists)</span>';
+                }
+            } else {
+                statusEl.className = 'status-item error';
+                statusEl.querySelector('.icon').textContent = '✗';
+                const errorMsg = result.error || 'Download failed';
+                statusEl.innerHTML += ' <span style="color:#ff6b6b;font-size:0.8rem">(' + errorMsg + ')</span>';
+                console.error('OSM download error:', errorMsg);
+            }
+        } catch (e) {
+            statusEl.className = 'status-item error';
+            statusEl.querySelector('.icon').textContent = '✗';
+            statusEl.innerHTML += ' <span style="color:#ff6b6b;font-size:0.8rem">(Network: ' + e.message + ')</span>';
+        }
+        
+        const progress = ((index + 1) / regions.length) * 100;
+        document.getElementById('progress').style.width = progress + '%';
+        
+        downloadRegion(index + 1);
+    }
+    
+    // Start downloads
+    downloadRegion(0);
+</script>
+{% endblock %}

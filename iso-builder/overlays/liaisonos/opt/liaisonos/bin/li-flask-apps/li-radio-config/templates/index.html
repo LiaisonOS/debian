@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ asset_v }}">
+    <style>
+        /* Theme-follow: the active LiaisonOS theme's accent drives this app too. */
+        :root {
+            --accent-primary: {{ colors.accent }};
+            --accent-secondary: {{ colors.mid }};
+        }
+        /* Inline critical styles — WebKitGTK dark theme fix */
+        body { background: #1a1a1a !important; color: #e0e0e0 !important; }
+        ::selection { background: {{ colors.accent }} !important; color: #1a1a1a !important; }
+
+        .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-secondary); margin: 1.1rem 0 0.5rem; }
+
+        .radio-item {
+            display: flex; align-items: center; gap: 0.7rem;
+            background: #2d2d2d !important; color: #e0e0e0 !important;
+            border: 1px solid var(--border-color); border-left: 3px solid transparent;
+            border-radius: 8px; padding: 0.7rem 0.9rem; margin-bottom: 0.5rem;
+            cursor: pointer; transition: border-color .12s, background .12s;
+        }
+        .radio-item:hover { background: #343434 !important; border-left-color: var(--accent-primary); }
+        .radio-item * { color: inherit !important; }
+        .radio-item.active { background: color-mix(in srgb, {{ colors.accent }} 15%, #2d2d2d) !important;
+            border-left-color: var(--accent-primary); }
+        .radio-info { flex: 1 1 auto; min-width: 0; }
+        .radio-name { font-weight: 600; }
+        .radio-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.25rem;
+            font-size: 0.78rem; color: var(--text-secondary) !important; align-items: center; }
+        .chev { color: var(--text-muted) !important; font-size: 1.3rem; line-height: 1; }
+
+        .dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%;
+            background: #666; box-shadow: 0 0 0 2px #2d2d2d; }
+        .dot.on { background: var(--accent-success, #4ade80); }
+        .status-txt { font-size: 0.72rem; }
+        .radio-item.is-disabled .radio-name { opacity: 0.55; }
+        .en-btn { background: transparent; color: var(--text-primary, #e0e0e0);
+            border: 1px solid var(--accent-primary); border-radius: 4px;
+            padding: 4px 10px; font-size: 0.75rem; cursor: pointer; margin-right: 8px; }
+        .en-btn:hover { background: var(--accent-primary); color: #000; }
+        .status-txt.on { color: var(--accent-success, #4ade80) !important; }
+
+        /* Catalog picker */
+        .picker { background: #232323; border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 0.9rem; }
+        .picker-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; }
+        .picker-field { flex: 1 1 150px; min-width: 130px; }
+        .picker-field label { display: block; font-size: 0.72rem; color: var(--text-secondary);
+            margin-bottom: 0.25rem; }
+        /* Native-select dark fix — the PROVEN li- pattern. appearance:none +
+           background-color !important force WebKitGTK to use our colours (plain
+           `background` is ignored by the native widget → gray-on-white). The
+           `option` rules colour the OS popup; the chevron is redrawn in-theme. */
+        .picker select {
+            width: 100%; padding: 0.55rem 1.7rem 0.55rem 0.6rem; font-size: 0.9rem;
+            -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important;
+            background-color: #2d2d2d !important; color: #e0e0e0 !important;
+            border: 1px solid #888; border-radius: 6px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23{{ colors.accent[1:] }}' d='M6 8.5L1.5 4h9z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 8px center; background-size: 11px;
+        }
+        .picker select:focus { outline: none; border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px color-mix(in srgb, {{ colors.accent }} 22%, transparent); }
+        .picker select option { background: #2d2d2d !important; color: #e0e0e0 !important; }
+        .picker select option:checked { background: {{ colors.mid }} !important; color: #ffffff !important; }
+        .picker select:disabled { opacity: 0.5; }
+        .picker .btn { flex: 0 0 auto; }
+        .picker .btn:disabled { opacity: 0.45; cursor: default; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h1>{{ t.title }}</h1>
+                <p class="subtitle">{{ t.subtitle }}</p>
+            </div>
+            <div class="card-body">
+                <div class="toolbar">
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">
+                        {{ bound|length }} {{ t.my_radios|lower }}
+                    </span>
+                </div>
+
+                <!-- Catalog picker — the rest of the rigs, brand → model. -->
+                <div class="section-title">{{ t.add_radio }}</div>
+                <div class="picker">
+                    <div class="picker-row">
+                        <div class="picker-field">
+                            <label for="brandSel">{{ t.brand }}</label>
+                            <select id="brandSel" onchange="onBrand()">
+                                <option value="">{{ t.select_brand }}</option>
+                                {% for vendor in catalog.keys() %}
+                                <option value="{{ vendor }}">{{ vendor }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="picker-field">
+                            <label for="modelSel">{{ t.model_sel }}</label>
+                            <select id="modelSel" onchange="onModel()" disabled>
+                                <option value="">{{ t.select_model }}</option>
+                            </select>
+                        </div>
+                        <button id="openBtn" class="btn btn-primary" onclick="openRadio()" disabled>
+                            {{ t.open_radio }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bound rigs — USB-bound + BT-paired. Click a row to view/edit. -->
+                <div class="section-title">{{ t.my_radios }}</div>
+                {% if bound %}
+                <div class="radio-list">
+                    {% for radio in bound %}
+                    <div class="radio-item {% if radio.disabled %}is-disabled{% endif %}"
+                         onclick="location.href='/edit/{{ radio.filename }}'">
+                        <span class="dot {% if radio.present and not radio.disabled %}on{% endif %}"></span>
+                        <div class="radio-info">
+                            <div class="radio-name">
+                                {{ radio.data.vendor }} {{ radio.data.model }}
+                            </div>
+                            <div class="radio-meta">
+                                {% for band in radio.data.get('bands', []) %}
+                                <span class="band-badge band-{{ band|lower }}">{{ band }}</span>
+                                {% endfor %}
+                                <span class="conn-badge">{% if radio.kind == 'bt' %}{{ t.bt }}{% else %}{{ t.usb }}{% endif %}</span>
+                                <span class="status-txt {% if radio.present and not radio.disabled %}on{% endif %}">
+                                    {% if radio.disabled %}
+                                        {{ t.disabled }}
+                                        {% if radio.kind == 'bt' and radio.unbound %}
+                                            &middot; {{ t.not_bound_bt }}
+                                        {% elif radio.kind == 'bt' %}
+                                            &middot; {% if radio.present %}{{ t.paired }}{% else %}{{ t.not_paired }}{% endif %}
+                                        {% elif not radio.unbound %}
+                                            &middot; {% if radio.present %}{{ t.plugged_in }}{% else %}{{ t.not_plugged_in }}{% endif %}
+                                        {% endif %}
+                                    {% elif radio.unbound and radio.kind == 'bt' %}
+                                        {{ t.not_bound_bt }}
+                                    {% elif radio.unbound %}
+                                        {{ t.not_bound }}
+                                    {% elif radio.kind == 'bt' %}
+                                        {% if radio.present %}{{ t.paired }}{% else %}{{ t.not_paired }}{% endif %}
+                                    {% else %}
+                                        {% if radio.present %}{{ t.connected }}{% else %}{{ t.offline }}{% endif %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        {% if radio.custom %}
+                        <label class="toggle" style="margin-right:10px;" onclick="event.stopPropagation();"
+                               title="{{ t.radio_enabled }}">
+                            <input type="checkbox" {% if not radio.disabled %}checked{% endif %}
+                                   onchange="setEnabled({{ radio.filename|tojson|forceescape }}, this.checked, this)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        {% endif %}
+                        <span class="chev">&rsaquo;</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="no-data">{{ t.bound_none }}</p>
+                {% endif %}
+
+                <div class="toolbar" style="margin-top:1.2rem; justify-content:flex-end;">
+                    <a href="/new" class="btn btn-primary">+ {{ t.new_radio_template }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    var CATALOG = {{ catalog|tojson }};
+
+    // Enable / disable a saved radio. Enabling one disables the others bound to
+    // the same interface (one enabled per interface) - done by the server.
+    /* A refusal or an error is shown IN the page, in plain words - not in a
+       system box titled "JavaScript", which reads like a program fault. */
+    function showNotice(text) {
+        var n = document.getElementById('liNotice');
+        if (!n) {
+            n = document.createElement('div');
+            n.id = 'liNotice';
+            n.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;padding:12px 44px 12px 14px;' +
+                              'background:#3a1414;color:#ffd7d7;border:1px solid #cc4444;border-radius:6px;' +
+                              'font-size:14px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5);';
+            var x = document.createElement('span');
+            x.textContent = '\u2715';
+            x.style.cssText = 'position:absolute;right:14px;top:10px;cursor:pointer;font-size:16px;color:#ffd7d7;';
+            x.onclick = function () { n.style.display = 'none'; };
+            var t = document.createElement('span'); t.id = 'liNoticeText';
+            n.appendChild(t); n.appendChild(x);
+            document.body.appendChild(n);
+        }
+        document.getElementById('liNoticeText').textContent = text;
+        n.style.display = 'block';
+    }
+
+    /* While a switch is being applied the server first writes the radio's file
+       and only then answers. The live list (below) used to notice the change
+       in between and redraw the page - which cut the request off and showed a
+       false "error communicating with server". So: no redraw while a switch is
+       in progress, and no error message for a request cut by the page leaving. */
+    var liSwitching = false, liLeaving = false;
+    window.addEventListener('beforeunload', function () { liLeaving = true; });
+
+    function setEnabled(filename, enabled, sw) {
+        liSwitching = true;
+        fetch('/api/set-enabled', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({filename: filename, enabled: enabled})
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res.success) { window.location.reload(); }
+            else {
+                liSwitching = false;
+                if (sw) { sw.checked = !enabled; }   // refused: put the switch back
+                // Bound to a USB adapter that is not here, while another one IS
+                // connected: go to this radio's form, USB list highlighted.
+                if (res.rebind) { window.location.href = res.rebind; return; }
+                showNotice(res.error || 'Could not change the radio');
+            }
+        })
+        .catch(function () {
+            liSwitching = false;
+            if (liLeaving) { return; }               // the page is being redrawn: not an error
+            if (sw) { sw.checked = !enabled; }
+            showNotice('Radio Config did not answer (its program may have stopped). Close this window and open Radio Config again.');
+        });
+    }
+
+    function onBrand() {
+        var brand = document.getElementById('brandSel').value;
+        var modelSel = document.getElementById('modelSel');
+        modelSel.innerHTML = '<option value="">{{ t.select_model }}</option>';
+        if (brand && CATALOG[brand]) {
+            CATALOG[brand].forEach(function (m) {
+                var o = document.createElement('option');
+                o.value = m.filename;
+                o.textContent = m.model;
+                modelSel.appendChild(o);
+            });
+            modelSel.disabled = false;
+        } else {
+            modelSel.disabled = true;
+        }
+        onModel();
+    }
+
+    function onModel() {
+        document.getElementById('openBtn').disabled = !document.getElementById('modelSel').value;
+    }
+
+    function openRadio() {
+        var fn = document.getElementById('modelSel').value;
+        if (fn) location.href = '/edit/' + encodeURIComponent(fn);
+    }
+    
+    {% if auto_off %}showNotice({{ t.auto_off_notice.replace('{names}', auto_off)|tojson }});{% endif %}
+
+    /* Live list: ask every 3 s whether a radio was plugged, unplugged, paired
+       or switched; redraw the page only when something actually changed. */
+    (function () {
+        var shown = {{ list_state|tojson }};
+        setInterval(function () {
+            fetch('/api/list-state').then(function (r) { return r.json(); }).then(function (d) {
+                if (liSwitching) { return; }      // a switch is being applied: it redraws itself
+                if (d && typeof d.state === 'string' && d.state !== shown) { location.reload(); }
+            }).catch(function () {});
+        }, 3000);
+    })();
+</script>
+</body>
+</html>

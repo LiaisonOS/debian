@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LiaisonOS First Boot Setup
+Name[fr]=Configuration initiale LiaisonOS
+Comment=Initial configuration wizard for LiaisonOS
+Comment[fr]=Assistant de configuration initiale pour LiaisonOS
+Exec=/opt/liaisonos/bin/li-flask-apps/li-firstboot/li-firstboot.py
+Icon=/usr/share/pixmaps/emcomm-icon.png
+Terminal=false
+Categories=System;Settings;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

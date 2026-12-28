@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le Pool de radios — Une station, plusieurs postes — Blogue LiaisonOS</title>
+  <meta name="description" content="Comment LiaisonOS traite vos radios comme un pool : liez un poste, lancez un mode, et il est dirigé vers le bon poste automatiquement. Ce qui est livré et fonctionne dans la 3.0, y compris deux modes sur deux postes en même temps.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12); position: sticky; top: 0; background: rgba(12,22,27,0.96); backdrop-filter: blur(8px); z-index: 10; }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon { width: 32px; height: 32px; background: #123440; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(95,217,234,0.25); }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #5fd9ea; }
+    .lang-link { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid rgba(95,217,234,0.22); background: #123440; color: #5fd9ea; text-decoration: none; }
+    .lang-link:hover { background: #173e4c; }
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #36b5c6; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #5fd9ea; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #36b5c6; }
+    .article-tag { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: rgba(95,217,234,0.08); color: #5fd9ea; border: 1px solid rgba(95,217,234,0.2); }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #5fd9ea; }
+    .article-byline { font-size: 12px; color: #36b5c6; }
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+    h2 { font-size: 16px; font-weight: 500; color: #e6f4f9; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(95,217,234,0.1); }
+    h2 span { color: #5fd9ea; }
+    h3 { font-size: 14px; font-weight: 500; color: #bde6f0; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #98bfcc; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #36b5c6; text-decoration: none; }
+    a:hover { color: #5fd9ea; }
+    strong { color: #e6f4f9; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #98bfcc; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(95,217,234,0.1); margin: 2rem 0; }
+    .note { background: #11222a; border-left: 3px solid #5fd9ea; padding: 0.75rem 1rem; border-radius: 4px; font-size: 13px; color: #98bfcc; margin: 1rem 0; }
+    .note strong { color: #5fd9ea; }
+    .warn { background: #1a1a0f; border-left: 3px solid #e8c97d; padding: 0.75rem 1rem; border-radius: 4px; font-size: 13px; color: #98bfcc; margin: 1rem 0; }
+    .warn strong { color: #e8c97d; }
+    .flow { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 8px; padding: 1.25rem 1.5rem; margin: 1rem 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5fd9ea; line-height: 2; }
+    .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 1rem 0; }
+    .app-card { background: #11222a; border: 1px solid rgba(95,217,234,0.1); border-radius: 6px; padding: 0.6rem 0.9rem; }
+    .app-card-name { font-size: 13px; font-weight: 500; color: #e6f4f9; }
+    .app-card-desc { font-size: 11px; color: #679aa8; margin-top: 2px; }
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; }
+    footer a:hover { color: #5fd9ea; }
+    @media (max-width: 600px) { nav { padding: 0.875rem 1rem; } .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; } .article-title { font-size: 20px; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Accueil</a>
+    <a href="../download.html">Télécharger</a>
+    <a href="index.html" class="active">Blogue</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="liaisonos-radio-pool.html" class="lang-link">🇬🇧 EN</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Retour au blogue</a>
+  <div class="article-meta">
+    <span class="article-date">2026-12-28</span>
+    <span class="article-tag">Pool de radios</span>
+    <span class="article-tag">Multi-poste</span>
+    <span class="article-tag">3.0</span>
+  </div>
+  <h1 class="article-title">Le Pool de radios — <span>Une station, plusieurs postes</span></h1>
+  <p style="font-size:15px; color:#98bfcc; margin-bottom:0.3rem">LiaisonOS passe de &laquo; quelle radio est active ? &raquo; à un pool : vos radios configurées forment une ressource partagée, et lancer un mode lui remet le bon poste automatiquement. Voici ce qui est livré et fonctionne aujourd'hui dans la 3.0 — et vers où va le multi-poste.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 3.0</p>
+</div>
+
+<div class="article-body">
+
+  <h2>De la &laquo; radio active &raquo; au <span>pool</span></h2>
+  <p>La plupart des logiciels radio n'ont qu'une idée de votre station : une seule <em>radio active</em>. Vous la choisissez, tout l'utilise, et si vous voulez un autre poste vous allez changer le réglage. Ça marche très bien pour une radio — et ça s'effondre discrètement dès que vous en voulez deux.</p>
+  <p>LiaisonOS 3.0 repense la station comme un <strong>pool de postes</strong>. Vous <a href="liaisonos-radio-config_fr.html">liez chaque radio à son USB</a>, et dès lors elle est membre du pool — identifiée par son propre matériel, et non par un commutateur &laquo; radio courante &raquo;. Quand vous lancez un mode, le système le <strong>dirige</strong> vers un poste au lieu d'en supposer un.</p>
+
+  <h2>Ce qui est livré <span>aujourd'hui</span></h2>
+  <p>Dans la 3.0, le pool fonctionne avec <strong>un poste</strong>, et il fonctionne bien. Toute la chaîne marche de bout en bout :</p>
+  <div class="flow">
+Lier un poste (USB) ──► le poste rejoint le pool
+        │
+        ▼
+Lancer un mode (JS8Call, Pat/VARA, Mesh25, APRS…)
+        │
+        ├─ le pool résout un poste compatible
+        │
+        ▼
+Le mode tourne sur ce poste — commande + audio câblés automatiquement
+        │
+   (arrêter le mode) ──► le poste est de nouveau libre
+  </div>
+  <ul>
+    <li><strong>Liez une fois, lancez n'importe quoi.</strong> Une seule radio liée sert tous les modes — aucune configuration radio par mode.</li>
+    <li><strong>Conscient de la bande.</strong> Un mode qui a besoin de HF n'accepte qu'un poste HF ; un mode packet VHF veut un poste VHF. Le pool associe le mode à un poste qui peut réellement faire le travail.</li>
+    <li><strong>Libéré à l'arrêt.</strong> Fermez un mode et son poste revient au pool, prêt pour le suivant.</li>
+    <li><strong>Survit au redémarrage.</strong> La liaison est <a href="liaisonos-persistence_fr.html">persistée</a> et reconstruite au démarrage, donc le poste est prêt pour le pool avant que vous n'ouvriez quoi que ce soit.</li>
+  </ul>
+
+  <h2>Deux postes en <span>même temps</span></h2>
+  <p>La raison de construire un pool — plutôt qu'une meilleure &laquo; radio active &raquo; — c'est la <strong>simultanéité</strong> : deux modes sur deux postes en même temps. Imaginez une station de terrain faisant tourner <em>JS8Call sur 40&nbsp;m, poste A</em> et <em>FT8 sur 20&nbsp;m, poste B</em>, les deux en direct, les deux indépendants. C'est ce que fait le pool dans la 3.0 :</p>
+  <div class="app-grid">
+    <div class="app-card"><div class="app-card-name">Périphériques par poste</div><div class="app-card-desc">Chaque poste a son propre périphérique de commande + sa carte son, dérivés de sa liaison USB</div></div>
+    <div class="app-card"><div class="app-card-name">Dispatch par mode</div><div class="app-card-desc">Lancer un mode → le pool trouve un poste libre et compatible, et l'assigne</div></div>
+    <div class="app-card"><div class="app-card-name">Tableau de bord dispatcher</div><div class="app-card-desc">Cliquez un mode ; il tourne sur un poste libre. Fermez son application ; le poste est libéré</div></div>
+    <div class="app-card"><div class="app-card-name">Disponibilité, pas un bouton</div><div class="app-card-desc">&laquo; Disponible &raquo; = un poste sans mode dessus — suivi depuis la carte mode↔poste en direct</div></div>
+  </div>
+
+  <div class="warn"><strong>État honnête.</strong> Deux modes sur deux postes, c'est testé sur le terrain dans la 3.0, sur une station à deux radios : deux copies de WSJT-X, deux copies de JS8Call et deux réseaux Mesh25 distincts, chacun sur son propre poste avec ses propres réglages, journaux et historique. Les autres modes passent par le même dispatch, mais toutes les paires n'ont pas encore été lancées côte à côte. Une règle protège vos radios : un mode ne démarre que sur un poste dont les bandes le permettent — cochez HF, VHF ou UHF pour chaque radio dans Configuration Radio, et un mode qui demande une autre bande est refusé, avec la raison à l'écran.</div>
+
+  <h2>Pourquoi ça <span>compte</span></h2>
+  <p>Les stations EMCOMM grandissent. Vous commencez avec un poste HF ; vous ajoutez un HT VHF pour le packet local ; un jour il y a une deuxième radio HF pour une autre bande. Le modèle du pool fait que cette croissance n'est que &laquo; liez un autre poste &raquo; — pas de ré-architecture de votre station, pas de jonglage avec un réglage de radio active unique. Une station, autant de postes que vous en transportez, chacun faisant son travail.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#679aa8;">LiaisonOS 3.0 &middot; Guide rédigé par VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Québec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+#!/bin/bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : January 2026
+# Updated : January 2026 - Removed 15-min timer (bad for emergency/battery use)
+# Purpose : One-time user setup for persistence
+#
+# Save happens on SHUTDOWN only via system service emcomm-persistence-save.service
+#
+
+SETUP_FLAG="${HOME}/.config/liaisonos/.persistence-setup-complete"
+LEGACY_SETUP_FLAG="${HOME}/.config/liaisonos/.persistence-setup-complete"
+
+# Only run once. Honour the legacy flag too so existing users from
+# pre-2.3.4 don't get the welcome notification twice.
+if [[ -f "$SETUP_FLAG" ]] || [[ -f "$LEGACY_SETUP_FLAG" ]]; then
+    exit 0
+fi
+
+# Check if we're in a live session with USB persistence
+if /opt/liaisonos/bin/li-persistence/li-persistence-detect &>/dev/null; then
+    # Show notification that persistence is active
+    if command -v notify-send &>/dev/null; then
+        notify-send -i drive-removable-media \
+            "LiaisonOS" \
+            "USB persistence detected. Your config will be saved on shutdown."
+    fi
+fi
+
+# Mark as complete
+mkdir -p "$(dirname "$SETUP_FLAG")"
+touch "$SETUP_FLAG"

@@ -1,0 +1,27 @@
+{
+  "id": "icom-ic705",
+  "vendor": "Icom",
+  "model": "IC-705",
+  "bands": [
+    "HF",
+    "VHF",
+    "UHF"
+  ],
+  "rigctrl": {
+    "id": "3085",
+    "baud": "9600",
+    "ptt": "RIG"
+  },
+  "varafm": {
+    "rig": "135",
+    "pttPort": "COM10",
+    "catPort": "COM10",
+    "pttVia": "1",
+    "baud": "19200",
+    "dtr": "0",
+    "rts": "0"
+  },
+  "notes": [
+    "Enable GPS: [MENU] > [SET] > [Connectors] > [USB (B) Function] > GPS Out = ON"
+  ]
+}

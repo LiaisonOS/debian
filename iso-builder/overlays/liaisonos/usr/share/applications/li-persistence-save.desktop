@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Save Config to USB
+Name[fr]=Sauvegarder Config sur USB
+Comment=Save your LiaisonOS configuration to USB drive
+Comment[fr]=Sauvegarder votre configuration LiaisonOS sur clé USB
+Exec=/opt/liaisonos/bin/li-persistence/li-persistence-gui save
+Icon=drive-removable-media
+Terminal=false
+Categories=Utility;
+Keywords=save;backup;config;usb;

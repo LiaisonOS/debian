@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================================
 # Remove PipeWire PulseAudio layer
-# emcomm-tools uses ALSA directly for all audio (digital modes, Wine/VARA)
+# liaisonos uses ALSA directly for all audio (digital modes, Wine/VARA)
 # PipeWire intercepts audio devices and prevents direct ALSA access
 # ============================================================================
 echo "Removing PulseAudio and PipeWire..."

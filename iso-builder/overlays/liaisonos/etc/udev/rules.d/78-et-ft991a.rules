@@ -1,0 +1,27 @@
+# Author   : Gaston Gonzalez
+# Date     : 8 December 2024
+# Purpose  : udev rules for the Yaesu FT-991A via native USB
+#
+# Preconditions:
+# 1. Yaesu FT-991A is selected via et-radio
+# 2. Yaesu FT-991A is powered on and connected via USB cable
+#
+# Postconditions:
+# 1. /dev/et-cat created
+# 2. /dev/et-audio created
+# 3. rigctld is started
+# 
+# CAUTION: The FT-991A is an experimental device that may impact the stability of the platform and may
+#          not work 100% of the time. This device support is best effort only.
+
+# Tag the first serial interface (Enhanced = CAT control) as FT-991A.
+# bInterfaceNumber 00 is the Enhanced COM port on CP2105.
+# The second serial interface (Standard) must not become /dev/et-cat.
+
+# CAT control device will only match if PROGRAM above matches (exit status=0)
+SUBSYSTEM=="tty", ENV{ET_DEVICE}=="FT-991A", \
+    ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea70", \
+    ACTION=="add", \
+    ENV{ET_SUBDEVICE}="CAT", GROUP="dialout", MODE="0660"
+
+# Audio device will only match if PROGRAM above matches (exit status=0)

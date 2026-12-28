@@ -9,13 +9,13 @@
 
 set -e
 
-echo "[9100-install-auto-scale] Installing et-auto-scale..."
+echo "[9100-install-auto-scale] Installing li-auto-scale..."
 
 # Ensure scripts are executable by all users (not just root)
-chmod 755 /opt/emcomm-tools/bin/et-auto-scale
-chmod 755 /opt/emcomm-tools/bin/et-auto-scale-once
+chmod 755 /opt/liaisonos/bin/li-auto-scale
+chmod 755 /opt/liaisonos/bin/li-auto-scale-once
 
-chmod 644 /etc/skel/.config/autostart/et-auto-scale.desktop
-chmod 644 /etc/xdg/autostart/et-auto-scale.desktop
+chmod 644 /etc/skel/.config/autostart/li-auto-scale.desktop
+chmod 644 /etc/xdg/autostart/li-auto-scale.desktop
 
 echo "[9100-install-auto-scale] Installation complete"

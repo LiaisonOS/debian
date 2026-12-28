@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QtTermTCP
+Comment=Packet BBS Terminal Client
+Exec=/usr/local/bin/QtTermTCP
+Icon=/usr/share/pixmaps/LiaisonOS-Generic-App-128.png
+Categories=HamRadio;
+Terminal=false

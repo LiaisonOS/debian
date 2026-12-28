@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Repeater Directory
+Exec=python3 /opt/liaisonos/bin/li-flask-apps/li-repeater/li-repeater.py
+Icon=/usr/share/pixmaps/LiaisonOS-Repeater-128.png
+Terminal=false

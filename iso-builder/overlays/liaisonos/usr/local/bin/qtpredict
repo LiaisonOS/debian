@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# QtPredict launcher — ensures the offline map tile server is up, then runs the app.
+TILES="$HOME/.local/share/liaisonos/mbtileserver/tilesets"
+if ! ss -tlnH 2>/dev/null | grep -q ':1982 '; then
+  if command -v mbtileserver >/dev/null 2>&1 && ls "$TILES"/*.mbtiles >/dev/null 2>&1; then
+    mbtileserver --port 1982 -d "$TILES" --enable-fs-watch >/dev/null 2>&1 &
+  fi
+fi
+exec /usr/local/bin/QtPredict "$@"

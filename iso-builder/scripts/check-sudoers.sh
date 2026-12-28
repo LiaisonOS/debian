@@ -6,8 +6,8 @@
 #           and optionally sync missing files from personal to general
 #
 
-PERSONAL="/home/va2ops/emcomm-tools/overlays/et-v2-personal/overlay/etc/sudoers.d"
-GENERAL="/home/va2ops/emcomm-tools/overlays/et-v2-general/overlay/etc/sudoers.d"
+PERSONAL="/home/va2ops/liaisonos/overlays/et-v2-personal/overlay/etc/sudoers.d"
+GENERAL="/home/va2ops/liaisonos/overlays/et-v2-general/overlay/etc/sudoers.d"
 
 echo "=== Sudoers diff: personal vs general ==="
 echo ""

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio Config — Bind Your Rig, Test It, Go — LiaisonOS Blog</title>
+  <meta name="description" content="The LiaisonOS 3.0 Radio Configuration editor: bind a radio to its USB port, test CAT and PTT on the exact rig you picked, and have it connected and mode-ready — surviving every reboot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: #0c161b; color: #e6f4f9; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 1px solid rgba(95,217,234,0.12);
+      position: sticky; top: 0; background: rgba(12,22,27,0.96);
+      backdrop-filter: blur(8px); z-index: 10;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #e6f4f9; }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: #123440; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(95,217,234,0.25);
+    }
+    .nav-logo-text { font-size: 15px; font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; }
+    .nav-links a { font-size: 13px; color: #98bfcc; text-decoration: none; transition: color 0.15s; }
+    .nav-links a:hover, .nav-links a.active { color: #5fd9ea; }
+    .lang-link {
+      font-size: 12px; padding: 3px 10px; border-radius: 4px;
+      border: 1px solid rgba(95,217,234,0.22); background: #123440;
+      color: #5fd9ea; text-decoration: none;
+    }
+    .lang-link:hover { background: #173e4c; }
+
+    .article-header { max-width: 720px; margin: 0 auto; padding: 3rem 2rem 1.5rem; }
+    .article-back { font-size: 12px; color: #36b5c6; text-decoration: none; display: inline-block; margin-bottom: 1.5rem; }
+    .article-back:hover { color: #5fd9ea; }
+    .article-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .article-date { font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #36b5c6; }
+    .article-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 20px;
+      background: rgba(95,217,234,0.08); color: #5fd9ea;
+      border: 1px solid rgba(95,217,234,0.2);
+    }
+    .article-title { font-size: 26px; font-weight: 500; line-height: 1.3; margin-bottom: 0.5rem; }
+    .article-title span { color: #5fd9ea; }
+    .article-byline { font-size: 12px; color: #36b5c6; }
+
+    .article-body { max-width: 720px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+    h2 { font-size: 16px; font-weight: 500; color: #e6f4f9; margin: 2rem 0 0.75rem;
+         padding-bottom: 0.4rem; border-bottom: 1px solid rgba(95,217,234,0.1); }
+    h2 span { color: #5fd9ea; }
+    h3 { font-size: 14px; font-weight: 500; color: #bde6f0; margin: 1.25rem 0 0.5rem; }
+    p { font-size: 14px; color: #98bfcc; line-height: 1.75; margin-bottom: 0.85rem; }
+    p:last-child { margin-bottom: 0; }
+    a { color: #36b5c6; text-decoration: none; }
+    a:hover { color: #5fd9ea; }
+    strong { color: #e6f4f9; font-weight: 500; }
+    ul, ol { margin: 0.5rem 0 0.85rem 1.25rem; }
+    li { font-size: 14px; color: #98bfcc; line-height: 1.75; }
+    hr { border: none; border-top: 1px solid rgba(95,217,234,0.1); margin: 2rem 0; }
+
+    .note {
+      background: #11222a; border-left: 3px solid #5fd9ea;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #98bfcc; margin: 1rem 0;
+    }
+    .note strong { color: #5fd9ea; }
+
+    .warn {
+      background: #1a1a0f; border-left: 3px solid #e8c97d;
+      padding: 0.75rem 1rem; border-radius: 4px;
+      font-size: 13px; color: #98bfcc; margin: 1rem 0;
+    }
+    .warn strong { color: #e8c97d; }
+
+    .flow {
+      background: #11222a; border: 1px solid rgba(95,217,234,0.1);
+      border-radius: 8px; padding: 1.25rem 1.5rem; margin: 1rem 0;
+      font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #5fd9ea;
+      line-height: 2;
+    }
+
+    .app-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px; margin: 1rem 0;
+    }
+    .app-card {
+      background: #11222a; border: 1px solid rgba(95,217,234,0.1);
+      border-radius: 6px; padding: 0.6rem 0.9rem;
+    }
+    .app-card-name { font-size: 13px; font-weight: 500; color: #e6f4f9; }
+    .app-card-desc { font-size: 11px; color: #679aa8; margin-top: 2px; }
+
+    footer { border-top: 1px solid rgba(95,217,234,0.1); padding: 1.5rem 2rem; text-align: center; font-size: 12px; color: #679aa8; }
+    footer a { color: #679aa8; }
+    footer a:hover { color: #5fd9ea; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1rem; }
+      .article-header, .article-body { padding-left: 1rem; padding-right: 1rem; }
+      .article-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="https://liaisonos.com">
+    <div class="nav-logo-icon">
+      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="10" stroke="#5fd9ea" stroke-width="1.5"/>
+        <path d="M9 14 L14 9 L19 14 L14 19 Z" fill="#5fd9ea" opacity="0.7"/>
+        <circle cx="14" cy="14" r="2.5" fill="#5fd9ea"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LiaisonOS</span>
+  </a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="../download.html">Download</a>
+    <a href="index.html" class="active">Blog</a>
+    <a href="https://va2ops.ca">VA2OPS</a>
+    <a href="liaisonos-radio-config_fr.html" class="lang-link">🇫🇷 FR</a>
+  </div>
+</nav>
+
+<div class="article-header">
+  <a class="article-back" href="index.html">← Back to Blog</a>
+  <div class="article-meta">
+    <span class="article-date">2026-12-28</span>
+    <span class="article-tag">Radio Config</span>
+    <span class="article-tag">USB Bind</span>
+    <span class="article-tag">3.0</span>
+  </div>
+  <h1 class="article-title">Radio Config — <span>Bind Your Rig, Test It, Go</span></h1>
+  <p style="font-size:15px; color:#98bfcc; margin-bottom:0.3rem">A radio is only useful once the computer knows exactly which USB port it lives on. In LiaisonOS 3.0 the Radio Configuration editor makes that one clean step — bind the rig to its USB, test CAT and PTT on that exact rig, and it is connected and ready for every mode.</p>
+  <p class="article-byline">Sylvain Deguire (VA2OPS) &middot; LiaisonOS 3.0</p>
+</div>
+
+<div class="article-body">
+
+  <h2>The <span>idea</span></h2>
+  <p>A ham station has a lot of USB cables. A CAT control cable, a sound device, maybe a GPS, maybe a second rig. The old pain was always the same: which <code>/dev/ttyUSB</code> is my radio today? Plug order changes it, a reboot changes it, adding a second adapter changes it. LiaisonOS 3.0 ends that guessing.</p>
+  <p>The <strong>Radio Configuration editor</strong> is one screen. You pick your radio, you tell it which USB device is that rig, you test it, and you save. From that moment the system knows your rig by its own identity — not by whatever port number it happened to land on — and every mode you launch finds it automatically.</p>
+
+  <h2>Bind the rig to its <span>USB</span></h2>
+  <p>Open Radio Config, choose your radio (or create one from the brand/model catalog), and in the <strong>USB Device</strong> list pick the physical device that is your rig. That is the bind: LiaisonOS remembers that radio by the adapter's stable identity, so it reconnects to the right port on any boot, in any plug order.</p>
+  <p>Two things the editor does for you here, both new in 3.0:</p>
+  <ul>
+    <li><strong>It hides USB devices already bound to another rig.</strong> If one adapter is your IC-7300, it will not appear in the picker for a second radio — you cannot accidentally point two rigs at the same cable.</li>
+    <li><strong>It keeps your choice.</strong> Save once; the binding is written to your radio profile and travels with your key.</li>
+  </ul>
+
+  <div class="note"><strong>De-binding is just as simple.</strong> Set the USB Device back to <em>— none —</em> and save. The rig is released — it drops out of the pool and no mode will claim it until you bind it again.</div>
+
+  <h2>&ldquo;Connected&rdquo; means <span>connected</span></h2>
+  <p>Every bound rig shows a status dot in the radio list. In 3.0 that dot tells the truth and only the truth: it is lit when the rig's bound USB is actually present on the machine, and dark when it is not. Unplug the cable and the rig goes to <em>not connected</em> on the spot. Plug it back and it returns. No stale state, no &ldquo;connected but nothing works.&rdquo;</p>
+  <p>Each radio also has an <strong>enabled</strong> switch, and it follows the same rule. A radio whose own device is not on this computer — the cable is unplugged, or the profile was saved at another station with a different adapter — is switched off as soon as Radio Config opens, and the list tells you which one. Its binding is kept. Plug the device in and switch the radio back on yourself; if the adapter here is a different one, switching it on takes you straight to its form with the USB Device list highlighted, so you pick the one that is connected. Nothing re-enables a radio on its own.</p>
+  <p>Two more things are in plain view in the form: the <strong>bands</strong> the radio may be used on (HF, VHF, UHF) — a mode that needs a band you did not tick refuses to start on that radio — and its <strong>audio levels</strong>, shown as the real numbers that are applied, with nothing hidden in a side script. If CAT will not answer, the <strong>Diagnostic report</strong> button writes what it found to a file in your Documents.</p>
+
+  <h2>Test CAT &amp; PTT — on the <span>right rig</span></h2>
+  <p>Before you ever start a mode, you can prove the radio works right from the editor — and the test runs against the exact rig you selected, not &ldquo;whatever is active.&rdquo;</p>
+  <ul>
+    <li><strong>Test CAT</strong> opens the selected rig's control link and reads back its dial frequency. If the number comes back, your cable, baud rate and Hamlib model are correct.</li>
+    <li><strong>Test PTT</strong> keys that same rig so you can confirm transmit. It is layered with safety — the button auto-releases, and a watchdog drops PTT no matter what — so a test can never leave a rig stuck on the air.</li>
+  </ul>
+  <p>Because both tests target the rig you picked, a multi-radio bench stays sane: testing rig B never keys rig A.</p>
+
+  <h2>It survives a <span>reboot</span></h2>
+  <p>This is the part that matters in the field. Your radio profile — including its USB binding — is saved to your DATA partition by <a href="liaisonos-persistence.html">persistence</a>. On the next boot, LiaisonOS restores that profile and rebuilds the rig's control device <em>before</em> you open anything. So after a Save &amp; Reboot the rig comes back <strong>connected and mode-ready</strong> — no re-selecting, no re-testing, no re-saving. You power on and you are on the air.</p>
+
+  <div class="flow">
+Bind rig ──► USB device chosen ──► Save
+                                     │
+                                     ▼
+                         rig CONNECTED + mode-ready
+                                     │
+                           Save &amp; Reboot
+                                     │
+                                     ▼
+          restore brings the profile back ──► control device rebuilt
+                                     │
+                                     ▼
+                     rig CONNECTED again — automatically
+  </div>
+
+  <h2>The flow end to <span>end</span></h2>
+  <p>Setting up a radio is now four clicks and one cable:</p>
+  <div class="app-grid">
+    <div class="app-card">
+      <div class="app-card-name">1 · Pick</div>
+      <div class="app-card-desc">Choose your radio from the catalog, or add a custom one</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">2 · Bind</div>
+      <div class="app-card-desc">Select the USB device that is this rig (bound ones are hidden)</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">3 · Test</div>
+      <div class="app-card-desc">CAT reads the frequency, PTT confirms transmit — on this rig</div>
+    </div>
+    <div class="app-card">
+      <div class="app-card-name">4 · Save</div>
+      <div class="app-card-desc">Connected, mode-ready, and persisted for every future boot</div>
+    </div>
+  </div>
+
+  <h2>What's <span>next</span></h2>
+  <p>Bind one radio and every mode uses it. Bind a second one and the per-rig identity described here becomes the <a href="liaisonos-radio-pool.html">Radio Pool</a>: two modes on two radios at once, each resolved to its own rig automatically. That works in 3.0 — the pool article says exactly what has been field-tested.</p>
+
+  <hr>
+  <p style="font-size:13px; color:#679aa8;">LiaisonOS 3.0 &middot; Guide written by VA2OPS</p>
+
+</div>
+
+<footer>
+  <p>LiaisonOS &middot; <a href="https://va2ops.ca">Sylvain Deguire (VA2OPS)</a> &middot; Quebec, Canada &middot; 73</p>
+</footer>
+
+</body>
+</html>

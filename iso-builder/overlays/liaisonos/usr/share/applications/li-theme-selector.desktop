@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LiaisonOS Theme
+Name[fr]=Thème LiaisonOS
+Comment=Choose the LiaisonOS color theme — dashboard, wallpaper, icons and taskbar
+Comment[fr]=Choisir le thème de couleur LiaisonOS — tableau de bord, fond d'écran, icônes et barre des tâches
+Exec=python3 /opt/liaisonos/bin/li-theme-selector/li-theme-selector.py
+Icon=/usr/share/pixmaps/LiaisonOS-Generic-App-128.png
+Terminal=false
+Categories=System;
+Keywords=theme;color;colour;appearance;olive;blue;bronze;red;silver;liaisonos;

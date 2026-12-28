@@ -103,9 +103,6 @@ npm
 gfortran
 
 # BBS Server dependencies (PostgreSQL, inetd)
-postgresql
-postgresql-contrib
-inetutils-inetd
 
 # Wine
 wine

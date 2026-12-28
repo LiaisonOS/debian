@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://liaisonos.com"><img src="https://img.shields.io/badge/Version-2.4.1-f59e0b?style=for-the-badge" alt="Version 2.4.1"></a>
+  <a href="https://liaisonos.com"><img src="https://img.shields.io/badge/Version-3.0-f59e0b?style=for-the-badge" alt="Version 3.0"></a>
   <a href="https://liaisonos.com/download"><img src="https://img.shields.io/badge/Download-ISO-22c55e?style=for-the-badge" alt="Download ISO"></a>
   <a href="https://opensource.org/licenses/MS-PL"><img src="https://img.shields.io/badge/License-Ms--PL-3b82f6?style=for-the-badge" alt="License Ms-PL"></a>
   <a href="https://va2ops.ca"><img src="https://img.shields.io/badge/Author-va2ops.ca-8b5cf6?style=for-the-badge" alt="Author"></a>
@@ -56,6 +56,59 @@
 </table>
 
 ---
+
+## ✨ What's New in 3.0
+
+### 📻 The Radio Pool — two radios, two modes, at the same time
+
+- **No more single "active radio"** — bind each rig to its own USB adapter and every mode runs on a radio that can do the job
+- **Field-tested two at a time** — two WSJT-X, two JS8Call and two separate Mesh25 nets, each with its own settings, logs and history
+- **A band rule that protects your radios** — tick HF, VHF or UHF for each radio; a mode that needs another band refuses to start on it and says why
+- **Mesh25, two nets on one computer** — each net keeps its own history, counters, map and tracking; mail is kept per callsign
+
+### 🎛️ Radio Config, rebuilt around the truth
+
+- **A radio is known by its adapter**, not by a port number that changes with the plug order
+- **"Connected" means connected** — a radio whose device is missing is switched off on the spot, and switching it back on leads you to the USB list to pick the one that is plugged in
+- **CAT and PTT tests run on the exact rig you selected** — testing one radio never keys another
+- **Audio levels in plain view** — the real numbers that are applied, with nothing hidden in a side script
+- **Diagnostic report button** — writes what it found to a file in your Documents, no terminal needed
+
+### 🧭 Your radio stays where you left it
+
+- **Starting a mode no longer moves the radio** — the VFO flip that sent FT-817/857/897-class rigs to another frequency at every mode start is gone
+- **The old automatic QSY at mode start is removed**
+- **Nothing starts by itself** — GPS no longer starts on its own; the GPS sync app now takes a USB GPS as well as your phone, when you ask
+- **Closing a mode** stops its application first and cleans up when it has really ended — no fixed waits
+
+### 📬 Winlink and beacons
+
+- **The Winlink station list opens filtered to the band your radio is on**
+- **APRS beacon app** — choosing Manual takes the position from your profile
+
+### 🗺️ Mesh25 desktop — download a map area for offline use
+
+- **New ⬇ Area button on the desktop Mesh25 map** (not in the Android app) — downloads every tile of the area on screen, from the current zoom in to the depth you choose, into the offline cache
+- **It tells you first** — the number of tiles and the time it will take are shown before the download starts
+- **Re-download view** — refreshes the tiles of the area on screen, even those already in the cache
+
+### 🔭 QtPredict — HF propagation, now a native app
+
+- **Rewritten as a native LiaisonOS application** — it opens at once instead of making you wait
+- **From and To your way** — a grid, coordinates, or find a US callsign or a city
+- **Circuit reliability for each band, hour by hour** — pick your power and mode, press Predict, and read the whole day at a glance, with the current UTC hour shown
+- **The path on the offline map** — same VOACAP engine underneath, no internet needed
+
+### 🎨 Ten themes, and a desktop that follows you
+
+- **A theme app restyles the whole desktop in one click** — Blue is the new default
+- **The dashboard is visible on every workspace**, and there are two workspaces by default
+- **Radio Config is on the taskbar**
+
+### 💾 A key that remembers more, and new names
+
+- **One set of JS8Call and WSJT-X settings per radio, and your contact logs**, are saved to your key — a bigger log is never replaced by a smaller one
+- **Tools move from the old `et-` names to `li-`** — the folder on your key becomes `li-config` at the first save, and an older key is restored as it is
 
 ## ✨ What's New in 2.4.1
 
@@ -172,7 +225,7 @@
 
 ## ✨ What's New in 2.3.7
 
-### 🤖 Autonomous Comms Automation — a first in the emcomm-tools community
+### 🤖 Autonomous Comms Automation
 
 - **New `li-automation` daemon** — runs scheduled Winlink check-ins and time-windowed presence modes (JS8, VarAC, BBS) without operator intervention
 - **JSON-driven schedule** in `~/.config/liaisonos/automation.json` (example in `~/Documents/automation.example.json` with all features covered + N0CALL placeholders)
@@ -426,13 +479,13 @@ New field logging application for Parks on the Air and Summits on the Air activa
 
 ## 📥 Quick Start
 
-1. **Download** the ISO from [SourceForge](https://sourceforge.net/projects/emcomm-tools/files/ISO/)
+1. **Download** the ISO from [liaisonos.com/download](https://liaisonos.com/download)
 2. **Write** to USB with [balenaEtcher](https://etcher.balena.io) or [Ventoy](https://ventoy.net)
 3. **Boot** from USB — select your language (FR/EN)
 4. **Configure** your callsign and radio
 5. **Operate** — select a mode from the dashboard and you're on the air
 
-> **Tip:** Use [Ventoy](https://ventoy.net) for multi-boot USB with a separate data partition for maps and Wikipedia files. See the [full README](https://sourceforge.net/projects/emcomm-tools/files/ISO/README.md) on SourceForge for the complete Ventoy guide.
+> **Tip:** Use [Ventoy](https://ventoy.net) for multi-boot USB with a separate data partition for maps and Wikipedia files. See the [Ventoy guide](https://liaisonos.com/blog/ventoy-usb-setup.html) for the complete setup.
 
 ---
 
@@ -476,7 +529,7 @@ The dashboard provides **16 one-click operational modes:**
 
 | | |
 |---|---|
-| 💾 **ISO Downloads** | [SourceForge](https://sourceforge.net/projects/emcomm-tools/files/ISO/) |
+| 💾 **ISO Downloads** | [liaisonos.com/download](https://liaisonos.com/download) |
 | 🐙 **GitHub** | [LiaisonOS/debian](https://github.com/liaisonos/debian/) |
 | 👤 **Maintainer** | [va2ops.ca](https://va2ops.ca) |
 | 📧 **Contact** | <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c5acaba3aa85a0a8a6aaa8a8e8b1aaaaa9b6eba6a4">[email&#160;protected]</a> |
@@ -494,10 +547,9 @@ The dashboard provides **16 one-click operational modes:**
 - **Martin F N Cooper** — Paracon
 - **David Freese (W1HKJ)** — fldigi
 - **Joe Taylor (K1JT) and the WSJT Development Team** — WSJT-X
-- **Gaston Gonzalez (KT7RUN)** — Initial fork from Original EmComm-Tools OS Community project
 
 ---
 
 ## 📄 License
 
-This project is a derivative work of EmComm-Tools OS Community, licensed under the **[Microsoft Public License (Ms-PL)](https://opensource.org/licenses/MS-PL)**. In compliance with Ms-PL Section 3(C), we retain all copyright, patent, trademark, and attribution notices from the origina
+LiaisonOS is licensed under the **[Microsoft Public License (Ms-PL)](https://opensource.org/licenses/MS-PL)**.

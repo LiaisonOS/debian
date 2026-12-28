@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('internet_check') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('download_maps_files') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 3 {{ t('of') }} 8</div>
+    </div>
+
+    <div class="card">
+        {% if has_internet %}
+        <div style="text-align: center; padding: 20px;">
+            <div style="font-size: 3rem; margin-bottom: 15px;">🌐</div>
+            <h2 style="color: var(--accent);">{{ t('internet_connected') }}</h2>
+            <p style="color: #ccc; margin-top: 10px;">
+                {{ t('internet_connected_msg') }}
+            </p>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 20px;">
+            <div style="font-size: 3rem; margin-bottom: 15px;">📡</div>
+            <h2 style="color: #ff6b6b;">{{ t('no_internet') }}</h2>
+            <p style="color: #ccc; margin-top: 10px;">
+                {{ t('no_internet_msg') }}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="buttons">
+        <a href="{{ url_for('radio_setup') }}" class="btn btn-secondary">{{ t('back') }}</a>
+        {% if has_internet %}
+        <a href="{{ url_for('drive_setup') }}" class="btn btn-primary">{{ t('next') }}</a>
+        {% else %}
+        <a href="{{ url_for('complete') }}" class="btn btn-secondary">{{ t('skip') }} →</a>
+        <a href="{{ url_for('internet_check') }}" class="btn btn-primary">{{ t('retry') }}</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

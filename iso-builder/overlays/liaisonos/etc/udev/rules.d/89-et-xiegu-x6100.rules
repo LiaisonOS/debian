@@ -1,0 +1,15 @@
+# Author   : Gaston Gonzalez
+# Date     : 5 October 2025
+# Purpose  : udev rules for the Xiegu X6100
+#
+# Preconditions:
+# 1. Xiegu X6100 connected via USB cable
+#
+# Postconditions:
+# 1. /dev/et-cat created
+# 2. rigctld is started
+# 3. /dev/et-audio created
+
+
+# This soundcard will collide with the DigiRig, so we need to ensure that this 
+# rule is ordered before it and that we guard the match with the PROGRAM check.

@@ -1,0 +1,1027 @@
+#!/bin/bash
+#
+# Author  : Sylvain Deguire (VA2OPS)
+# Date    : January 2026
+# Purpose : Restore LiaisonOS configs from USB persistence
+#
+
+SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+
+# Detect persistence location FIRST (needed for log file)
+PERSISTENCE_PATH=$("${SCRIPT_DIR}/li-persistence-detect" 2>/dev/null) || true
+
+# Setup logging to file
+LOG_FILE=""
+if [[ -n "$PERSISTENCE_PATH" ]]; then
+    LOG_FILE="${PERSISTENCE_PATH}/restore.log"
+fi
+
+log() {
+    local msg="[$(date '+%Y-%m-%d %H:%M:%S')] $1"
+    # Always write to log file if available
+    if [[ -n "$LOG_FILE" ]]; then
+        echo "$msg" >> "$LOG_FILE"
+    fi
+    # Always write to console for restore
+    echo "$msg"
+}
+
+error() {
+    log "ERROR: $1"
+    exit 1
+}
+
+# Start logging
+log "========================================"
+log "RESTORE STARTED"
+log "User: $(whoami)"
+log "HOME: $HOME"
+log "PWD: $(pwd)"
+log "Args: $*"
+log "========================================"
+
+# Check if running in live boot mode
+is_live_boot() {
+    # Debian live creates /run/live
+    [[ -d /run/live ]] && return 0
+    # Alternative: check if root is overlay/tmpfs
+    grep -q 'overlay / ' /proc/mounts 2>/dev/null && return 0
+    grep -q 'tmpfs / ' /proc/mounts 2>/dev/null && return 0
+    return 1
+}
+
+if [[ -z "$PERSISTENCE_PATH" ]]; then
+    error "No LiaisonOS persistence drive found (li-config or et-config folder). Please insert your USB drive."
+fi
+
+log "Found persistence at: ${PERSISTENCE_PATH}"
+
+# ===========================================================================
+# RESTORE FUNCTIONS
+# ===========================================================================
+
+restore_file() {
+    local src="$1"
+    local dest="$2"
+    local name="$3"
+    
+    if [[ -f "$src" ]]; then
+        mkdir -p "$(dirname "$dest")"
+        if cp "$src" "$dest" 2>&1; then
+            log "✓ Restored: $name"
+            return 0
+        else
+            log "✗ Failed to restore: $name"
+            return 1
+        fi
+    else
+        log "⏭ Skip (not found on USB): $name"
+    fi
+    return 1
+}
+
+merge_user_json() {
+    # Merge USB user.json with local, preserving sensitive fields like winlinkPasswd
+    local src="$1"   # USB version
+    local dest="$2"  # Local version
+    
+    log "Merging user.json..."
+    
+    if [[ ! -f "$src" ]]; then
+        log "No USB user.json to merge"
+        return 1
+    fi
+    
+    mkdir -p "$(dirname "$dest")"
+    
+    # If local doesn't exist, just copy
+    if [[ ! -f "$dest" ]]; then
+        cp "$src" "$dest"
+        log "✓ Restored: user.json (new)"
+        return 0
+    fi
+    
+    # Merge: USB values win, but preserve local winlinkPasswd if USB doesn't have it
+    local local_passwd=$(jq -r '.winlinkPasswd // empty' "$dest" 2>/dev/null)
+    local usb_passwd=$(jq -r '.winlinkPasswd // empty' "$src" 2>/dev/null)
+    
+    log "Local winlinkPasswd exists: $([[ -n "$local_passwd" ]] && echo yes || echo no)"
+    log "USB winlinkPasswd exists: $([[ -n "$usb_passwd" ]] && echo yes || echo no)"
+    
+    # Start with USB version
+    local merged=$(cat "$src")
+    
+    # If USB has no password but local does, preserve local password
+    if [[ -z "$usb_passwd" && -n "$local_passwd" ]]; then
+        merged=$(echo "$merged" | jq --arg pwd "$local_passwd" '. + {winlinkPasswd: $pwd}')
+        log "  → Preserved local Winlink password"
+    fi
+    
+    # Write merged result
+    echo "$merged" | jq '.' > "$dest"
+    log "✓ Restored: user.json (merged)"
+    return 0
+}
+
+restore_dir() {
+    local src="$1"
+    local dest="$2"
+    local name="$3"
+    
+    if [[ -d "$src" ]]; then
+        mkdir -p "$dest"
+        cp -r "$src"/* "$dest"/ 2>/dev/null || true
+        log "✓ Restored: $name"
+        return 0
+    else
+        log "⏭ Skip (not found on USB): $name"
+    fi
+    return 1
+}
+
+# ===========================================================================
+# FIREFOX FUNCTIONS
+# ===========================================================================
+
+# Find the default Firefox profile directory
+find_firefox_profile() {
+    local firefox_dir="${HOME}/.mozilla/firefox"
+    local profiles_ini="${firefox_dir}/profiles.ini"
+    local profile_path=""
+    
+    if [[ ! -d "$firefox_dir" ]]; then
+        return 1
+    fi
+    
+    # Method 1: Check [Install*] section in profiles.ini (most reliable for Firefox ESR)
+    if [[ -f "$profiles_ini" ]]; then
+        local install_default
+        install_default=$(grep -A2 '^\[Install' "$profiles_ini" 2>/dev/null | grep '^Default=' | head -1 | cut -d'=' -f2)
+        if [[ -n "$install_default" && -d "${firefox_dir}/${install_default}" ]]; then
+            profile_path="${firefox_dir}/${install_default}"
+        fi
+    fi
+    
+    # Method 2: Find profile with places.sqlite (actual user data)
+    if [[ -z "$profile_path" || ! -f "${profile_path}/places.sqlite" ]]; then
+        profile_path=$(find "$firefox_dir" -maxdepth 2 -name "places.sqlite" -type f 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+    fi
+    
+    # Method 3: Try known profile patterns (prefer -esr for Debian)
+    if [[ -z "$profile_path" || ! -d "$profile_path" ]]; then
+        for pattern in "*.default-esr" "*.default-release" "*.default"; do
+            profile_path=$(find "$firefox_dir" -maxdepth 1 -type d -name "$pattern" 2>/dev/null | head -1)
+            [[ -d "$profile_path" ]] && break
+        done
+    fi
+    
+    if [[ -d "$profile_path" ]]; then
+        echo "$profile_path"
+        return 0
+    fi
+    
+    return 1
+}
+
+# Check if Firefox is running
+is_firefox_running() {
+    pgrep -f "firefox-esr" > /dev/null 2>&1 || pgrep -f "firefox" > /dev/null 2>&1
+}
+
+restore_firefox_profile() {
+    local src_dir="${PERSISTENCE_PATH}/configs/firefox"
+    
+    log "Firefox restore: starting..."
+    
+    # Check if we have Firefox backup data
+    if [[ ! -d "$src_dir" ]] || [[ ! -f "${src_dir}/places.sqlite" ]]; then
+        log "Firefox restore: No backup found"
+        return 1
+    fi
+    
+    log "Firefox restore: backup found at $src_dir"
+    
+    # Check if Firefox is running
+    if is_firefox_running; then
+        if is_live_boot; then
+            # Live boot = fresh session, nothing to lose - kill Firefox and restore
+            log "Firefox restore: Firefox running in live mode - killing it"
+            pkill -f "firefox-esr" 2>/dev/null || pkill -f "firefox" 2>/dev/null || true
+            sleep 2
+        else
+            # Installed system = user might have real data, don't risk it
+            log "Firefox restore: Firefox running - skipping to prevent corruption"
+            return 1
+        fi
+    fi
+    
+    # Find current Firefox profile
+    local profile_dir
+    profile_dir=$(find_firefox_profile)
+    
+    # If no profile exists, CREATE one for Firefox ESR
+    if [[ -z "$profile_dir" || ! -d "$profile_dir" ]]; then
+        log "Firefox restore: Creating new profile..."
+        local firefox_dir="${HOME}/.mozilla/firefox"
+        local profile_name
+        
+        # Generate random profile name like Firefox does
+        profile_name="$(head /dev/urandom | tr -dc 'a-z0-9' | head -c 8).default-esr"
+        profile_dir="${firefox_dir}/${profile_name}"
+        
+        # Create directory structure
+        mkdir -p "$profile_dir"
+        
+        # Create profiles.ini
+        cat > "${firefox_dir}/profiles.ini" << PROFILES_EOF
+[Profile0]
+Name=default-esr
+IsRelative=1
+Path=${profile_name}
+Default=1
+
+[General]
+StartWithLastProfile=1
+Version=2
+
+[Install3B6073811A6ABF12]
+Default=${profile_name}
+Locked=1
+PROFILES_EOF
+        
+        log "Firefox restore: Created profile: ${profile_name}"
+    fi
+    
+    log "Firefox restore: Restoring to profile: $(basename "$profile_dir")"
+    
+    # Files to restore
+    local files=(
+        "places.sqlite"
+        "places.sqlite-wal"
+        "favicons.sqlite"
+        "cookies.sqlite"
+        "cookies.sqlite-wal"
+        "logins.json"
+        "key4.db"
+        "cert9.db"
+        "formhistory.sqlite"
+        "permissions.sqlite"
+        "prefs.js"
+        "search.json.mozlz4"
+        "handlers.json"
+        "containers.json"
+        "extension-settings.json"
+        "extensions.json"
+    )
+    
+    # Restore individual files
+    for file in "${files[@]}"; do
+        if [[ -f "${src_dir}/${file}" ]]; then
+            cp "${src_dir}/${file}" "${profile_dir}/"
+            log "Firefox restore: copied $file"
+        fi
+    done
+    
+    # Restore extensions directory
+    if [[ -d "${src_dir}/extensions" ]]; then
+        rm -rf "${profile_dir}/extensions" 2>/dev/null
+        cp -r "${src_dir}/extensions" "${profile_dir}/"
+        log "Firefox restore: copied extensions directory"
+    fi
+    
+    # Restore storage (localStorage/IndexedDB)
+    if [[ -d "${src_dir}/storage" ]]; then
+        rm -rf "${profile_dir}/storage" 2>/dev/null
+        cp -r "${src_dir}/storage" "${profile_dir}/"
+        log "Firefox restore: copied storage directory"
+    fi
+    
+    # Restore browser-extension-data
+    if [[ -d "${src_dir}/browser-extension-data" ]]; then
+        rm -rf "${profile_dir}/browser-extension-data" 2>/dev/null
+        cp -r "${src_dir}/browser-extension-data" "${profile_dir}/"
+        log "Firefox restore: copied browser-extension-data"
+    fi
+    
+    log "✓ Restored: Firefox profile"
+    return 0
+}
+
+# ===========================================================================
+# CHROMIUM FUNCTIONS
+# ===========================================================================
+
+is_chromium_running() {
+    pgrep -x "chromium" > /dev/null 2>&1 || pgrep -f "chromium" > /dev/null 2>&1
+}
+
+restore_chromium_profile() {
+    local src_dir="${PERSISTENCE_PATH}/configs/chromium"
+    local dest="${HOME}/.config/chromium"
+
+    log "Chromium restore: starting..."
+
+    # Need at least a Local State or a Default/Preferences to call it a backup
+    if [[ ! -d "$src_dir" ]] || { [[ ! -f "${src_dir}/Local State" ]] && [[ ! -f "${src_dir}/Default/Preferences" ]]; }; then
+        log "Chromium restore: No backup found"
+        return 1
+    fi
+
+    log "Chromium restore: backup found at $src_dir"
+
+    if is_chromium_running; then
+        if is_live_boot; then
+            log "Chromium restore: Chromium running in live mode - killing it"
+            pkill -f "chromium" 2>/dev/null || true
+            sleep 2
+        else
+            log "Chromium restore: Chromium running - skipping to prevent corruption"
+            return 1
+        fi
+    fi
+
+    mkdir -p "${dest}/Default"
+
+    # Top-level files
+    local top_files=( "Local State" "First Run" )
+    for f in "${top_files[@]}"; do
+        if [[ -f "${src_dir}/${f}" ]]; then
+            cp "${src_dir}/${f}" "${dest}/"
+            log "Chromium restore: copied $f"
+        fi
+    done
+
+    # Default profile files
+    local files=(
+        "Preferences"
+        "Secure Preferences"
+        "Bookmarks"
+        "Cookies"
+        "Login Data"
+        "Web Data"
+        "History"
+        "Favicons"
+        "TransportSecurity"
+        "Network Action Predictor"
+    )
+    for f in "${files[@]}"; do
+        if [[ -f "${src_dir}/Default/${f}" ]]; then
+            cp "${src_dir}/Default/${f}" "${dest}/Default/"
+            log "Chromium restore: copied Default/$f"
+        fi
+    done
+
+    # Default profile dirs (web-app storage + extensions)
+    local dirs=(
+        "Local Storage"
+        "Session Storage"
+        "IndexedDB"
+        "Extensions"
+        "Local Extension Settings"
+    )
+    for d in "${dirs[@]}"; do
+        if [[ -d "${src_dir}/Default/${d}" ]]; then
+            rm -rf "${dest}/Default/${d}" 2>/dev/null
+            cp -r "${src_dir}/Default/${d}" "${dest}/Default/"
+            log "Chromium restore: copied Default/${d}/"
+        fi
+    done
+
+    log "✓ Restored: Chromium profile"
+    return 0
+}
+
+# ===========================================================================
+# THUNDERBIRD FUNCTIONS
+# ===========================================================================
+
+# Find the default Thunderbird profile directory
+find_thunderbird_profile() {
+    local thunderbird_dir="${HOME}/.thunderbird"
+    local profiles_ini="${thunderbird_dir}/profiles.ini"
+    local profile_path=""
+    
+    if [[ ! -d "$thunderbird_dir" ]]; then
+        return 1
+    fi
+    
+    # Method 1: Check [Install*] section in profiles.ini
+    if [[ -f "$profiles_ini" ]]; then
+        local install_default
+        install_default=$(grep -A2 '^\[Install' "$profiles_ini" 2>/dev/null | grep '^Default=' | head -1 | cut -d'=' -f2)
+        if [[ -n "$install_default" && -d "${thunderbird_dir}/${install_default}" ]]; then
+            profile_path="${thunderbird_dir}/${install_default}"
+        fi
+    fi
+    
+    # Method 2: Find profile with prefs.js (actual user data)
+    if [[ -z "$profile_path" || ! -f "${profile_path}/prefs.js" ]]; then
+        profile_path=$(find "$thunderbird_dir" -maxdepth 2 -name "prefs.js" -type f 2>/dev/null | head -1 | xargs dirname 2>/dev/null)
+    fi
+    
+    # Method 3: Try known profile patterns
+    if [[ -z "$profile_path" || ! -d "$profile_path" ]]; then
+        for pattern in "*.default-esr" "*.default-release" "*.default"; do
+            profile_path=$(find "$thunderbird_dir" -maxdepth 1 -type d -name "$pattern" 2>/dev/null | head -1)
+            [[ -d "$profile_path" ]] && break
+        done
+    fi
+    
+    if [[ -d "$profile_path" ]]; then
+        echo "$profile_path"
+        return 0
+    fi
+    
+    return 1
+}
+
+# Check if Thunderbird is running
+is_thunderbird_running() {
+    pgrep -x "thunderbird" > /dev/null 2>&1
+}
+
+restore_thunderbird_profile() {
+    local src_dir="${PERSISTENCE_PATH}/configs/thunderbird"
+    local thunderbird_dir="${HOME}/.thunderbird"
+    
+    log "Thunderbird restore: starting..."
+    
+    # Check if Thunderbird is installed
+    if ! command -v thunderbird &>/dev/null; then
+        log "⏭ Thunderbird not installed - skipping restore"
+        return 0
+    fi
+    
+    # Check if we have Thunderbird backup data
+    if [[ ! -d "$src_dir" ]] || [[ ! -f "${src_dir}/profile.tar.gz" ]]; then
+        log "Thunderbird restore: No backup found"
+        return 1
+    fi
+    
+    log "Thunderbird restore: backup found at $src_dir"
+    
+    # Check if Thunderbird is running
+    if is_thunderbird_running; then
+        if is_live_boot; then
+            # Live boot = fresh session, nothing to lose - kill Thunderbird and restore
+            log "Thunderbird restore: Thunderbird running in live mode - killing it"
+            pkill -x "thunderbird" 2>/dev/null || true
+            sleep 2
+        else
+            # Installed system = user might have real data, don't risk it
+            log "Thunderbird restore: Thunderbird running - skipping to prevent corruption"
+            return 1
+        fi
+    fi
+    
+    # Remove existing .thunderbird if present (we're replacing it entirely)
+    if [[ -d "$thunderbird_dir" ]]; then
+        log "Thunderbird restore: Removing existing .thunderbird directory"
+        rm -rf "$thunderbird_dir"
+    fi
+    
+    # Extract entire .thunderbird directory (includes profiles.ini, installs.ini, and all profiles)
+    log "Thunderbird restore: Extracting profile.tar.gz to ${HOME}..."
+    
+    if tar --no-same-owner -xzf "${src_dir}/profile.tar.gz" -C "${HOME}"; then
+        local size_mb=$(du -sm "$thunderbird_dir" | cut -f1)
+        log "✓ Restored: Thunderbird profile (${size_mb}MB)"
+        return 0
+    else
+        log "✗ Failed to extract Thunderbird profile (tar error)"
+        return 1
+    fi
+}
+
+# ===========================================================================
+# RESTORE ALL CONFIGS
+# ===========================================================================
+
+log "Starting config restores..."
+RESTORED=0
+
+# --- LiaisonOS Core (MERGE to preserve winlinkPasswd) ---
+if merge_user_json "${PERSISTENCE_PATH}/user.json" "${HOME}/.config/liaisonos/user.json"; then
+    ((RESTORED++)) || true
+fi
+
+# --- Custom Radio Configs (BEFORE active radio so custom radios are available) ---
+RADIOS_DIR="/opt/liaisonos/conf/radios.d"
+USER_RADIOS="${HOME}/.config/liaisonos/radios.d"
+RADIOS_USB="${PERSISTENCE_PATH}/configs/radios"
+if [[ -d "$RADIOS_USB" ]] && [[ -n "$(ls -A "$RADIOS_USB" 2>/dev/null)" ]]; then
+    mkdir -p "$USER_RADIOS"
+    cp -f "$RADIOS_USB"/*.json "$USER_RADIOS/" 2>/dev/null || true
+    # Create symlinks in system radios dir for each custom radio
+    for f in "$USER_RADIOS"/*.json; do
+        fname=$(basename "$f")
+        rm -f "${RADIOS_DIR}/${fname}" 2>/dev/null || true
+        ln -sf "$f" "${RADIOS_DIR}/${fname}" 2>/dev/null || true
+    done
+    # Rebuild the per-rig CAT bind (/dev/cat-<rigid>) for the restored rigs: the
+    # udev rule li-rig-bind writes on Save is NOT itself persisted, so without this
+    # a restored+bound rig shows connected but no mode can open its CAT device.
+    if ! sudo -n /opt/liaisonos/bin/li-rig-bind.py --apply >/dev/null 2>&1; then
+        log "✗ FAILED: per-rig CAT bind (li-rig-bind --apply) — no /dev/cat-<rig> links; press Save in Radio Config"
+    fi
+    RADIO_COUNT=$(ls -1 "$USER_RADIOS"/*.json 2>/dev/null | wc -l)
+    log "✓ Restored: Custom radio configs ($RADIO_COUNT files)"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: Custom radio configs (none saved)"
+fi
+
+# --- Repeater Directory Data ---
+REPEATER_USB="${PERSISTENCE_PATH}/configs/repeaters"
+REPEATER_DIR="${HOME}/.config/liaisonos/repeaters"
+if [[ -d "$REPEATER_USB" ]] && [[ -n "$(ls -A "$REPEATER_USB" 2>/dev/null)" ]]; then
+    mkdir -p "$REPEATER_DIR"
+    cp -f "$REPEATER_USB"/*.json "$REPEATER_DIR/" 2>/dev/null || true
+    log "✓ Restored: Repeater directory data"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: Repeater directory (none saved)"
+fi
+
+# --- Active Radio (restore symlink) ---
+# Uses et-data group permissions (NO sudo needed - same as et-radio Flask app)
+log "Restoring active radio..."
+ACTIVE_RADIO_LINK="${RADIOS_DIR}/active-radio.json"
+if false && [[ -f "${PERSISTENCE_PATH}/active-radio.txt" ]]; then   # retired: no single "active radio" (rig pool)
+    RADIO_TARGET=$(cat "${PERSISTENCE_PATH}/active-radio.txt")
+    log "Active radio target: $RADIO_TARGET"
+    if [[ -f "${RADIOS_DIR}/${RADIO_TARGET}" ]]; then
+        # Remove old symlink and create new one
+        # NO sudo - user is in et-data group which has write permission on radios.d
+        rm -f "$ACTIVE_RADIO_LINK" 2>/dev/null || true
+        
+        # Create relative symlink (same as et-radio.py does)
+        cd "$RADIOS_DIR"
+        ln -sf "$RADIO_TARGET" "active-radio.json"
+        cd - > /dev/null
+        
+        # VERIFY the symlink was actually created
+        if [[ -L "$ACTIVE_RADIO_LINK" ]]; then
+            log "✓ Restored: Active radio ($RADIO_TARGET)"
+            ((RESTORED++)) || true
+        else
+            log "✗ Failed: Active radio symlink not created (check et-data group membership)"
+            log "  Run: groups | grep et-data"
+            log "  If missing: sudo usermod -aG et-data \$USER && logout/login"
+        fi
+    else
+        log "⚠ Radio config not found: $RADIO_TARGET"
+    fi
+else
+    log "⏭ Skip: Active radio (no saved config)"
+fi
+
+# --- VarAC License (IMPORTANT!) ---
+if restore_file "${PERSISTENCE_PATH}/varac/license.flag" "${HOME}/.config/liaisonos/varac/license.flag" "VarAC license"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/varac/license-audit.log" "${HOME}/.config/liaisonos/varac/license-audit.log" "VarAC audit log"; then
+    ((RESTORED++)) || true
+fi
+
+# --- Pat Winlink ---
+if restore_file "${PERSISTENCE_PATH}/configs/pat/config.json" "${HOME}/.config/pat/config.json" "Pat config"; then
+    ((RESTORED++)) || true
+fi
+if restore_dir "${PERSISTENCE_PATH}/mailbox" "${HOME}/.local/share/pat/mailbox" "Pat mailbox"; then
+    ((RESTORED++)) || true
+fi
+
+# --- JS8Call ---
+if restore_file "${PERSISTENCE_PATH}/configs/js8call/JS8Call.ini" "${HOME}/.config/JS8Call.ini" "JS8Call"; then
+    ((RESTORED++)) || true
+fi
+
+# --- WSJT-X ---
+if restore_file "${PERSISTENCE_PATH}/configs/wsjtx/WSJT-X.ini" "${HOME}/.config/WSJT-X.ini" "WSJT-X"; then
+    ((RESTORED++)) || true
+fi
+
+# --- JS8Call / WSJT-X: one settings file per radio ("<App> - <radio>.ini") ---
+for f in "${PERSISTENCE_PATH}/configs/js8call/JS8Call - "*.ini "${PERSISTENCE_PATH}/configs/wsjtx/WSJT-X - "*.ini; do
+    [[ -f "$f" ]] || continue
+    if restore_file "$f" "${HOME}/.config/$(basename "$f")" "$(basename "$f" .ini)"; then
+        ((RESTORED++)) || true
+    fi
+done
+
+# --- JS8Call / WSJT-X: the contact LOGS (the original folder and one per radio) ---
+# A log is never replaced by an older one: if this computer already has a
+# LARGER log than the key, it is kept. If the key's log is the larger one, the
+# one here is first copied beside itself as <name>.before-restore.
+for d in "${PERSISTENCE_PATH}/configs/wsjtx/logs"/* "${PERSISTENCE_PATH}/configs/js8call/logs"/*; do
+    [[ -d "$d" ]] || continue
+    dest="${HOME}/.local/share/$(basename "$d")"
+    for f in "$d"/*; do
+        [[ -f "$f" ]] || continue
+        t="${dest}/$(basename "$f")"; what="$(basename "$d") $(basename "$f")"
+        if [[ ! -e "$t" ]]; then
+            mkdir -p "$dest"
+            if cp "$f" "$t"; then log "✓ Restored: $what"; ((RESTORED++)) || true; else log "✗ Failed to restore: $what"; fi
+        elif cmp -s "$f" "$t"; then
+            log "⏭ Same as here already: $what"
+        elif [[ $(stat -c %s "$t") -ge $(stat -c %s "$f") ]]; then
+            log "⚠ KEPT the log on this computer (it is larger than the one on the key): $what"
+        else
+            cp "$t" "${t}.before-restore"
+            if cp "$f" "$t"; then log "✓ Restored: $what (the smaller one here was kept as $(basename "$t").before-restore)"; ((RESTORED++)) || true; else log "✗ Failed to restore: $what"; fi
+        fi
+    done
+done
+
+# --- QtMercury ---
+mkdir -p "${HOME}/.config/liaisonos"
+if restore_file "${PERSISTENCE_PATH}/configs/QtMercury/qtmercury.ini" "${HOME}/.config/liaisonos/qtmercury.ini" "QtMercury"; then
+    ((RESTORED++)) || true
+fi
+
+# --- LiaisonOS Automation (missions / presence schedule) ---
+if restore_file "${PERSISTENCE_PATH}/configs/liaisonos/automation.json" "${HOME}/.config/liaisonos/automation.json" "Automation schedule"; then
+    ((RESTORED++)) || true
+fi
+
+
+# --- et-logger QRZ.com credentials ---
+if restore_file "${PERSISTENCE_PATH}/configs/liaisonos/qrz.json" "${HOME}/.config/liaisonos/logger/qrz.json" "QRZ credentials"; then
+    chmod 600 "${HOME}/.config/liaisonos/logger/qrz.json" 2>/dev/null || true
+    ((RESTORED++)) || true
+fi
+# Bulletin bodies (.txt + .json) for bbs_publish missions — restore alongside
+# the schedule so BBS-bulletin slots are fireable again.
+BULLETINS_USB="${PERSISTENCE_PATH}/configs/liaisonos/bulletins/pending"
+BULLETINS_DIR="${HOME}/.config/liaisonos/bulletins/pending"
+if [[ -d "$BULLETINS_USB" ]] && [[ -n "$(ls -A "$BULLETINS_USB" 2>/dev/null)" ]]; then
+    mkdir -p "$BULLETINS_DIR"
+    cp -f "$BULLETINS_USB"/* "$BULLETINS_DIR/" 2>/dev/null || true
+    log "✓ Restored: Automation bulletins"
+    ((RESTORED++)) || true
+fi
+
+# --- QtTermTCP ---
+if restore_file "${PERSISTENCE_PATH}/configs/QtTermTCP/QtTermTCP.ini" "${HOME}/QtTermTCP.ini" "QtTermTCP"; then
+    ((RESTORED++)) || true
+fi
+if [[ -f "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-cache/bbscache.db" ]]; then
+    mkdir -p "${HOME}/.config/QtTermTCP/bbs-cache"
+    cp "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-cache/bbscache.db" "${HOME}/.config/QtTermTCP/bbs-cache/" 2>/dev/null || true
+    log "✓ Restored: QtTermTCP BBS Cache"
+    ((RESTORED++)) || true
+fi
+if [[ -f "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-directory/bbs-directory.db" ]]; then
+    mkdir -p "${HOME}/.config/QtTermTCP/bbs-directory"
+    cp "${PERSISTENCE_PATH}/configs/QtTermTCP/bbs-directory/bbs-directory.db" "${HOME}/.config/QtTermTCP/bbs-directory/" 2>/dev/null || true
+    log "✓ Restored: QtTermTCP BBS Directory"
+    ((RESTORED++)) || true
+fi
+
+# --- Fldigi (entire directory) ---
+if [[ -d "${PERSISTENCE_PATH}/configs/fldigi" ]]; then
+    mkdir -p "${HOME}/.fldigi"
+    cp -r "${PERSISTENCE_PATH}/configs/fldigi/"* "${HOME}/.fldigi/" 2>/dev/null || true
+    log "✓ Restored: Fldigi (full directory)"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: Fldigi (not found on USB)"
+fi
+
+# --- VARA HF ---
+if restore_file "${PERSISTENCE_PATH}/configs/vara/VARA.ini" "${HOME}/.wine32/drive_c/VARA/VARA.ini" "VARA HF"; then
+    ((RESTORED++)) || true
+fi
+
+# --- VARA FM ---
+if restore_file "${PERSISTENCE_PATH}/configs/vara/VARAFM.ini" "${HOME}/.wine32/drive_c/VARA FM/VARAFM.ini" "VARA FM"; then
+    ((RESTORED++)) || true
+fi
+
+# --- VarAC (full directory - ini, db, logs, configs) ---
+VARAC_DIR="${HOME}/.wine32/drive_c/VarAC"
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC.ini" "${VARAC_DIR}/VarAC.ini" "VarAC ini"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC.db" "${VARAC_DIR}/VarAC.db" "VarAC database"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC.log" "${VARAC_DIR}/VarAC.log" "VarAC log"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC_traffic.log" "${VARAC_DIR}/VarAC_traffic.log" "VarAC traffic log"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC_callsign_tags.conf" "${VARAC_DIR}/VarAC_callsign_tags.conf" "VarAC callsign tags"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC_alert_tags.conf" "${VARAC_DIR}/VarAC_alert_tags.conf" "VarAC alert tags"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC_templates.ini" "${VARAC_DIR}/VarAC_templates.ini" "VarAC templates"; then
+    ((RESTORED++)) || true
+fi
+if restore_file "${PERSISTENCE_PATH}/configs/varac/VarAC_frequency_schedule.conf" "${VARAC_DIR}/VarAC_frequency_schedule.conf" "VarAC freq schedule"; then
+    ((RESTORED++)) || true
+fi
+# Restore log folder
+if [[ -d "${PERSISTENCE_PATH}/configs/varac/log" ]]; then
+    mkdir -p "${VARAC_DIR}/log"
+    cp -r "${PERSISTENCE_PATH}/configs/varac/log/"* "${VARAC_DIR}/log/" 2>/dev/null || true
+    log "✓ Restored: VarAC log folder"
+    ((RESTORED++)) || true
+fi
+
+# --- Direwolf ---
+if restore_file "${PERSISTENCE_PATH}/configs/direwolf/direwolf.conf" "${HOME}/.config/direwolf/direwolf.conf" "Direwolf"; then
+    ((RESTORED++)) || true
+fi
+
+# --- YAAC (entire Java preferences directory) ---
+YAAC_PREFS_DIR="${HOME}/.java/.userPrefs/org/ka2ddo/yaac"
+if [[ -d "${PERSISTENCE_PATH}/configs/yaac" ]]; then
+    mkdir -p "$YAAC_PREFS_DIR"
+    cp -r "${PERSISTENCE_PATH}/configs/yaac/"* "$YAAC_PREFS_DIR/" 2>/dev/null || true
+    log "✓ Restored: YAAC (full preferences)"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: YAAC (not found on USB)"
+fi
+
+# --- YAAC plugin configs (tile sources, station colors) ---
+YAAC_CONFIG_DIR="${HOME}/.yaac"
+if [[ -d "${PERSISTENCE_PATH}/configs/yaac-config" ]]; then
+    mkdir -p "$YAAC_CONFIG_DIR"
+    restore_file "${PERSISTENCE_PATH}/configs/yaac-config/tile-sources.json" "$YAAC_CONFIG_DIR/tile-sources.json" "YAAC tile sources"
+    restore_file "${PERSISTENCE_PATH}/configs/yaac-config/station-colors.json" "$YAAC_CONFIG_DIR/station-colors.json" "YAAC station colors"
+    restore_file "${PERSISTENCE_PATH}/configs/yaac-config/sar-objects.json" "$YAAC_CONFIG_DIR/sar-objects.json" "YAAC SAR objects (legacy)"
+
+    # Repair tile-sources.json cacheDirectory if it points at a different
+    # user's $HOME. This happens when the snapshot was saved under one
+    # username (e.g. Live USB default 'user') and restored under another
+    # (e.g. installed 'va2ops'). Symptom: plugin shows "no map", log
+    # spams "cannot open /home/<other>/YAAC/mapcache/...". Permanent fix
+    # is also in TileSourceManager (defensive load), but doing it here
+    # too means even old plugin builds get the right path after restore.
+    TS_FILE="${YAAC_CONFIG_DIR}/tile-sources.json"
+    if [[ -f "$TS_FILE" ]] && grep -q '"cacheDirectory"' "$TS_FILE"; then
+        CURRENT_HOME_CACHE="${HOME}/YAAC/mapcache"
+        sed -i -E 's|("cacheDirectory":\s*")/home/[^/"]+(/YAAC/mapcache")|\1'"${HOME}"'\2|' "$TS_FILE" || true
+        log "✓ Repaired YAAC tile-sources.json cacheDirectory → ${CURRENT_HOME_CACHE}"
+    fi
+fi
+
+# --- LiaisonSAR plugin state (2.3.5+) ---
+LIAISONSAR_DIR="${HOME}/.config/liaisonos/YAAC"
+LIAISONSAR_BACKUP="${PERSISTENCE_PATH}/configs/yaac-config/liaisonos"
+if [[ -d "$LIAISONSAR_BACKUP" ]]; then
+    mkdir -p "$LIAISONSAR_DIR"
+    [[ -f "$LIAISONSAR_BACKUP/ptl-data.db"         ]] && restore_file "$LIAISONSAR_BACKUP/ptl-data.db"         "$LIAISONSAR_DIR/ptl-data.db"         "LiaisonSAR point store"
+    [[ -f "$LIAISONSAR_BACKUP/map-display.json"    ]] && restore_file "$LIAISONSAR_BACKUP/map-display.json"    "$LIAISONSAR_DIR/map-display.json"    "LiaisonSAR map display"
+    [[ -f "$LIAISONSAR_BACKUP/track-settings.json" ]] && restore_file "$LIAISONSAR_BACKUP/track-settings.json" "$LIAISONSAR_DIR/track-settings.json" "LiaisonSAR track settings"
+fi
+
+# --- YAAC MapCache (tile cache .db files — symlinks to USB) ---
+USB_ROOT=$(dirname "$PERSISTENCE_PATH")
+YAAC_MAPCACHE_USB="${USB_ROOT}/YAAC-MapCache"
+YAAC_MAPCACHE_DIR="${HOME}/YAAC/mapcache"
+if [[ -d "$YAAC_MAPCACHE_USB" ]]; then
+    mkdir -p "$YAAC_MAPCACHE_DIR"
+    MAPCACHE_COUNT=0
+    for db in "$YAAC_MAPCACHE_USB"/*.db; do
+        [[ -f "$db" ]] || continue
+        name=$(basename "$db")
+        target="$YAAC_MAPCACHE_DIR/$name"
+        rm -f "$target"
+        ln -s "$db" "$target"
+        MAPCACHE_COUNT=$((MAPCACHE_COUNT + 1))
+    done
+    if [[ $MAPCACHE_COUNT -gt 0 ]]; then
+        log "✓ Restored: YAAC MapCache ($MAPCACHE_COUNT tile caches symlinked)"
+    fi
+else
+    log "⏭ Skip: YAAC MapCache (not found on USB)"
+fi
+
+# --- Mesh25 (Ed25519 identity/keystore + chat history + mailbox + parked mail) ---
+if [[ -d "${PERSISTENCE_PATH}/configs/mesh25" ]]; then
+    mkdir -p "${HOME}/.config/liaisonos/mesh25" \
+             "${HOME}/.local/share/liaisonos/qtchattervox" \
+             "${HOME}/.local/share/liaisonos/mesh25"
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/keystore.txt" "${HOME}/.config/liaisonos/mesh25/keystore.txt" "Mesh25 keystore (Ed25519 identity + peer keys)"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/history.json" "${HOME}/.local/share/liaisonos/qtchattervox/history.json" "Mesh25 chat history"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/mail.json" "${HOME}/.local/share/liaisonos/qtchattervox/mail.json" "Mesh25 mailbox"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_dir "${PERSISTENCE_PATH}/configs/mesh25/parked" "${HOME}/.local/share/liaisonos/mesh25" "Mesh25 parked mail"; then
+        ((RESTORED++)) || true
+    fi
+    # Mesh25 QSettings: station SSID, window positions, map options; plus the
+    # theme/colours file. Old-path copy restored too so a pre-Dec-2026 build
+    # still finds its SSID (new builds migrate it to LiaisonOS/Mesh25.conf).
+    mkdir -p "${HOME}/.config/LiaisonOS" "${HOME}/.config/Unknown Organization"
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/Mesh25.conf" "${HOME}/.config/LiaisonOS/Mesh25.conf" "Mesh25 settings (SSID, windows)"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/Mesh25-old.conf" "${HOME}/.config/Unknown Organization/Mesh25.conf" "Mesh25 settings (old path)"; then
+        ((RESTORED++)) || true
+    fi
+    if restore_file "${PERSISTENCE_PATH}/configs/mesh25/QtChattervox.conf" "${HOME}/.config/LiaisonOS/QtChattervox.conf" "Mesh25 theme/colours"; then
+        ((RESTORED++)) || true
+    fi
+else
+    log "⏭ Skip: Mesh25 (not found on USB)"
+fi
+
+# --- POTACAT (POTA spot aggregator / logger — Electron userData) ---
+if [[ -d "${PERSISTENCE_PATH}/configs/potacat" ]]; then
+    # Restore to the dir the app actually reads: ~/.config/POTACAT (uppercase).
+    mkdir -p "${HOME}/.config/POTACAT"
+    if _perr=$(cp -rT --preserve=timestamps "${PERSISTENCE_PATH}/configs/potacat" "${HOME}/.config/POTACAT" 2>&1); then
+        log "✓ Restored: POTACAT data - whole folder ($(find "${HOME}/.config/POTACAT" | wc -l) entries)"
+        ((RESTORED++)) || true
+    else
+        log "✗ FAILED: POTACAT restore error: $(echo "$_perr" | head -2)"
+    fi
+else
+    log "⏭ Skip: POTACAT (not found on USB)"
+fi
+
+# --- Navit (config and bookmarks) ---
+NAVIT_CONF_DIR="${HOME}/.navit"
+if [[ -d "${PERSISTENCE_PATH}/configs/navit" ]]; then
+    mkdir -p "$NAVIT_CONF_DIR"
+    # Restore navit.xml config
+    [[ -f "${PERSISTENCE_PATH}/configs/navit/navit.xml" ]] && cp "${PERSISTENCE_PATH}/configs/navit/navit.xml" "$NAVIT_CONF_DIR/"
+    # Restore bookmarks
+    [[ -f "${PERSISTENCE_PATH}/configs/navit/bookmark.txt" ]] && cp "${PERSISTENCE_PATH}/configs/navit/bookmark.txt" "$NAVIT_CONF_DIR/"
+    # Restore destination history
+    [[ -f "${PERSISTENCE_PATH}/configs/navit/destination.txt" ]] && cp "${PERSISTENCE_PATH}/configs/navit/destination.txt" "$NAVIT_CONF_DIR/"
+    log "✓ Restored: Navit config"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: Navit (not found on USB)"
+fi
+
+# --- Firefox ---
+log "Starting Firefox restore..."
+if restore_firefox_profile; then
+    ((RESTORED++)) || true
+fi
+
+# --- Chromium ---
+log "Starting Chromium restore..."
+if restore_chromium_profile; then
+    ((RESTORED++)) || true
+fi
+
+# --- WiFi Networks (NetworkManager) ---
+log "Starting WiFi restore..."
+WIFI_SRC="${PERSISTENCE_PATH}/configs/wifi"
+WIFI_DEST="/etc/NetworkManager/system-connections"
+if [[ -d "$WIFI_SRC" ]] && [[ -n "$(ls -A "$WIFI_SRC" 2>/dev/null)" ]]; then
+    WIFI_COUNT=$(ls -1 "$WIFI_SRC" 2>/dev/null | wc -l)
+
+    # Copy and strip interface-name (hardware-specific) for portability
+    for wifi_file in "$WIFI_SRC"/*; do
+        if [[ -f "$wifi_file" ]]; then
+            filename=$(basename "$wifi_file")
+            conn_id=$(grep "^id=" "$wifi_file" | cut -d= -f2)
+            log "WiFi restore: processing $filename (id=$conn_id)"
+
+            # Delete any existing connections with same base name (avoid "Sergent_971 1" duplicates)
+            if [[ -n "$conn_id" ]]; then
+                sudo rm -f "$WIFI_DEST/${conn_id}"*.nmconnection 2>/dev/null
+            fi
+
+            # Copy without interface-name line
+            grep -v "^interface-name=" "$wifi_file" | sudo tee "$WIFI_DEST/$filename" > /dev/null
+        fi
+    done
+    # Fix permissions (NetworkManager requires 600)
+    sudo chmod 600 "$WIFI_DEST"/*.nmconnection 2>/dev/null
+    sudo chown root:root "$WIFI_DEST"/*.nmconnection 2>/dev/null
+    # Restart NetworkManager to pick up new files
+    sudo systemctl restart NetworkManager 2>/dev/null
+    sleep 2
+    # Load and try to connect each network
+    for wifi_file in "$WIFI_DEST"/*.nmconnection; do
+        sudo nmcli connection load "$wifi_file" 2>/dev/null || true
+        # Try to bring up the connection (uses id= from file)
+        conn_id=$(sudo grep "^id=" "$wifi_file" 2>/dev/null | cut -d= -f2)
+        if [[ -n "$conn_id" ]]; then
+            sudo nmcli connection up "$conn_id" 2>/dev/null || true
+        fi
+    done
+    log "✓ Restored: WiFi networks ($WIFI_COUNT connections)"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: WiFi (no saved networks)"
+fi
+
+# --- Bluetooth Pairings ---
+log "Starting Bluetooth restore..."
+BT_TAR="${PERSISTENCE_PATH}/configs/bluetooth/bt-pairings.tar"
+BT_DEST="/var/lib/bluetooth"
+if [[ -f "$BT_TAR" ]]; then
+    # Recreate dir — on live systems, overlay lower layer dir is read-only
+    sudo rm -rf "$BT_DEST"
+    sudo mkdir -p "$BT_DEST"
+    sudo tar xf "$BT_TAR" -C "$BT_DEST" 2>/dev/null
+    sudo chown -R root:bluetooth "$BT_DEST/" 2>/dev/null
+    sudo chmod -R 700 "$BT_DEST/" 2>/dev/null
+    # Restart bluetooth service to load restored pairings
+    sudo systemctl restart bluetooth 2>/dev/null
+    sleep 2
+    BT_COUNT=$(sudo find "$BT_DEST" -mindepth 2 -maxdepth 2 -type d 2>/dev/null | wc -l)
+    log "✓ Restored: Bluetooth pairings ($BT_COUNT devices)"
+    ((RESTORED++)) || true
+else
+    log "⏭ Skip: Bluetooth (no saved pairings)"
+fi
+
+# --- Thunderbird (can be large, compressed) ---
+log "Starting Thunderbird restore..."
+if restore_thunderbird_profile; then
+    ((RESTORED++)) || true
+fi
+
+# --- Documents, Downloads & Pictures ---
+log "Starting Documents, Downloads & Pictures restore..."
+for user_dir in "Documents" "Downloads" "Pictures"; do
+    src_dir="${PERSISTENCE_PATH}/user-data/${user_dir,,}"
+    dest_dir="${HOME}/${user_dir}"
+
+    if [[ ! -d "$src_dir" ]] || [[ -z "$(ls -A "$src_dir" 2>/dev/null)" ]]; then
+        log "⏭ Skip: ${user_dir} (not found on USB)"
+        continue
+    fi
+
+    mkdir -p "$dest_dir"
+
+    # Sync with rsync (no --delete on restore — merge, don't remove local files)
+    if command -v rsync &>/dev/null; then
+        rsync -r --times "$src_dir/" "$dest_dir/" 2>/dev/null
+    else
+        # Fallback: cp -ru (copy only newer files)
+        cp -ru "$src_dir/"* "$dest_dir/" 2>/dev/null || true
+    fi
+
+    file_count=$(find "$dest_dir" -type f 2>/dev/null | wc -l)
+    log "✓ Restored: ${user_dir} (${file_count} files)"
+    ((RESTORED++)) || true
+done
+
+# ===========================================================================
+# LEGACY PATH BRIDGE (liaisonos -> liaisonos)
+# ---------------------------------------------------------------------------
+# LiaisonOS is migrating from ~/.config/liaisonos/ to ~/.config/liaisonos/.
+# Files now live at the new path; legacy callers (third-party scripts, older
+# code paths not yet refactored) still read the liaisonos path. Drop a
+# symlink so they transparently find the data. Idempotent.
+# ===========================================================================
+
+bridge_legacy_path() {
+    local rel="$1"
+    local new="${HOME}/.config/liaisonos/${rel}"
+    local old="${HOME}/.config/liaisonos/${rel}"
+    # Skip if the new file/dir doesn't exist (nothing to bridge to)
+    [[ -e "$new" ]] || return 0
+    # Skip if the old path is already a symlink (already bridged)
+    [[ -L "$old" ]] && return 0
+    # If a real file/dir lives at the old path, leave it alone — the next
+    # save cycle will pick it up. We never destroy user data here.
+    [[ -e "$old" ]] && return 0
+    mkdir -p "$(dirname "$old")"
+    ln -s "$new" "$old"
+}
+
+bridge_legacy_path "user.json"
+bridge_legacy_path "radios.d"
+bridge_legacy_path "repeaters"
+bridge_legacy_path "logger"
+bridge_legacy_path "varac/license.flag"
+bridge_legacy_path "varac/license-audit.log"
+bridge_legacy_path "qtmercury.ini"
+bridge_legacy_path "qtpatwinlink"
+
+# ===========================================================================
+# SUMMARY
+# ===========================================================================
+
+CALLSIGN="UNKNOWN"
+if [[ -f "${HOME}/.config/liaisonos/user.json" ]]; then
+    CALLSIGN=$(jq -r '.callsign // "UNKNOWN"' "${HOME}/.config/liaisonos/user.json")
+fi
+
+log ""
+log "========================================"
+log "RESTORE COMPLETE"
+log "Callsign: ${CALLSIGN}"
+log "Files restored: ${RESTORED}"
+log "========================================"

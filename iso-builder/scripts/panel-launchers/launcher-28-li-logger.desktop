@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Field Logger
+Exec=python3 /opt/liaisonos/bin/li-flask-apps/li-logger/li-logger.py
+Icon=/usr/share/pixmaps/LiaisonOS-ET-Logger-128.png
+Terminal=false

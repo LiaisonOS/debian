@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Navit
+Name[fr]=Navigation GPS
+GenericName=Offline GPS Navigation
+Comment=Offline GPS Navigation
+Comment[fr]=Navigation GPS hors-ligne
+Exec=/opt/liaisonos/bin/et-navit start
+Icon=navit
+Terminal=false
+Categories=Utility;
+Keywords=navit;navigation;gps;offline;maps;

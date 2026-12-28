@@ -1,0 +1,27 @@
+{
+  "id": "icom-ic7100",
+  "vendor": "Icom",
+  "model": "IC-7100",
+  "bands": [
+    "HF",
+    "VHF",
+    "UHF"
+  ],
+  "rigctrl": {
+    "id": "3070",
+    "baud": "9600",
+    "ptt": "RIG"
+  },
+  "varafm": {
+    "rig": "124",
+    "pttPort": "COM10",
+    "catPort": "COM10",
+    "pttVia": "1",
+    "baud": "19200",
+    "dtr": "0",
+    "rts": "0"
+  },
+  "notes": [
+    "TODO: Add notes"
+  ]
+}

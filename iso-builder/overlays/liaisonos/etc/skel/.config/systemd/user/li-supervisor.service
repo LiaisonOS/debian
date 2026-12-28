@@ -1,0 +1,12 @@
+[Unit]
+Description=LiaisonOS Process Supervisor
+Documentation=https://liaisonos.com
+
+[Service]
+Type=simple
+ExecStart=/opt/liaisonos/bin/li-supervisor
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

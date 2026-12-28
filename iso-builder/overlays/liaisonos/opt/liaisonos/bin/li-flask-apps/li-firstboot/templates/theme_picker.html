@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('choose_theme') }} - LiaisonOS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h1>{{ t('choose_theme') }}</h1>
+        <div class="step-indicator">{{ t('step') }} 2 {{ t('of') }} 8</div>
+    </div>
+
+    <p style="color:#aaa; margin-bottom:16px;">{{ t('choose_theme_sub') }}</p>
+
+    <form method="POST">
+        <input type="hidden" name="theme" id="theme-input" value="{{ active or 'olive' }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;">
+            {% for th in themes %}
+            <div class="theme-card" data-id="{{ th.id }}" data-accent="{{ th.accent }}"
+                 onclick="pickTheme(this)"
+                 style="cursor:pointer; border:2px solid #333; border-radius:8px; overflow:hidden; background:#1a1a1a;">
+                <div style="height:70px; background:{{ th.bg }}; position:relative;">
+                    <span style="position:absolute; bottom:8px; left:8px; width:26px; height:26px;
+                                 border-radius:50%; background:{{ th.accent }};
+                                 border:2px solid rgba(255,255,255,0.3);"></span>
+                </div>
+                <div style="padding:8px 10px; font-weight:600;">{{ th.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="buttons" style="margin-top:20px;">
+            <a href="{{ url_for('user_setup') }}" class="btn btn-secondary">{{ t('back') }}</a>
+            <button type="submit" class="btn btn-primary">{{ t('next') }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function pickTheme(el) {
+        var id = (typeof el === 'string') ? el : el.dataset.id;
+        document.getElementById('theme-input').value = id;
+        document.querySelectorAll('.theme-card').forEach(function (c) {
+            c.style.borderColor = (c.dataset.id === id) ? (c.dataset.accent || '#FFA500') : '#333';
+        });
+    }
+    (function () {
+        var v = document.getElementById('theme-input').value;
+        var c = document.querySelector('.theme-card[data-id="' + v + '"]');
+        if (c) pickTheme(c);
+    })();
+</script>
+{% endblock %}
