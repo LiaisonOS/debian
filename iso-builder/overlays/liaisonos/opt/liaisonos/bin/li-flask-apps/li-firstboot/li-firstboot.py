@@ -196,6 +196,10 @@ TRANSLATIONS = {
         'osm_maps': 'OSM Maps',
         'wikipedia_files': 'Wikipedia',
         'yaac_mapcache': 'YAAC Map Cache',
+        'yaac_tiledir': 'YAAC Map Data',
+        'yaac_tiledir_hint': 'small files — slow to copy from a USB key. Left unticked, YAAC keeps using them from the key.',
+        'stop_copy': 'Stop the copy',
+        'copy_stopped': 'Copy stopped',
         'copy_selected': 'Copy Selected',
         'skip_copy': 'Keep on USB Only',
         'copying': 'Copying',
@@ -295,6 +299,10 @@ TRANSLATIONS = {
         'osm_maps': 'Cartes OSM',
         'wikipedia_files': 'Wikipédia',
         'yaac_mapcache': 'Cache de cartes YAAC',
+        'yaac_tiledir': 'Données de carte YAAC',
+        'yaac_tiledir_hint': 'petits fichiers — longs à copier depuis une clé USB. Non coché, YAAC continue de les utiliser depuis la clé.',
+        'stop_copy': 'Arrêter la copie',
+        'copy_stopped': 'Copie arrêtée',
         'copy_selected': 'Copier la sélection',
         'skip_copy': 'Garder sur USB seulement',
         'copying': 'Copie en cours',
@@ -836,7 +844,7 @@ def create_symlinks_for_uncopied(usb_path, copied_categories):
         return []
     
     results = []
-    all_categories = ['tiles', 'maps', 'wikipedia', 'yaac_mapcache']
+    all_categories = ['tiles', 'maps', 'wikipedia', 'yaac_mapcache', 'yaac_tiledir']
     uncopied = [cat for cat in all_categories if cat not in copied_categories]
     
     print(f"[SYMLINKS] Copied: {copied_categories}, Uncopied (need symlinks): {uncopied}")
@@ -865,7 +873,8 @@ def create_symlinks_for_uncopied(usb_path, copied_categories):
                         user_file.symlink_to(usb_file)
                         results.append(f"Linked: {usb_file.name} -> {usb_file}")
                     
-                # YAAC tiledir symlink
+            elif cat == 'yaac_tiledir':
+                # YAAC map data not copied: use it from the key
                 usb_tiledir = usb_path / "tiledir"
                 if usb_tiledir.exists():
                     YAAC_TILEDIR.parent.mkdir(parents=True, exist_ok=True)
@@ -874,7 +883,7 @@ def create_symlinks_for_uncopied(usb_path, copied_categories):
                     if not YAAC_TILEDIR.exists():
                         YAAC_TILEDIR.symlink_to(usb_tiledir)
                         results.append(f"Linked: {YAAC_TILEDIR} -> {usb_tiledir}")
-                        
+
             elif cat == 'maps':
                 # OSM maps: seed from skel first, then merge USB extras
                 skel_map_results = seed_maps_from_skel()
@@ -1085,6 +1094,7 @@ def get_data_files_info(usb_path):
         'maps': {'files': [], 'total_bytes': 0, 'total_mb': 0},
         'wikipedia': {'files': [], 'total_bytes': 0, 'total_mb': 0},
         'yaac_mapcache': {'files': [], 'total_bytes': 0, 'total_mb': 0},
+        'yaac_tiledir': {'files': [], 'file_count': 0, 'total_bytes': 0, 'total_mb': 0},
     }
     
     # Tiles (mbtiles)
@@ -1129,9 +1139,22 @@ def get_data_files_info(usb_path):
             info['yaac_mapcache']['total_bytes'] += size
         info['yaac_mapcache']['total_mb'] = round(info['yaac_mapcache']['total_bytes'] / (1024**2), 1)
 
+    # YAAC map data (the key's tiledir: a very large number of small files)
+    tiledir = usb / "tiledir"
+    if tiledir.is_dir():
+        for root, _dirs, names in os.walk(tiledir):
+            for name in names:
+                try:
+                    info['yaac_tiledir']['total_bytes'] += os.lstat(os.path.join(root, name)).st_size
+                    info['yaac_tiledir']['file_count'] += 1
+                except OSError:
+                    pass
+        info['yaac_tiledir']['total_mb'] = round(info['yaac_tiledir']['total_bytes'] / (1024**2), 1)
+
     # Calculate total
     info['total_bytes'] = (info['tiles']['total_bytes'] + info['maps']['total_bytes'] +
-                           info['wikipedia']['total_bytes'] + info['yaac_mapcache']['total_bytes'])
+                           info['wikipedia']['total_bytes'] + info['yaac_mapcache']['total_bytes'] +
+                           info['yaac_tiledir']['total_bytes'])
     info['total_mb'] = round(info['total_bytes'] / (1024**2), 1)
     info['total_gb'] = round(info['total_bytes'] / (1024**3), 2)
     
@@ -1943,6 +1966,7 @@ def data_transfer():
                           lang=session.get('lang', 'en'))
 
 # --- Data transfer progress tracking ---
+_copy_cancel = threading.Event()      # set by the "Stop the copy" button
 _copy_progress = {
     'active': False,
     'current_file': '',
@@ -1997,14 +2021,19 @@ def _collect_files(usb, categories):
                     if not dst_file.exists():
                         files.append((f, dst_file, cat))
 
+        elif cat == 'yaac_tiledir':
+            # YAAC's own map data: its own choice on the page, never a side
+            # effect of "Map tiles". A file already copied is not copied again,
+            # so a copy that was stopped can be finished later.
             usb_tiledir = usb / "tiledir"
-            if usb_tiledir.exists() and not YAAC_TILEDIR.exists():
-                # Collect all files in tiledir tree
-                for f in usb_tiledir.rglob("*"):
-                    if f.is_file():
-                        rel = f.relative_to(usb_tiledir)
-                        dst_file = YAAC_TILEDIR / rel
-                        files.append((f, dst_file, 'tiledir'))
+            if usb_tiledir.is_dir():
+                linked = YAAC_TILEDIR.is_symlink()
+                for root, _dirs, names in os.walk(usb_tiledir):
+                    for name in names:
+                        f = Path(root) / name
+                        dst_file = YAAC_TILEDIR / f.relative_to(usb_tiledir)
+                        if linked or not dst_file.exists():
+                            files.append((f, dst_file, 'tiledir'))
 
         elif cat == 'maps':
             src = usb / "my-maps"
@@ -2064,18 +2093,32 @@ def _copy_worker(usb_path, categories):
             _copy_progress['active'] = False
             return
 
+        tile_total = sum(1 for f in file_list if f[2] == 'tiledir')
+        tile_done = 0
+        made_dirs = set()
         for src_file, dst_file, cat in file_list:
+            if _copy_cancel.is_set():
+                left = _copy_progress['files_total'] - _copy_progress['files_done']
+                _copy_progress['results'].append(
+                    f"⏹ Stopped by you: {_copy_progress['files_done']} of {_copy_progress['files_total']} files copied, "
+                    f"{left} left on the USB key. What was copied is kept.")
+                _copy_progress['cancelled'] = True
+                break
             try:
+                if cat == 'tiledir':
+                    if YAAC_TILEDIR.is_symlink():
+                        YAAC_TILEDIR.unlink()
+                    if dst_file.parent not in made_dirs:
+                        dst_file.parent.mkdir(parents=True, exist_ok=True)
+                        made_dirs.add(dst_file.parent)
+                    _copy_with_progress(src_file, dst_file, _copy_progress)
+                    _copy_progress['files_done'] += 1
+                    tile_done += 1
+                    continue
                 # Handle yaac_mapcache: remove existing symlink/file first
                 if cat == 'yaac_mapcache':
                     if dst_file.is_symlink() or dst_file.exists():
                         dst_file.unlink()
-
-                # Handle tiledir: remove symlink, create parent dirs
-                if cat == 'tiledir':
-                    if YAAC_TILEDIR.is_symlink():
-                        YAAC_TILEDIR.unlink()
-                    dst_file.parent.mkdir(parents=True, exist_ok=True)
 
                 _copy_with_progress(src_file, dst_file, _copy_progress)
                 fix_ownership(dst_file, recursive=False)
@@ -2086,8 +2129,12 @@ def _copy_worker(usb_path, categories):
                 _copy_progress['files_done'] += 1
                 _copy_progress['results'].append(f"✗ Error: {src_file.name}: {e}")
 
-        # Fix tiledir ownership if it was copied
-        if YAAC_TILEDIR.exists() and not YAAC_TILEDIR.is_symlink():
+        if tile_total:
+            mark = '✓' if tile_done == tile_total else '⏹'
+            _copy_progress['results'].append(f"{mark} YAAC map data: {tile_done} of {tile_total} files copied")
+        # Fix tiledir ownership if it was copied (once for the whole folder)
+        if tile_done and YAAC_TILEDIR.exists() and not YAAC_TILEDIR.is_symlink():
+            _copy_progress['current_file'] = 'YAAC map data: setting file ownership…'
             fix_ownership(YAAC_TILEDIR, recursive=True)
 
         _copy_progress['done'] = True
@@ -2125,7 +2172,9 @@ def api_data_transfer_copy():
         'results': [],
         'done': False,
         'error': None,
+        'cancelled': False,
     }
+    _copy_cancel.clear()
 
     # Save categories to session
     session['copied_categories'] = categories
@@ -2135,6 +2184,15 @@ def api_data_transfer_copy():
     thread.start()
 
     return jsonify({'success': True, 'started': True})
+
+
+@app.route('/api/data_transfer/cancel', methods=['POST'])
+def api_data_transfer_cancel():
+    """Stop the copy after the file in progress. What was copied is kept."""
+    if not _copy_progress['active']:
+        return jsonify({'success': False, 'error': 'No copy in progress'})
+    _copy_cancel.set()
+    return jsonify({'success': True})
 
 
 @app.route('/api/data_transfer/progress', methods=['GET'])
@@ -2157,6 +2215,7 @@ def api_data_transfer_progress():
         'results': _copy_progress['results'],
         'done': _copy_progress['done'],
         'error': _copy_progress['error'],
+        'cancelled': _copy_progress.get('cancelled', False),
     })
 
 def configure_yaac_position():

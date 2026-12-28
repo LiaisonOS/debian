@@ -119,6 +119,23 @@
                 </label>
             </div>
             {% endif %}
+
+            {% if data_info.yaac_tiledir.file_count > 0 %}
+            <div class="data-item" style="display: flex; align-items: center; padding: 12px; background: #2a2a2a; border-radius: 8px; margin-bottom: 10px;">
+                <input type="checkbox" name="category" value="yaac_tiledir" id="yaac_tiledir"
+                       {% if data_info.yaac_tiledir.total_bytes > hdd_space.free %}disabled{% endif %}
+                       style="width: 20px; height: 20px; margin-right: 15px;">
+                <label for="yaac_tiledir" style="flex: 1; cursor: pointer;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>🧭 <strong>{{ t('yaac_tiledir') }}</strong></span>
+                        <span style="color: #888;">{{ data_info.yaac_tiledir.total_mb }} MB</span>
+                    </div>
+                    <div style="font-size: 11px; color: #c9a227; margin-top: 3px;">
+                        {{ "{:,}".format(data_info.yaac_tiledir.file_count) }} {{ t('yaac_tiledir_hint') }}
+                    </div>
+                </label>
+            </div>
+            {% endif %}
         </form>
         
         <!-- Progress (hidden initially) -->
@@ -141,6 +158,9 @@
     <div id="buttons-container" style="display: flex; gap: 15px; margin-top: 20px;">
         <button id="btn-copy" class="btn btn-primary" style="flex: 1; padding: 15px; font-size: 16px; border: none; cursor: pointer;" onclick="startCopy()">
             📥 {{ t('copy_selected') }}
+        </button>
+        <button id="btn-stop" class="btn btn-secondary" style="display: none; flex: 1; padding: 15px; background: #5a1e1e; border: 1px solid #a33; border-radius: 8px; color: #ffd7d7; cursor: pointer;" onclick="stopCopy()">
+            ⏹ {{ t('stop_copy') }}
         </button>
         <button id="btn-skip" class="btn btn-secondary" style="flex: 1; padding: 15px; background: #444; border: 1px solid #555; border-radius: 8px; color: #ccc; cursor: pointer;" onclick="skipCopy()">
             ⏭️ {{ t('skip_copy') }}
@@ -211,6 +231,12 @@ function formatBytes(bytes) {
 let progressTimer = null;
 let lastResultCount = 0;
 
+function stopCopy() {
+    const b = document.getElementById('btn-stop');
+    b.disabled = true; b.style.opacity = '0.5';
+    fetch('/api/data_transfer/cancel', {method: 'POST'}).catch(() => {});
+}
+
 function startCopy() {
     if (copyRunning) return;
 
@@ -224,6 +250,8 @@ function startCopy() {
 
     copyRunning = true;
 
+    document.getElementById('btn-stop').style.display = 'block';
+    document.getElementById('btn-skip').style.display = 'none';
     document.getElementById('btn-copy').disabled = true;
     document.getElementById('btn-skip').style.pointerEvents = 'none';
     document.getElementById('btn-skip').style.opacity = '0.5';
@@ -305,10 +333,17 @@ function pollCopyProgress() {
                 if (data.done) {
                     clearInterval(progressTimer);
                     progressTimer = null;
-                    progressBar.style.width = '100%';
-                    progressPercent.textContent = '100%';
+                    document.getElementById('btn-stop').style.display = 'none';
+                    if (!data.cancelled) {
+                        progressBar.style.width = '100%';
+                        progressPercent.textContent = '100%';
+                    }
 
-                    if (data.error) {
+                    if (data.cancelled) {
+                        progressTitle.textContent = '{{ t("copy_stopped") }} — ' + formatBytes(data.bytes_done);
+                        progressTitle.style.color = '#ffb347';
+                        setTimeout(() => { window.location.href = '/complete'; }, 6000);
+                    } else if (data.error) {
                         progressTitle.textContent = '{{ t("error") }}: ' + data.error;
                         progressTitle.style.color = '#f44336';
                     } else {
