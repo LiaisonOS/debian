@@ -223,10 +223,11 @@
         <ul>
           <li><strong>The Radio Pool &mdash; two radios, two modes at once.</strong> No more single &ldquo;active radio&rdquo;: bind each rig to its own USB adapter and each mode runs on a radio that can do the job. Field-tested two at a time with WSJT-X, JS8Call and two separate Mesh25 nets, each with its own settings, logs and history. <a href="blog/liaisonos-radio-pool.html" style="color:#36b5c6; font-weight:600;">More &rarr;</a></li>
           <li><strong>A band rule that protects your radios.</strong> Tick HF, VHF or UHF for each radio; a mode that needs another band refuses to start on it and says why.</li>
-          <li><strong>Radio Config, rebuilt.</strong> A radio is known by its adapter, not its port number. A radio whose device is missing is switched off at once, and switching it back on leads you to the USB list. Tests run on the exact rig you picked, audio levels are in plain view, and a Diagnostic report button replaces the terminal. <a href="blog/liaisonos-radio-config.html" style="color:#36b5c6; font-weight:600;">More &rarr;</a></li>
+          <li><strong>Radio Config — a new native app.</strong> Rewritten as a native LiaisonOS application that follows your hardware live: plug or unplug an adapter and the list changes at once. A radio is known by its adapter, not its port number. A radio whose device is missing is switched off at once and cannot be switched back on until its device is there. One adapter belongs to one radio, and the app asks before it takes anything away from a radio. Tests run on the exact rig you picked — PTT releases by itself after 10 seconds — audio levels are in plain view, and a Diagnostic report button replaces the terminal. <a href="blog/liaisonos-radio-config.html" style="color:#36b5c6; font-weight:600;">More &rarr;</a></li>
           <li><strong>The radio stays where you left it.</strong> Starting a mode no longer flips the VFO on FT-817/857/897-class rigs, and the old automatic QSY at mode start is gone.</li>
           <li><strong>Nothing starts by itself.</strong> GPS no longer starts on its own; the GPS sync app takes a USB GPS as well as your phone. Closing a mode stops its application first and cleans up when it has really ended.</li>
           <li><strong>Winlink and beacons.</strong> The Winlink station list opens filtered to the band your radio is on. In the APRS beacon app, choosing Manual takes the position from your profile.</li>
+          <li><strong>Data2G 1.0.0 — out of beta.</strong> The Data2G soundcard modem moves to its first full release and loses its beta mark in the Dashboard. It works on the sound card of the radio you picked. Use the same Data2G version at both ends of a link.</li>
           <li><strong>Mesh25 &mdash; two nets on one computer.</strong> Each net keeps its own history, counters, map and tracking; mail is kept per callsign.</li>
           <li><strong>Mesh25 desktop &mdash; download a map area for offline use.</strong> On the desktop Mesh25 (not the Android app), the new <strong>&#11015; Area</strong> button on the map downloads every tile of the area on screen, from the current zoom in to the depth you choose, into the offline cache, and shows the number of tiles and the time before it starts.</li>
           <li><strong>QtPredict &mdash; HF propagation, now a native app.</strong> Rewritten as a native LiaisonOS application that opens at once. Set From and To by grid, coordinates, callsign or city, pick power and mode, and read the circuit reliability for each band, hour by hour, with the path on the offline map. Same VOACAP engine, fully offline.</li>
@@ -261,7 +262,7 @@
 
     <div class="checksum-row">
       <span class="checksum-label">SHA256 - v3.0</span>
-      <span class="checksum-val" id="hashval">5eb9f3856431061d9bcfe82d4478f9f925984695e9cc9d784ff5e94240b92599</span>
+      <span class="checksum-val" id="hashval">179b3ad1ff16970e02129f0f7588ea8318eb38d1ba4270b136c148377f03f78b</span>
       <button class="copy-btn" onclick="copyHash('hashval')"><span class="il il-en">Copy</span><span class="il il-fr">Copier</span></button>
     </div>
 

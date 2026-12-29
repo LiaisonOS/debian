@@ -66,11 +66,13 @@
 - **A band rule that protects your radios** — tick HF, VHF or UHF for each radio; a mode that needs another band refuses to start on it and says why
 - **Mesh25, two nets on one computer** — each net keeps its own history, counters, map and tracking; mail is kept per callsign
 
-### 🎛️ Radio Config, rebuilt around the truth
+### 🎛️ Radio Config — a new native app, rebuilt around the truth
 
+- **A native LiaisonOS application that follows your hardware live** — plug or unplug an adapter and the list of your radios changes at once, with no reload button
 - **A radio is known by its adapter**, not by a port number that changes with the plug order
-- **"Connected" means connected** — a radio whose device is missing is switched off on the spot, and switching it back on leads you to the USB list to pick the one that is plugged in
-- **CAT and PTT tests run on the exact rig you selected** — testing one radio never keys another
+- **"Connected" means connected** — a radio whose device is missing is switched off on the spot and cannot be switched back on until its device is there
+- **One adapter belongs to one radio** — the app asks before it takes anything away from a radio
+- **CAT and PTT tests run on the exact rig you selected** — testing one radio never keys another, and PTT releases by itself after 10 seconds
 - **Audio levels in plain view** — the real numbers that are applied, with nothing hidden in a side script
 - **Diagnostic report button** — writes what it found to a file in your Documents, no terminal needed
 
@@ -85,6 +87,7 @@
 
 - **The Winlink station list opens filtered to the band your radio is on**
 - **APRS beacon app** — choosing Manual takes the position from your profile
+- **Data2G 1.0.0, out of beta** — the Data2G soundcard modem moves to its first full release and works on the sound card of the radio you picked; use the same Data2G version at both ends of a link
 
 ### 🗺️ Mesh25 desktop — download a map area for offline use
 

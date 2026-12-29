@@ -66,11 +66,13 @@
 - **Une règle de bandes qui protège vos radios** — cochez HF, VHF ou UHF pour chaque radio ; un mode qui demande une autre bande refuse d'y démarrer et dit pourquoi
 - **Mesh25, deux réseaux sur un ordinateur** — chaque réseau garde son historique, ses compteurs, sa carte et son suivi ; le courrier est conservé par indicatif
 
-### 🎛️ Configuration Radio, rebâtie autour de la vérité
+### 🎛️ Configuration Radio — une nouvelle application native, rebâtie autour de la vérité
 
+- **Une application native LiaisonOS qui suit votre matériel en direct** — branchez ou débranchez un adaptateur et la liste de vos radios change aussitôt, sans bouton de rechargement
 - **Une radio est reconnue par son adaptateur**, pas par un numéro de port qui change selon l'ordre de branchement
-- **« Connectée » veut dire connectée** — une radio dont le périphérique manque est désactivée sur-le-champ, et la réactiver vous amène à la liste USB pour choisir celui qui est branché
-- **Les tests CAT et PTT visent le poste exact que vous avez choisi** — tester une radio ne fait jamais émettre une autre
+- **« Connectée » veut dire connectée** — une radio dont le périphérique manque est désactivée sur-le-champ et ne peut pas être réactivée tant que son périphérique n'est pas là
+- **Un adaptateur appartient à une seule radio** — l'application demande avant de retirer quoi que ce soit à une radio
+- **Les tests CAT et PTT visent le poste exact que vous avez choisi** — tester une radio ne fait jamais émettre une autre, et le PTT se relâche tout seul après 10 secondes
 - **Niveaux audio bien visibles** — les vraies valeurs appliquées, sans rien de caché dans un script à part
 - **Bouton Rapport de diagnostic** — écrit ce qu'il a trouvé dans un fichier de vos Documents, sans terminal
 
@@ -85,6 +87,7 @@
 
 - **La liste des stations Winlink s'ouvre filtrée sur la bande de votre radio**
 - **Application de balise APRS** — choisir Manuel reprend la position de votre profil
+- **Data2G 1.0.0, sorti de la bêta** — le modem logiciel Data2G passe à sa première version complète et travaille sur la carte de son de la radio que vous avez choisie ; utilisez la même version de Data2G aux deux bouts d'une liaison
 
 ### 🗺️ Mesh25 (bureau) — téléchargez une zone de carte pour l'usage hors ligne
 
