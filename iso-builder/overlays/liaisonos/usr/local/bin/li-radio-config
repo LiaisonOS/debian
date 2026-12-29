@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# LiaisonOS Radio Configuration launcher.
+# Author: Sylvain Deguire (VA2OPS)
+# Starts the Radio Configuration application (QtRadioConfig), with larger
+# controls when LiaisonOS is in Touch mode. One window only: if it is already
+# open, that window is brought to the front instead of opening a second one
+# (two windows editing the same radio files must never happen).
+APP=/usr/local/bin/QtRadioConfig
+if pgrep -x QtRadioConfig >/dev/null 2>&1; then
+    if command -v xdotool >/dev/null 2>&1 && W=$(xdotool search --name "LiaisonOS Radio Configuration" 2>/dev/null | head -1) && [ -n "$W" ]; then
+        xdotool windowactivate "$W" 2>/dev/null && exit 0
+    fi
+    if command -v wmctrl >/dev/null 2>&1 && wmctrl -a "LiaisonOS Radio Configuration" 2>/dev/null; then exit 0; fi
+    # could not bring it forward: say so, never do nothing in silence
+    notify-send -i dialog-information "LiaisonOS Radio Configuration" "It is already open - look for its window in the taskbar." 2>/dev/null
+    exit 0
+fi
+TOUCH=off
+if python3 - "$HOME/.config/liaisonos/user.json" <<'PY' 2>/dev/null
+import json, sys
+sys.exit(0 if json.load(open(sys.argv[1])).get("touch_mode") else 1)
+PY
+then TOUCH=on; fi
+exec "$APP" --touch "$TOUCH" "$@"

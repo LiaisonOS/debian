@@ -197,6 +197,12 @@ def load_all_radios():
                 continue
             try:
                 is_custom = f.is_symlink()
+                # A factory file may sit here under the very name of a radio the
+                # operator saved (a reinstall that kept the home folder, an
+                # update that put the factory file back). The operator's copy
+                # is the radio: it is read further down, never this file.
+                if not is_custom and (USER_RADIOS_DIR / f.name).exists():
+                    continue
                 with open(f, 'r') as fh:
                     data = json.load(fh)
                 radios[f.name] = {
@@ -232,9 +238,11 @@ def load_all_radios():
     def _same_radio_key(r):
         return (str(r['data'].get('vendor', '')).strip().lower(),
                 str(r['data'].get('model', '')).strip().lower())
-    saved = {_same_radio_key(r) for r in radios.values() if r['custom']}
-    visible = [r for r in radios.values()
-               if r['custom'] or _same_radio_key(r) not in saved]
+    # A factory model is NEVER taken out of "Add a radio" because the operator
+    # already has a radio of that model: a second one can be added, and the
+    # model must stay in the list. (Saved radios show under "My radios", models
+    # under "Add a radio" - nothing is listed twice.)
+    visible = list(radios.values())
 
     # Sort by vendor then model
     return sorted(visible,
@@ -265,8 +273,16 @@ def save_radio(data, filename):
     return True
 
 
+def _plain_radio_name(filename):
+    """A radio is named by a bare file name ending in .json - never a path."""
+    f = str(filename or '')
+    return bool(f) and f == os.path.basename(f) and f.endswith('.json') and not f.startswith('.')
+
+
 def delete_radio(filename):
     """Delete a radio config from both user and system dirs."""
+    if not _plain_radio_name(filename):
+        return False
     system_file = RADIOS_DIR / filename
     user_file = USER_RADIOS_DIR / filename
 
@@ -1062,7 +1078,8 @@ def disable_absent_radios():
     (a profile restored on another PC, the laptop moved to another station, an
     adapter unplugged). Switch it off in its file - its binding is kept - so
     the list shows the truth, and switching it back on leads to its form to
-    pick the device that is here. Only saved radios that have a device picked.
+    pick the device that is here. A saved radio with NO device picked is
+    switched off too: enabled always means "has its device, and it is here".
     Acts at once - except while a re-bind is running (USB names may blink
     then): that look is skipped, the next one decides."""
     if _REBINDING.locked():
@@ -1072,9 +1089,9 @@ def disable_absent_radios():
         fn, d = r['filename'], r['data']
         has_dev = bool(d.get('usb') or (d.get('bluetooth') or {}).get('mac')
                        or (d.get('audio_usb') or {}).get('port_path'))
-        if not (has_dev and radio_enabled(d) and _is_saved_radio(fn)):
+        if not (radio_enabled(d) and _is_saved_radio(fn)):
             continue
-        if radio_connected(d)[0]:
+        if has_dev and radio_connected(d)[0]:
             continue
         if set_radio_enabled(fn, False):
             off.append(('%s %s' % (d.get('vendor', ''), d.get('model', ''))).strip() or fn)
@@ -1084,9 +1101,18 @@ def disable_absent_radios():
     return off
 
 
+def _radio_file(filename):
+    """Where a radio's data really is: the operator's own copy when there is
+    one, else the file in the system folder."""
+    own = USER_RADIOS_DIR / filename
+    return own if own.exists() else RADIOS_DIR / filename
+
+
 def set_radio_enabled(filename, enabled):
-    """Flip one saved radio's enabled switch on disk. Returns True if written."""
-    path = RADIOS_DIR / filename
+    """Flip one saved radio's enabled switch on disk. Returns True if written.
+    Reads the operator's own copy: a factory file of the same name must never
+    be written over it."""
+    path = _radio_file(filename)
     try:
         d = json.load(open(path))
     except Exception:
@@ -1257,6 +1283,8 @@ def api_save():
     #   - the interface was already this radio's    -> enabling it disables them
     enabled = data.get('enabled', True) is not False
     _orig = data.get('_original_filename') or ""
+    if _orig and not _plain_radio_name(_orig):
+        return jsonify({'success': False, 'error': 'Not a radio file name.'}), 400
     # Read the Bluetooth block already on file NOW, before anything is replaced.
     _obt = {}
     if _orig:
@@ -1268,6 +1296,31 @@ def api_save():
     _audio_in = data.get('audio_usb') or {}
     if _usb_key_set(_usb_in):
         _audio_in = {}      # a CAT/PTT adapter is the identity; its sound card follows it
+    # A radio with no device at all (no USB adapter, no sound interface, no
+    # Bluetooth address) cannot be enabled - whatever it was before.
+    _bt_in = data.get('bluetooth') or {}
+    _bt_mac = (_bt_in.get('mac') or '').strip()
+    if (data.get('bluetooth') and not _bt_mac and (_obt.get('mac') or '').strip()
+            and (_obt.get('deviceName') or '').strip().lower()
+            == (_bt_in.get('deviceName') or '').strip().lower()):
+        _bt_mac = _obt['mac'].strip()       # same rule as the save itself, further down
+    _has_device = bool(_usb_key_set(_usb_in) or (_audio_in.get('port_path') or '').strip() or _bt_mac)
+    # Taking the device AWAY from a radio that had one is never done silently:
+    # the operator confirms it, with the radio named, before anything is written.
+    if _orig and _is_saved_radio(_orig) and not _has_device:
+        try:
+            _before = json.load(open(RADIOS_DIR / _orig))
+        except Exception:
+            _before = {}
+        _had = bool(iface_keys(_before) or ((_before.get('bluetooth') or {}).get('mac') or '').strip())
+        if _had and not data.get('_confirm_unbind'):
+            _nm = ('%s %s' % (_before.get('vendor', ''), _before.get('model', ''))).strip()
+            return jsonify({'success': False, 'need_confirm': True, 'confirm_key': '_confirm_unbind',
+                            'error': ('You are about to REMOVE the device from %s.\n\n'
+                                      'It will be un-bound and saved DISABLED. No other radio is changed.\n\n'
+                                      'Is %s the radio you mean?' % (_nm, _nm))}), 409
+    if not _has_device:
+        enabled = False
     others_enabled = ([u for u in usb_users(_usb_in, _orig, audio_usb=_audio_in) if u['enabled']]
                       if enabled else [])
     if enabled:
@@ -1284,7 +1337,7 @@ def api_save():
         if data.get('bluetooth'):
             _chk = {'bluetooth': data.get('bluetooth')}
         _conn, _why = radio_connected(_chk)
-        if not _conn and (others_enabled or not _was_enabled):
+        if not _conn and _has_device and (others_enabled or not _was_enabled):
             return jsonify({'success': False, 'error':
                             'This radio cannot be enabled: %s. Switch "Radio enabled" '
                             'off to save it disabled, or connect it first. Nothing '
@@ -1513,6 +1566,7 @@ def api_delete():
         return jsonify({'success': False, 'error':
                         'This is a factory radio model - it stays in the "Add a radio" '
                         'list. Only radios you saved can be deleted.'}), 400
+    _apply_rig_bind()
     return jsonify({'success': True, 'message': t['deleted']})
 
 

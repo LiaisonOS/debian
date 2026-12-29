@@ -2031,6 +2031,8 @@ def _collect_files(usb, categories):
                 for root, _dirs, names in os.walk(usb_tiledir):
                     for name in names:
                         f = Path(root) / name
+                        if not os.path.isfile(f):          # a broken link, or gone meanwhile
+                            continue
                         dst_file = YAAC_TILEDIR / f.relative_to(usb_tiledir)
                         if linked or not dst_file.exists():
                             files.append((f, dst_file, 'tiledir'))
@@ -2082,7 +2084,17 @@ def _copy_worker(usb_path, categories):
 
         # Collect all files and compute total
         file_list = _collect_files(usb, categories)
-        total_bytes = sum(f[0].stat().st_size for f in file_list)
+        def _size(path):
+            try: return path.stat().st_size
+            except OSError: return 0                   # unreadable: counted as nothing, not fatal
+        total_bytes = sum(_size(f[0]) for f in file_list)
+        # which categories are in this run, and how many files each still has to copy
+        _left = {}
+        for _f in file_list:
+            _c = 'yaac_tiledir' if _f[2] == 'tiledir' else _f[2]
+            _left[_c] = _left.get(_c, 0) + 1
+        _copy_progress['left'] = _left
+        _copy_progress['asked'] = list(categories)
 
         _copy_progress['files_total'] = len(file_list)
         _copy_progress['bytes_total'] = total_bytes
@@ -2114,6 +2126,7 @@ def _copy_worker(usb_path, categories):
                     _copy_with_progress(src_file, dst_file, _copy_progress)
                     _copy_progress['files_done'] += 1
                     tile_done += 1
+                    _copy_progress['left']['yaac_tiledir'] -= 1
                     continue
                 # Handle yaac_mapcache: remove existing symlink/file first
                 if cat == 'yaac_mapcache':
@@ -2123,6 +2136,7 @@ def _copy_worker(usb_path, categories):
                 _copy_with_progress(src_file, dst_file, _copy_progress)
                 fix_ownership(dst_file, recursive=False)
                 _copy_progress['files_done'] += 1
+                _copy_progress['left'][cat] -= 1
                 _copy_progress['results'].append(f"✓ Copied: {src_file.name}")
 
             except Exception as e:
@@ -2329,8 +2343,7 @@ def launch_radio_config():
     """Open the Radio Configuration app — the complete screen's hand-off, for
     when the operator has a radio connected and wants to bind/test it."""
     try:
-        subprocess.Popen(
-            ["python3", "/opt/liaisonos/bin/li-flask-apps/li-radio-config/li-radio-config.py"])
+        subprocess.Popen(["/usr/local/bin/li-radio-config"])
         return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
@@ -2348,6 +2361,12 @@ def complete():
     
     # Check if we came from data_transfer (HDD install with partial copy)
     copied_categories = session.get('copied_categories', None)
+    # What counts as copied is what was REALLY copied in full. A category that
+    # was ticked but stopped part-way, or that had a file in error, still has
+    # files on the key only: those must be linked, not forgotten.
+    if copied_categories is not None and _copy_progress.get('asked') is not None:
+        _left = _copy_progress.get('left') or {}
+        copied_categories = [c for c in copied_categories if _left.get(c, 0) == 0]
     
     if copied_categories is not None and usb_path:
         # HDD install - create symlinks for categories NOT copied

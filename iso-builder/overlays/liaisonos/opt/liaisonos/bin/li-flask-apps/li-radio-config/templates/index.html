@@ -95,7 +95,6 @@
                         <div class="picker-field">
                             <label for="brandSel">{{ t.brand }}</label>
                             <select id="brandSel" onchange="onBrand()">
-                                <option value="">{{ t.select_brand }}</option>
                                 {% for vendor in catalog.keys() %}
                                 <option value="{{ vendor }}">{{ vendor }}</option>
                                 {% endfor %}
@@ -119,7 +118,7 @@
                 <div class="radio-list">
                     {% for radio in bound %}
                     <div class="radio-item {% if radio.disabled %}is-disabled{% endif %}"
-                         onclick="location.href='/edit/{{ radio.filename }}'">
+                         onclick="if (!liSettling) { location.href='/edit/{{ radio.filename }}'; }">
                         <span class="dot {% if radio.present and not radio.disabled %}on{% endif %}"></span>
                         <div class="radio-info">
                             <div class="radio-name">
@@ -208,6 +207,24 @@
        false "error communicating with server". So: no redraw while a switch is
        in progress, and no error message for a request cut by the page leaving. */
     var liSwitching = false, liLeaving = false;
+    /* Just redrawn by itself (a device came or went)? Rows are dimmed and ignore
+       taps for one second, so a tap aimed at the old layout opens nothing. */
+    var liSettling = false;
+    (function () {
+        var t = 0;
+        try { t = parseInt(sessionStorage.getItem('liAutoReload') || '0', 10); sessionStorage.removeItem('liAutoReload'); } catch (e) {}
+        if (t && Date.now() - t < 4000) {
+            liSettling = true;
+            document.addEventListener('DOMContentLoaded', function () {
+                var l = document.querySelector('.radio-list');
+                if (l) { l.style.opacity = '0.45'; l.style.pointerEvents = 'none'; }
+                setTimeout(function () {
+                    liSettling = false;
+                    if (l) { l.style.opacity = ''; l.style.pointerEvents = ''; }
+                }, 1000);
+            });
+        }
+    })();
     window.addEventListener('beforeunload', function () { liLeaving = true; });
 
     function setEnabled(filename, enabled, sw) {
@@ -236,6 +253,11 @@
             showNotice('Radio Config did not answer (its program may have stopped). Close this window and open Radio Config again.');
         });
     }
+
+    // The Brand list holds the brands only (no "select a brand" line taking a
+    // row), so the last brand is not pushed out of view. Nothing is chosen
+    // until the operator picks one.
+    document.getElementById('brandSel').selectedIndex = -1;
 
     function onBrand() {
         var brand = document.getElementById('brandSel').value;
@@ -273,7 +295,13 @@
         setInterval(function () {
             fetch('/api/list-state').then(function (r) { return r.json(); }).then(function (d) {
                 if (liSwitching) { return; }      // a switch is being applied: it redraws itself
-                if (d && typeof d.state === 'string' && d.state !== shown) { location.reload(); }
+                if (d && typeof d.state === 'string' && d.state !== shown) {
+                    // The list is about to redraw BY ITSELF, and its rows may change
+                    // place. Remember it, so the new page ignores taps for a moment:
+                    // a finger already on its way must not land on another radio.
+                    try { sessionStorage.setItem('liAutoReload', String(Date.now())); } catch (e) {}
+                    location.reload();
+                }
             }).catch(function () {});
         }, 3000);
     })();

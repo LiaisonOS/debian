@@ -43,7 +43,7 @@
             },
             {
               "id": "winlink-data2g",
-              "label": "Data2G β",
+              "label": "Data2G",
               "label_abbr": "WL-D2G",
               "strip_icon": "📧"
             }
@@ -156,7 +156,7 @@
             },
             {
               "value": "data2g",
-              "label": "Data2G β"
+              "label": "Data2G"
             },
             {
               "value": "300",
@@ -216,7 +216,7 @@
             },
             {
               "value": "data2g",
-              "label": "Data2G β"
+              "label": "Data2G"
             },
             {
               "value": "300",

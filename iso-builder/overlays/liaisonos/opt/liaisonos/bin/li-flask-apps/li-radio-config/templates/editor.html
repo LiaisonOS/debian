@@ -70,7 +70,7 @@
     <div class="container">
         <div class="card">
             <div class="card-header">
-                <h1>{{ page_title }}</h1>
+                <h1>{{ page_title }}{% if mode == 'edit' and (radio.vendor or radio.model) %} &mdash; <span style="color: #FFA500;">{{ radio.vendor }} {{ radio.model }}</span>{% endif %}</h1>
             </div>
             <div class="card-body">
                 <div id="alert" class="alert"></div>
@@ -555,10 +555,13 @@
                 o.textContent = (d.name || d.by_id) + (d.serial ? ' [' + d.serial + ']' : '')
                               + (d.port_path ? ' @' + d.port_path : '');
                 // An interface may serve several radios (one enabled at a time):
-                // say who already uses it instead of hiding it.
+                // say who already uses it - FIRST, where a narrow list cannot
+                // cut it off - or that nobody does.
                 if (d.used_by && d.used_by.length) {
-                    o.textContent += '  \u2014 used by ' + d.used_by.map(function (u) {
-                        return u.model + (u.enabled ? '' : ' (disabled)'); }).join(', ');
+                    o.textContent = 'IN USE by ' + d.used_by.map(function (u) {
+                        return u.model + (u.enabled ? '' : ' (disabled)'); }).join(', ') + '  \u2014  ' + o.textContent;
+                } else {
+                    o.textContent = 'FREE  \u2014  ' + o.textContent;
                 }
                 sel.appendChild(o);
                 if (usbMatches(d, SAVED_USB)) { o.selected = true; matched = true; }
@@ -896,7 +899,7 @@
                 window.location.href = '/';
             } else if (result.need_confirm) {
                 if (window.confirm(result.error)) {
-                    data._confirm_disable_others = true;
+                    data[result.confirm_key || '_confirm_disable_others'] = true;
                     postSave(data);
                 }
             } else {
@@ -916,7 +919,8 @@
         if (!_delArmed) {
             _delArmed = true;
             btn.dataset.label = btn.textContent;
-            btn.textContent = {{ t.confirm_delete|tojson }};
+            // The radio is NAMED on the button before the second tap removes it.
+            btn.textContent = {{ ((t.delete|upper) ~ ' ' ~ (radio.vendor or '') ~ ' ' ~ (radio.model or '') ~ ' ?')|tojson }};
             _delTimer = setTimeout(function () {
                 _delArmed = false;
                 btn.textContent = btn.dataset.label || {{ t.delete|tojson }};

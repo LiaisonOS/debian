@@ -2,8 +2,8 @@
     "$schema": "et-mode-v2",
     "id": "winlink-data2g",
     "name": {
-        "en": "Winlink HF (Data2G beta)",
-        "fr": "Winlink HF (Data2G beta)"
+        "en": "Winlink HF (Data2G)",
+        "fr": "Winlink HF (Data2G)"
     },
     "category": "winlink",
     "requires_bands": [

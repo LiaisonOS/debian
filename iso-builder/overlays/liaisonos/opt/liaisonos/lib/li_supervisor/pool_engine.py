@@ -382,15 +382,72 @@ class PoolEngine:
                               "socat missing or port busy?" % kiss_port)
         return [bridge], rfdev, ""
 
+    def _port_free(self, port):
+        """True if nothing on this computer is listening on that TCP port."""
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("0.0.0.0", int(port)))
+            return True
+        except OSError:
+            return False
+        finally:
+            s.close()
+
     def _rigctld_port(self, rigid, mode=None):
-        # Every rig gets its OWN rigctld port (stable per-rig index) so CAT and
-        # QSY never cross rigs. VARA/VarAC/Mercury are pointed at this port too
-        # (each takes a configurable rigctld port), so nothing is pinned to the
-        # old shared 4532 any more.
-        rigs = sorted(os.path.basename(f)[:-5] for f in glob.glob(RD+"/*.json")
-                      if not os.path.basename(f).startswith("active-radio"))
-        idx = rigs.index(rigid) if rigid in rigs else 0
-        return 4533 + idx
+        """The rig daemon port of THIS radio. Every radio has its OWN, so CAT,
+        QSY and PTT never cross radios.
+
+        A radio that is running keeps the port it has. A radio being started
+        gets a port that no other radio holds AND that is really free on this
+        computer - checked, not calculated.
+
+        (It used to be 4533 + the radio's position in the sorted list of radio
+        files. Adding a radio while another one was running moved everyone
+        down by one: the new radio was given the very port the running radio's
+        daemon was listening on, and its mode then tuned and keyed THAT radio.
+        2026-12-28: Winlink on the FT-857D re-tuned the FT-897D.)"""
+        with self._lock:
+            st = self._rigs.get(rigid)
+            if st and st.get("rigctld_port"):
+                return st["rigctld_port"]                 # running: the port it HAS
+            claims = self.__dict__.setdefault("_port_claims", {})
+            if rigid in claims:
+                return claims[rigid]                      # this start already chose it
+            taken = {v.get("rigctld_port") for k, v in self._rigs.items() if k != rigid}
+            taken |= {v for k, v in claims.items() if k != rigid}
+            port = 4533
+            while port in taken or not self._port_free(port):
+                port += 1
+                if port > 4533 + 400:
+                    self._rig_daemon_fail(rigid, 0, "no free rig daemon port was found between 4533 and 4933")
+            claims[rigid] = port
+            log.info("pool: rig daemon port for %s = %d (free, and held by no other radio)", rigid, port)
+            return port
+
+    def _rig_daemon_fail(self, rigid, port, why):
+        """A radio's rig daemon could not be started as ITS OWN: say so on
+        screen and stop the start. Never carry on pointing a mode at a port
+        that may belong to another radio."""
+        name = rigid
+        try: name = self._rig_model(rigid) or rigid
+        except Exception: pass
+        msg = ("The mode was NOT started on %s: its rig daemon could not be started%s - %s. "
+               "No other radio was touched." % (name, (" on port %d" % port) if port else "", why))
+        log.error("pool: %s", msg)
+        # Said on screen ONCE per radio and reason: automation retries a failed
+        # start every few seconds, and must not bury the desktop in notices.
+        seen = self.__dict__.setdefault("_daemon_notices", {})
+        now = time.monotonic()
+        if now - seen.get((rigid, why), -1e9) > 120.0:
+            seen[(rigid, why)] = now
+            def _tell(text=msg):
+                try:
+                    subprocess.run(["notify-send", "-u", "critical", "-i", "dialog-error",
+                                    "LiaisonOS - radio control", text], timeout=5)
+                except Exception:
+                    pass
+            threading.Thread(target=_tell, daemon=True).start()
+        raise RuntimeError(msg)
 
     def _point_cat(self, port, rigid):
         """Point this rig's VARA-family CAT consumers at ITS rigctld port, so a
@@ -400,10 +457,14 @@ class PoolEngine:
             return   # no per-rig rigctld (VARA FM uses COM PTT, Data2G) — never
                      # rewrite a CAT target to :0; leave the config untouched
         def _sub(path, old, new, enc=None):
+            # `old` names the host with the default port (":4532"). The file may
+            # hold ANY earlier rig daemon port from a previous start (ports are
+            # no longer fixed per radio), so every host:45xx-49xx is re-pointed.
             try:
                 if not os.path.isfile(path): return
                 s = open(path, encoding=enc).read() if enc else open(path).read()
-                s2 = s.replace(old, new)
+                host = re.escape(old.rsplit(":", 1)[0])
+                s2 = re.sub(r"\b%s:(?:4532|45[3-9]\d|4[6-9]\d\d)\b" % host, new, s)
                 if s2 != s:
                     (open(path, "w", encoding=enc) if enc else open(path, "w")).write(s2)
             except Exception as e:
@@ -753,6 +814,57 @@ class PoolEngine:
                 log.warning("pool: vara-audio store write: %s", e)
 
     def _spawn_rigctld(self, info, port):
+        """Start THIS radio's rig daemon and PROVE it is this radio's: the port
+        was free before, the process we started is alive, and it is the one
+        answering on that port. Anything else stops the start, with the reason
+        on screen - a mode must never talk to another radio's daemon."""
+        rigid = info.get("rigid", "?")
+        if not self._port_free(port):
+            self._rig_daemon_fail(rigid, port, "that port is already in use by another program "
+                                               "(another radio's rig daemon?)")
+        proc = self._spawn_rigctld_raw(info, port)
+        # rigctld talks to the radio BEFORE it listens. A radio that is switched
+        # off makes it wait out every timeout first (it then carries on, "because
+        # it may be powered off"), so it is given the time for that; a daemon
+        # that has DIED is noticed at once, whatever the limit.
+        limit = 45.0
+        deadline = time.monotonic() + limit
+        while True:
+            code = proc.poll()
+            if code is not None:
+                self._rig_daemon_fail(rigid, port, "it stopped at once (exit code %s): the radio's device "
+                                                   "may be in use, or its Hamlib settings are wrong" % code)
+            try:
+                socket.create_connection(("127.0.0.1", int(port)), timeout=0.3).close()
+                break                                      # something answers on the port
+            except OSError:
+                pass
+            if time.monotonic() > deadline:
+                try: proc.kill()
+                except Exception: pass
+                self._rig_daemon_fail(rigid, port, "it did not open its port within %d seconds" % int(limit))
+            time.sleep(0.05)                               # looking again at the real condition
+        # "Something answers" is not enough: rigctld lets several daemons share a
+        # port. The ONLY listener on it must be the process started here.
+        others = [p for p in self._listeners_on(port) if p != proc.pid]
+        if others:
+            try: proc.kill()
+            except Exception: pass
+            self._rig_daemon_fail(rigid, port, "another program (process %s) is also listening on that port"
+                                               % ", ".join(str(p) for p in others))
+        return proc
+
+    def _listeners_on(self, port):
+        """Process numbers listening on this TCP port (ours are all visible to
+        us). Empty when it cannot be read - then the earlier checks stand."""
+        try:
+            out = subprocess.run(["ss", "-H", "-ltnp", "sport = :%d" % int(port)],
+                                 capture_output=True, text=True, timeout=4).stdout
+        except Exception:
+            return []
+        return sorted({int(x) for x in re.findall(r"pid=(\d+)", out)})
+
+    def _spawn_rigctld_raw(self, info, port):
         if not info.get("dev"):
             # No CAT serial port: a dummy rigctld (Hamlib model 1), so every app
             # that expects rig control gets an answer. It keys nothing; PTT is
@@ -1152,6 +1264,20 @@ class PoolEngine:
         with self._lock:
             if rigid in self._rigs:
                 return False, "rig %s already running %s" % (rigid, self._rigs[rigid]["mode"])
+            starting = self.__dict__.setdefault("_starting", set())
+            if rigid in starting:
+                return False, "rig %s is already being started" % rigid
+            starting.add(rigid)
+            self.__dict__.setdefault("_port_claims", {}).pop(rigid, None)   # a fresh choice for this start
+        try:
+            return self._start_locked_out(mode, rigid, modem, mission)
+        finally:
+            with self._lock:
+                self._starting.discard(rigid)
+                if rigid not in self._rigs:               # the start failed: give the port back
+                    self._port_claims.pop(rigid, None)
+
+    def _start_locked_out(self, mode, rigid, modem=None, mission=None):
         info, err = self.resolve_rig(rigid)
         if info is None: return False, err
         req = self._modem_bands(modem) or self._mode_bands(mode)
@@ -1272,6 +1398,10 @@ class PoolEngine:
     def stop(self, rigid):
         with self._lock:
             s = self._rigs.pop(rigid, None)
+            # its port is free again - unless this radio is in the middle of a
+            # start: then the port stays its own until that start ends
+            if rigid not in self.__dict__.setdefault("_starting", set()):
+                self.__dict__.setdefault("_port_claims", {}).pop(rigid, None)
         if not s: return False, "rig %s not running" % rigid
         is_vara = s["mode"] in self.VARA_MODES or s.get("vara")
         if s["mode"] == "varac-beta":
