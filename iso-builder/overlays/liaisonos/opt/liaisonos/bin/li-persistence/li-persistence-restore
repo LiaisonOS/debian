@@ -515,6 +515,18 @@ if [[ -d "$RADIOS_USB" ]] && [[ -n "$(ls -A "$RADIOS_USB" 2>/dev/null)" ]]; then
     # Create symlinks in system radios dir for each custom radio
     for f in "$USER_RADIOS"/*.json; do
         fname=$(basename "$f")
+        # A factory model has this very name: keep it aside before the link
+        # takes its place (as Radio Config does on Save), so the model stays
+        # in "Add a radio" and comes back when the saved radio is removed.
+        if [[ -f "${RADIOS_DIR}/${fname}" ]] && [[ ! -L "${RADIOS_DIR}/${fname}" ]]; then
+            mkdir -p "$USER_RADIOS/.factory" 2>/dev/null || true
+            if [[ ! -e "$USER_RADIOS/.factory/${fname}" ]]; then
+                if ! cp -p "${RADIOS_DIR}/${fname}" "$USER_RADIOS/.factory/${fname}" 2>/dev/null; then
+                    log "✗ FAILED: factory model ${fname} could not be kept aside — it stays as it is, the saved radio of that name is NOT linked"
+                    continue
+                fi
+            fi
+        fi
         rm -f "${RADIOS_DIR}/${fname}" 2>/dev/null || true
         ln -sf "$f" "${RADIOS_DIR}/${fname}" 2>/dev/null || true
     done
@@ -834,6 +846,47 @@ if [[ -d "${PERSISTENCE_PATH}/configs/mesh25" ]]; then
     if restore_file "${PERSISTENCE_PATH}/configs/mesh25/QtChattervox.conf" "${HOME}/.config/LiaisonOS/QtChattervox.conf" "Mesh25 theme/colours"; then
         ((RESTORED++)) || true
     fi
+    # --- Mesh25, what the 3.0 build writes (see the same block in li-persistence-save) ---
+    M25_P="${PERSISTENCE_PATH}/configs/mesh25"
+    M25_SHARE="${HOME}/.local/share/liaisonos"
+    m25_n=0
+    for f in "$M25_P/mailboxes"/mail-*.json "$M25_P/mailboxes/mail.json.assigned-to"; do
+        [[ -f "$f" ]] || continue
+        mkdir -p "$M25_SHARE/qtchattervox"
+        cp "$f" "$M25_SHARE/qtchattervox/" 2>/dev/null && m25_n=$((m25_n+1))
+    done
+    if [[ $m25_n -gt 0 ]]; then log "✓ Restored: Mesh25 mailboxes by callsign ($m25_n file(s))"; ((RESTORED++)) || true; fi
+    m25_n=0
+    for f in "$M25_P/conf"/Mesh25.conf "$M25_P/conf"/Mesh25-*.conf "$M25_P/conf"/mesh25-nets.json; do
+        [[ -f "$f" ]] || continue
+        mkdir -p "${HOME}/.config/liaisonos"
+        cp "$f" "${HOME}/.config/liaisonos/" 2>/dev/null && m25_n=$((m25_n+1))
+    done
+    if [[ $m25_n -gt 0 ]]; then log "✓ Restored: Mesh25 settings, one per radio ($m25_n file(s))"; ((RESTORED++)) || true; fi
+    if [[ -f "$M25_P/markers/adopted-by" ]]; then
+        mkdir -p "$M25_SHARE/mesh25"
+        cp "$M25_P/markers/adopted-by" "$M25_SHARE/mesh25/.adopted-by" 2>/dev/null
+    fi
+    for d in "$M25_P/copies"/*/; do
+        [[ -d "$d" ]] || continue
+        m25_name=$(basename "$d"); m25_n=0
+        while IFS= read -r -d '' f; do
+            rel="${f#"$d"}"
+            mkdir -p "$M25_SHARE/$m25_name/$(dirname "$rel")"
+            cp "$f" "$M25_SHARE/$m25_name/$rel" 2>/dev/null && m25_n=$((m25_n+1))
+        done < <(find "$d" -type f -print0 2>/dev/null)
+        log "✓ Restored: Mesh25 data of the copy $m25_name ($m25_n file(s))"; ((RESTORED++)) || true
+    done
+    for d in "$M25_P/appdata"/*/; do
+        [[ -d "$d" ]] || continue
+        m25_name=$(basename "$d"); m25_n=0
+        for f in "$d"*.crt "$d"*.key "$d"*.p12; do
+            [[ -f "$f" ]] || continue
+            mkdir -p "$M25_SHARE/$m25_name"
+            cp "$f" "$M25_SHARE/$m25_name/" 2>/dev/null && chmod 600 "$M25_SHARE/$m25_name/$(basename "$f")" 2>/dev/null && m25_n=$((m25_n+1))
+        done
+        if [[ $m25_n -gt 0 ]]; then log "✓ Restored: Mesh25 ATAK identity of $m25_name ($m25_n file(s))"; ((RESTORED++)) || true; fi
+    done
 else
     log "⏭ Skip: Mesh25 (not found on USB)"
 fi

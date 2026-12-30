@@ -321,7 +321,8 @@ class PoolEngine:
         if card is None: return None, "no audio card resolved for %s" % rigid
         return {"rigid": rigid, "kind": "usb", "dev": dev, "card": card,
                 "model": _jget(rc, "id"), "baud": _jget(rc, "baud"),
-                "ptt": _jget(rc, "ptt", "RIG")}, ""
+                "ptt": _jget(rc, "ptt", "RIG"),
+                "conf": str(_jget(rc, "conf")).strip()}, ""
 
     def _rfcomm_idx(self):
         """Bluetooth serial port number for the next BT radio: the lowest one no
@@ -392,6 +393,134 @@ class PoolEngine:
             return False
         finally:
             s.close()
+
+    # Direwolf KISS/AGW port pairs for the packet modes whose application can be
+    # told which port to use (Mesh25, Paracon, LinBPQ packet, Winlink Packet,
+    # Direwolf TNC). One pair per radio: the first mode takes 8001/8000 as
+    # always, a mode started on another radio takes the next free pair.
+    PACKET_PAIRS = ((8001, 8000), (8201, 8200), (8211, 8210), (8221, 8220),
+                    (8231, 8230), (8241, 8240))
+
+    def _port_listened(self, port):
+        """True when a program is listening on this TCP port. Asked from the
+        system's socket list, NOT by connecting: a connection made to a
+        Bluetooth KISS bridge makes the bridge open the HT's serial port again."""
+        try:
+            r = subprocess.run(["ss", "-H", "-ltn", "sport = :%d" % int(port)],
+                               capture_output=True, text=True, timeout=4)
+            if r.returncode == 0:
+                return bool(r.stdout.strip())
+        except Exception:
+            pass
+        return _port_up(port)          # no answer from ss: ask the port itself
+
+    def _packet_pair(self, rigid, first=None):
+        """(kiss, agw, "") = a Direwolf port pair nothing answers on: the mode's
+        usual pair (`first`) when it is free, else the next free shared pair.
+        (None, None, reason) only when every pair is taken."""
+        # A mode with its own usual pair never falls back on 8001/8000: that
+        # one stays for the modes whose usual pair it is.
+        for k, a in ((first,) + self.PACKET_PAIRS[1:]) if first else self.PACKET_PAIRS:
+            if not self._port_listened(k) and not self._port_listened(a):
+                return k, a, ""
+        return None, None, ("No free packet modem port pair for %s - too many "
+                            "packet modes are running. Stop one first." % rigid)
+
+    def _paracon_set_port(self, agw):
+        """Point Paracon at THIS radio's Direwolf: [Setup] port = <AGW port> in
+        its config (Paracon talks AGW; its own default is 8000)."""
+        path = os.path.expanduser("~/.local/share/liaisonos/bbs-client/paracon.cfg")
+        try:
+            lines = open(path).read().splitlines()
+        except OSError as e:
+            return "cannot read %s: %s" % (path, e)
+        out = []; sec = None; done = False
+        for ln in lines:
+            t = ln.strip()
+            if t.startswith("[") and t.endswith("]"):
+                if sec == "Setup" and not done:
+                    out.append("port = %d" % agw); done = True
+                sec = t[1:-1]
+            elif sec == "Setup" and t.split("=", 1)[0].strip() == "port" and "=" in t:
+                if done: continue
+                ln = "port = %d" % agw; done = True
+            out.append(ln)
+        if not done:
+            if sec != "Setup": out.append("[Setup]")
+            out.append("port = %d" % agw)
+        try:
+            open(path, "w").write("\n".join(out) + "\n")
+        except OSError as e:
+            return "cannot write %s: %s" % (path, e)
+        return ""
+
+    def _bpq_set_kiss_port(self, path, kiss):
+        """LinBPQ node config: set TCPPORT in the PORT block that is the KISS
+        port (PROTOCOL=KISS), leaving the Telnet block's TCPPORT alone.
+        "" when done, else the reason."""
+        try:
+            lines = open(path).read().split("\n")
+        except OSError as e:
+            return "cannot read %s: %s" % (path, e)
+        start = None; done = False
+        for i, ln in enumerate(lines):
+            t = ln.split(";", 1)[0].strip().upper()
+            if t == "PORT":
+                start = i
+            elif t == "ENDPORT" and start is not None:
+                block = [l.split(";", 1)[0].replace(" ", "").upper() for l in lines[start:i]]
+                if "PROTOCOL=KISS" in block and not done:
+                    for j in range(start, i):
+                        m = re.match(r"^(\s*TCPPORT\s*=\s*)\d+(.*)$", lines[j], re.I)
+                        if m:
+                            lines[j] = "%s%d%s" % (m.group(1), kiss, m.group(2)); done = True
+                            break
+                start = None
+        if not done:
+            return "no KISS port (PROTOCOL=KISS with a TCPPORT line) found in %s" % path
+        try:
+            open(path, "w").write("\n".join(lines))
+        except OSError as e:
+            return "cannot write %s: %s" % (path, e)
+        return ""
+
+    def _pat_set_agw(self, agw):
+        """Point Pat's packet engine at THIS radio's Direwolf. Pat reads the AGW
+        address from the TOP-LEVEL "agwpe" block of its config; one nested in
+        "ax25" (as our template has it) is ignored and Pat then uses its own
+        default, localhost:8000 - another radio's modem when two run. Both
+        places are written. "" when done, else the reason."""
+        path = os.path.expanduser("~/.config/pat/config.json")
+        try:
+            c = json.load(open(path))
+        except (OSError, ValueError) as e:
+            return "cannot read %s: %s" % (path, e)
+        blk = {"addr": "localhost:%d" % agw, "radio_port": 0}
+        c["agwpe"] = dict(blk)
+        if isinstance(c.get("ax25"), dict):
+            c["ax25"]["engine"] = "agwpe"
+            c["ax25"]["agwpe"] = dict(blk)
+        try:
+            json.dump(c, open(path, "w"), indent=2)
+        except OSError as e:
+            return "cannot write %s: %s" % (path, e)
+        return ""
+
+    def _file_sub(self, path, pattern, repl):
+        """Replace the one place `pattern` matches in a config file. "" when
+        done, else the reason (file unreadable, or the line is not there)."""
+        try:
+            c = open(path).read()
+        except OSError as e:
+            return "cannot read %s: %s" % (path, e)
+        new, n = re.subn(pattern, repl, c, count=1, flags=re.M)
+        if n != 1:
+            return "the modem port line was not found in %s" % path
+        try:
+            open(path, "w").write(new)
+        except OSError as e:
+            return "cannot write %s: %s" % (path, e)
+        return ""
 
     def _rigctld_port(self, rigid, mode=None):
         """The rig daemon port of THIS radio. Every radio has its OWN, so CAT,
@@ -898,6 +1027,10 @@ class PoolEngine:
         cmd = [RIGCTLD, "-m", str(info["model"]), "-r", info["dev"],
                "-t", str(port), "-P", info["ptt"]]
         if info["baud"]: cmd += ["-s", str(info["baud"])]
+        # The radio profile's own Hamlib options (rigctrl.conf, for example
+        # rts_state=OFF so that opening the port does not key the radio). Radio
+        # Config's Test CAT applies them; a mode must run with the same ones.
+        if info.get("conf"): cmd += ["--set-conf=" + info["conf"]]
         log.info("pool: rigctld %s: %s", info["rigid"], " ".join(cmd))
         return subprocess.Popen(cmd)
 
@@ -986,6 +1119,15 @@ class PoolEngine:
                 "~/.config/liaisonos/user.json"))).get("callsign", "N0CALL")
         except Exception:
             return "N0CALL"
+
+    def _touch(self):
+        # "on"/"off" for an app's --touch option, from the operator profile
+        # (same source and same words as mode_engine's {touch-mode}).
+        try:
+            return "on" if json.load(open(os.path.expanduser(
+                "~/.config/liaisonos/user.json"))).get("touch_mode", False) else "off"
+        except Exception:
+            return "off"
 
     # ---- resolve a mode to an AVAILABLE rig (busy = rigs this engine runs) ----
     def _mode_bands(self, mode):
@@ -1273,9 +1415,106 @@ class PoolEngine:
             return self._start_locked_out(mode, rigid, modem, mission)
         finally:
             with self._lock:
+                failed = rigid not in self._rigs
+                claimed = self._port_claims.get(rigid)
+                others_starting = bool(self._starting - {rigid})
+            if failed:
+                # The start ended with no mode running on this radio. Whatever
+                # was already started FOR it must not stay behind: a leftover
+                # rig daemon or Direwolf keeps the radio's serial port and
+                # sound card, and the next start on this radio fails on them.
+                try:
+                    self._sweep_failed_start(rigid, claimed, others_starting)
+                except Exception as e:
+                    log.warning("pool: clean-up after the failed start on %s: %s", rigid, e)
+            with self._lock:
                 self._starting.discard(rigid)
                 if rigid not in self._rigs:               # the start failed: give the port back
                     self._port_claims.pop(rigid, None)
+
+    # Every Direwolf config file name a start can write for a radio.
+    _DW_TAGS = ("", "digi-", "bbs-", "paracon-", "bbssrv-", "pktdigi-", "winlink-",
+                "tnc-", "beacon-", "aprs-")
+
+    def _sweep_failed_start(self, rigid, claimed_port, others_starting):
+        """Stop the helper programs a FAILED start left running for this radio:
+        its rig daemon, its Direwolf, its Bluetooth KISS bridge. A program is
+        only stopped when it is tied to THIS radio (its serial device, its own
+        Direwolf config file, its rig daemon port) and belongs to no running
+        mode, so another radio is never touched."""
+        with self._lock:
+            owned = set()
+            for st in self._rigs.values():
+                for p in st.get("procs", []):
+                    try: owned.add(int(p.pid))
+                    except Exception: pass
+        me = os.getpid()
+        confs = {os.path.expanduser("~/.config/liaisonos/pool-%s-%sdirewolf.conf" % (rigid, t))
+                 for t in self._DW_TAGS}
+        try:
+            out = subprocess.run(["pgrep", "-a", "rigctld|direwolf|socat"],
+                                 capture_output=True, text=True, timeout=5).stdout
+        except Exception as e:
+            log.warning("pool: cannot list helper programs: %s", e); return
+        def mine(pid):
+            for _ in range(8):                             # up the parent chain
+                try: pid = int(_read("/proc/%d/stat" % pid).rsplit(")", 1)[1].split()[1])
+                except Exception: return False
+                if pid == me: return True
+                if pid <= 1: return False
+            return False
+        victims = []
+        for ln in out.splitlines():
+            a = ln.split()
+            if len(a) < 2 or not a[0].isdigit(): continue
+            pid = int(a[0]); name = os.path.basename(a[1]); args = a[2:]
+            if pid in owned or pid == me: continue
+            # Only what the supervisor itself started (directly, or inside a
+            # terminal window it opened). A rig daemon started by anything else
+            # - Radio Config's Test CAT / Test PTT - is never touched.
+            if not mine(pid): continue
+            def after(flag):
+                return args[args.index(flag) + 1] if flag in args[:-1] else None
+            if name == "rigctld":
+                if after("-r") == "/dev/cat-" + rigid:
+                    victims.append((pid, "rig daemon", None))
+                elif after("-r") is None and claimed_port and after("-t") == str(claimed_port):
+                    victims.append((pid, "rig daemon (no CAT)", None))
+            elif name == "direwolf":
+                if after("-c") in confs:
+                    victims.append((pid, "Direwolf", None))
+            elif name == "socat" and not others_starting:
+                # a KISS bridge belongs to no radio by name: it is this start's
+                # when the supervisor started it and no running mode holds it
+                m = re.search(r"FILE:/dev/rfcomm(\d+)", ln)
+                if m:
+                    victims.append((pid, "Bluetooth KISS bridge", int(m.group(1))))
+        for pid, what, rf in victims:
+            log.warning("pool: failed start on %s left its %s running (process %d) - stopping it",
+                        rigid, what, pid)
+            for sig, limit in ((signal.SIGTERM, 4.0), (signal.SIGKILL, 3.0)):
+                try: os.kill(pid, sig)
+                except OSError: break
+                deadline = time.monotonic() + limit
+                gone = False
+                while time.monotonic() < deadline:
+                    try:
+                        if os.waitpid(pid, os.WNOHANG)[0] == pid: gone = True
+                    except ChildProcessError:
+                        gone = not os.path.exists("/proc/%d" % pid)
+                    except OSError:
+                        gone = True
+                    if not gone:
+                        st = _read("/proc/%d/stat" % pid)
+                        gone = (not st) or st.rsplit(")", 1)[-1].split()[:1] == ["Z"]
+                    if gone: break
+                    time.sleep(0.05)                       # looking again at the real condition
+                if gone: break
+            if rf is not None:
+                subprocess.run(["sudo", "rfcomm", "release", str(rf)], stderr=subprocess.DEVNULL)
+        if victims:
+            log.warning("pool: %d leftover helper program(s) of %s stopped - the radio is free",
+                        len(victims), rigid)
 
     def _start_locked_out(self, mode, rigid, modem=None, mission=None):
         info, err = self.resolve_rig(rigid)
@@ -1496,6 +1735,21 @@ class PoolEngine:
         label = re.sub(r"\s*\([^)]*\)", "", self._rig_model(rigid) or "").strip() or rigid
         return dict(os.environ, MESH25_INSTANCE=rigid, MESH25_INSTANCE_LABEL=label)
 
+    def _rig_freq_khz(self, port):
+        """Frequency the radio is on, in kHz, asked through its own rigctld -
+        or None when it does not answer. Mesh25 keeps its messages, map and
+        settings per NET, and a net is its frequency."""
+        try:
+            r = subprocess.run(["rigctl", "-m", "2", "-r", "localhost:%d" % port, "f"],
+                               capture_output=True, text=True, timeout=6)
+            for line in r.stdout.splitlines():
+                line = line.strip()
+                if line.isdigit() and int(line) > 1000000:
+                    return int(round(int(line) / 1000.0))
+        except Exception:
+            pass
+        return None
+
     def _start_mesh25(self, mode, info):
         rigid = info["rigid"]
         m25env = self._mesh25_env(rigid)      # None = older Mesh25, unnamed as before
@@ -1550,6 +1804,12 @@ class PoolEngine:
                 try: p.kill()
                 except Exception: pass
             return False, "direwolf KISS %d never came up" % kiss
+        if m25env is not None:
+            # This radio has CAT: it tells which net (frequency) it is on.
+            # (A radio without CAT cannot: Mesh25 asks the operator, once.)
+            net = self._rig_freq_khz(port)
+            if net:
+                m25env = dict(m25env, MESH25_NET=str(net), MESH25_NET_SOURCE="radio")
         procs.append(subprocess.Popen(["Mesh25", "--kiss", "kiss://localhost:%d" % kiss], env=m25env))
         self._register(rigid, mode, port, procs, conf, app_idx=-1)
         return True, "Mesh25 running on %s (rigctld %d, audio card%d, KISS %d)" % (
@@ -1877,6 +2137,8 @@ class PoolEngine:
         # pool (no window to close).
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
         kiss, agw = 8021, 8020
+        kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         tpl = "/opt/liaisonos/conf/template.d/packet/direwolf.aprs-digipeater.conf"
         lat, lon = self._position()
@@ -1924,6 +2186,8 @@ class PoolEngine:
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
         kiss, agw = 8041, 8040
         speed = modem if modem in ("1200", "9600", "300") else "1200"
+        kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         conf = os.path.expanduser(
             "~/.config/liaisonos/pool-%s-bbs-direwolf.conf" % rigid)
@@ -1933,7 +2197,7 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), speed, port, agw, kiss))
         procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-        if not self._wait_port(agw, 30):
+        if not self._wait_port(agw, 30) or procs[-1].poll() is not None:
             for p in procs:
                 try: p.kill()
                 except Exception: pass
@@ -2027,8 +2291,9 @@ class PoolEngine:
         # Mesh25 on another rig at the same time; if 8001 is already bound the
         # Direwolf start fails loudly below. Closing the QtTerminal stops it.
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
-        kiss, agw = 8001, 8000
         speed = modem if modem in ("1200", "9600", "300") else "1200"
+        kiss, agw, busy = self._packet_pair(rigid)
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         conf = os.path.expanduser(
             "~/.config/liaisonos/pool-%s-paracon-direwolf.conf" % rigid)
@@ -2038,21 +2303,33 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), speed, port, agw, kiss))
         procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-        if not self._wait_port(kiss, 30):
+        if not self._wait_port(kiss, 30) or procs[-1].poll() is not None:
             for p in procs:
                 try: p.kill()
                 except Exception: pass
-            return False, ("Direwolf KISS %d never came up (is Mesh25 using "
-                           "8001 on another rig?)" % kiss)
+            return False, ("Direwolf never opened KISS port %d on %s (sound card "
+                           "%s busy or missing?)" % (kiss, rigid, info["card"]))
         # host=localhost + callsign into paracon.cfg (the proven 2.5.2 action).
         if self._me:
             try: self._me._run_action({"action": "paracon-config"})
             except Exception as e: log.warning("pool: paracon-config: %s", e)
-        procs.append(subprocess.Popen(self._in_terminal(
-            "Paracon BBS %s — close to stop" % rigid, ["paracon"])))
+        # Paracon talks AGW: point it at THIS radio's Direwolf, and start it
+        # in the folder that holds its config (as the 2.5.2 mode did), so it
+        # reads the file written just above.
+        err = self._paracon_set_port(agw)
+        if err:
+            for p in procs:
+                try: p.kill()
+                except Exception: pass
+            return False, "Paracon was not started on %s: %s" % (rigid, err)
+        procs.append(subprocess.Popen(
+            ["/usr/local/bin/QtTerminal", "--title",
+             "Paracon BBS %s — close to stop" % rigid, "--working-directory",
+             os.path.expanduser("~/.local/share/liaisonos/bbs-client"),
+             "-e", "paracon"]))
         self._register(rigid, mode, port, procs, None, app_idx=-1)
-        return True, ("Paracon (%sbd packet) on %s (rigctld %d, KISS %d) in "
-                      "QtTerminal" % (speed, rigid, port, kiss))
+        return True, ("Paracon (%sbd packet) on %s (rigctld %d, AGW %d) in "
+                      "QtTerminal" % (speed, rigid, port, agw))
 
     def _start_linbpq(self, mode, info, modem=None):
         # LinBPQ BBS *server* (node). Packet (300/1200/9600) over per-rig
@@ -2070,8 +2347,9 @@ class PoolEngine:
             # Packet node: per-rig Direwolf KISS 8001 at the chosen speed, then
             # render bpq32.simple.cfg (its KISS port is 8001) and run LinBPQ.
             port = self._rigctld_port(rigid, mode)
-            kiss, agw = 8001, 8000
             speed = modem if modem in ("1200", "9600", "300") else "1200"
+            kiss, agw, busy = self._packet_pair(rigid)
+            if busy: return False, busy
             procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
             conf = os.path.expanduser(
                 "~/.config/liaisonos/pool-%s-bbssrv-direwolf.conf" % rigid)
@@ -2081,16 +2359,23 @@ class PoolEngine:
                         "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                         % (info["card"], self._callsign(), speed, port, agw, kiss))
             procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-            if not self._wait_port(kiss, 30):
+            if not self._wait_port(kiss, 30) or procs[-1].poll() is not None:
                 for p in procs:
                     try: p.kill()
                     except Exception: pass
-                return False, ("Direwolf KISS %d never came up (is Mesh25 "
-                               "using 8001 on another rig?)" % kiss)
+                return False, ("Direwolf never opened KISS port %d on %s (sound "
+                               "card %s busy or missing?)" % (kiss, rigid, info["card"]))
             if self._me:
                 try: self._me._run_action({"action": "bbs-config",
                                            "template": "bpq32.simple.cfg"})
                 except Exception as e: log.warning("pool: bbs-config: %s", e)
+            # The node's KISS port line -> THIS radio's Direwolf.
+            err = self._bpq_set_kiss_port(os.path.join(bbs_dir, "bpq32.cfg"), kiss)
+            if err:
+                for p in procs:
+                    try: p.kill()
+                    except Exception: pass
+                return False, "LinBPQ was not started on %s: %s" % (rigid, err)
             procs.append(subprocess.Popen(linbpq_cmd))
             self._register(rigid, mode, port, procs, None, app_idx=-1)
             return True, ("LinBPQ (%sbd packet) on %s (rigctld %d, KISS %d) in "
@@ -2289,6 +2574,8 @@ class PoolEngine:
         # QtTerminal (live log); close the window to stop and free the rig.
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
         kiss, agw = 8061, 8060
+        kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         tpl = ("/opt/liaisonos/conf/template.d/packet/"
                "direwolf.packet-digipeater.conf")
@@ -2325,10 +2612,8 @@ class PoolEngine:
         # instead of /dev/et-cat, /dev/et-audio and the shared rigctld 4532.
         # Closing QtPatWinlink stops the mode and frees the rig.
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
-        kiss, agw = 8001, 8000
-        if _port_up(kiss) or _port_up(agw):
-            return False, ("Direwolf ports %d/%d are already in use by another "
-                           "packet mode — stop it first." % (agw, kiss))
+        kiss, agw, busy = self._packet_pair(rigid)
+        if busy: return False, busy
         if _port_up(8080):
             return False, ("Pat is already running (port 8080) for another "
                            "Winlink mode — stop it first.")
@@ -2341,13 +2626,20 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), port, agw, kiss))
         procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-        if not self._wait_port(agw, 30):
+        if not self._wait_port(agw, 30) or procs[-1].poll() is not None:
             for p in procs:
                 try: p.kill()
                 except Exception: pass
             return False, ("Direwolf never opened AGW port %d on %s (sound card "
                            "%s busy or missing?)" % (agw, rigid, info["card"]))
         self._pat_config("config.ax25-agw.json")
+        # Pat's AGW address -> THIS radio's Direwolf.
+        err = self._pat_set_agw(agw)
+        if err:
+            for p in procs:
+                try: p.kill()
+                except Exception: pass
+            return False, "Winlink Packet was not started on %s: %s" % (rigid, err)
         self._point_cat(port, rigid)   # Pat hamlib rig -> this rig's rigctld
         procs.append(subprocess.Popen(["pat", "http"]))
         if not self._wait_port(8080, 30):
@@ -2528,7 +2820,8 @@ class PoolEngine:
         # frees the rig. If 8001 is already bound, Direwolf's error shows right
         # in that terminal.
         rigid = info["rigid"]; port = self._rigctld_port(rigid, mode)
-        kiss, agw = 8001, 8000
+        kiss, agw, busy = self._packet_pair(rigid)
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         conf = os.path.expanduser(
             "~/.config/liaisonos/pool-%s-tnc-direwolf.conf" % rigid)
@@ -2538,7 +2831,7 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), port, agw, kiss))
         procs.append(subprocess.Popen(self._in_terminal(
-            "Direwolf KISS TNC %s — close to stop" % rigid,
+            "Direwolf TNC %s — KISS %d / AGW %d — close to stop" % (rigid, kiss, agw),
             ["direwolf", "-c", conf, "-t", "0", "-p"])))
         self._register(rigid, mode, port, procs, None, app_idx=-1)
         return True, ("Direwolf KISS TNC on %s (rigctld %d, KISS %d / AGW %d) "
@@ -2648,15 +2941,20 @@ class PoolEngine:
         kiss, agw = 8031, 8030
         if info.get("kind") == "bt":
             # BT HT: bridge serial KISS to TCP :8031; QtAprsBeacon --kiss points there.
+            kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+            if busy: return False, busy
             procs, rfdev, err = self._bt_kiss_bridge(info, kiss)
             if err:
                 return False, err
             procs.append(subprocess.Popen(
-                ["/usr/local/bin/QtAprsBeacon", "--kiss", "kiss://localhost:%d" % kiss]))
+                ["/usr/local/bin/QtAprsBeacon", "--kiss", "kiss://localhost:%d" % kiss,
+                 "--touch", self._touch()]))
             self._register(rigid, mode, 0, procs, None, app_idx=-1,
                            rfcomm=info.get("rfcomm_idx", 0))
             return True, "APRS Beacon on %s (Bluetooth KISS %s -> :%d)" % (rigid, rfdev, kiss)
         port = self._rigctld_port(rigid, mode)
+        kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         conf = os.path.expanduser(
             "~/.config/liaisonos/pool-%s-beacon-direwolf.conf" % rigid)
@@ -2666,13 +2964,14 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), port, agw, kiss))
         procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-        if not self._wait_port(kiss, 30):
+        if not self._wait_port(kiss, 30) or procs[-1].poll() is not None:
             for p in procs:
                 try: p.kill()
                 except Exception: pass
             return False, "direwolf KISS %d never came up" % kiss
         procs.append(subprocess.Popen(
-            ["/usr/local/bin/QtAprsBeacon", "--kiss", "kiss://localhost:%d" % kiss]))
+            ["/usr/local/bin/QtAprsBeacon", "--kiss", "kiss://localhost:%d" % kiss,
+                 "--touch", self._touch()]))
         self._register(rigid, mode, port, procs, None, app_idx=-1)
         return True, ("APRS Beacon on %s (rigctld %d, KISS %d, audio card%d)"
                       % (rigid, port, kiss, info["card"]))
@@ -2724,6 +3023,8 @@ class PoolEngine:
         if info.get("kind") == "bt":
             # BT HT: bridge its serial KISS to TCP :8011; YAAC's KISS-over-TCP
             # port points there (no Direwolf, no rigctld).
+            kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+            if busy: return False, busy
             procs, rfdev, err = self._bt_kiss_bridge(info, kiss)
             if err:
                 return False, err
@@ -2732,8 +3033,11 @@ class PoolEngine:
                 except Exception as e: log.warning("pool: yaac-config: %s", e)
             prefs = os.path.expanduser("~/.java/.userPrefs/org/ka2ddo/yaac/Ports/prefs.xml")
             try:
-                c = open(prefs).read().replace("KISS-over-TCP,localhost,8001,",
-                                               "KISS-over-TCP,localhost,%d," % kiss)
+                c = re.sub(r"KISS-over-TCP,localhost,\d+,",
+                           "KISS-over-TCP,localhost,%d," % kiss, open(prefs).read())
+                # This YAAC reaches the HT through the bridge only: no direct
+                # serial port (it would open /dev/rfcomm0 a second time).
+                c = "\n".join(l for l in c.splitlines() if "Serial_TNC" not in l)
                 open(prefs, "w").write(c)
             except OSError as e: log.warning("pool: YAAC prefs KISS patch: %s", e)
             try:
@@ -2748,6 +3052,8 @@ class PoolEngine:
                            rfcomm=info.get("rfcomm_idx", 0))
             return True, "APRS/YAAC on %s (Bluetooth KISS %s -> :%d)" % (rigid, rfdev, kiss)
         port = self._rigctld_port(rigid, mode)
+        kiss, agw, busy = self._packet_pair(rigid, (kiss, agw))
+        if busy: return False, busy
         procs = [self._spawn_rigctld(info, port)]; time.sleep(2)
         conf = os.path.expanduser("~/.config/liaisonos/pool-%s-aprs-direwolf.conf" % rigid)
         with open(conf, "w") as f:
@@ -2756,7 +3062,7 @@ class PoolEngine:
                     "PTT RIG 2 localhost:%d\nAGWPORT %d\nKISSPORT %d\n"
                     % (info["card"], self._callsign(), port, agw, kiss))
         procs.append(subprocess.Popen(["direwolf", "-c", conf, "-t", "0", "-p"]))
-        if not self._wait_port(kiss, 30):
+        if not self._wait_port(kiss, 30) or procs[-1].poll() is not None:
             for p in procs:
                 try: p.kill()
                 except Exception: pass
@@ -2769,9 +3075,13 @@ class PoolEngine:
         prefs = os.path.expanduser(
             "~/.java/.userPrefs/org/ka2ddo/yaac/Ports/prefs.xml")
         try:
-            c = open(prefs).read()
-            c = c.replace("KISS-over-TCP,localhost,8001,",
-                          "KISS-over-TCP,localhost,%d," % kiss)
+            c = re.sub(r"KISS-over-TCP,localhost,\d+,",
+                       "KISS-over-TCP,localhost,%d," % kiss, open(prefs).read())
+            # This YAAC belongs to a sound-card radio: its only TNC is this
+            # radio's Direwolf. The template's serial TNC (/dev/rfcomm0) stays
+            # in when that device exists - which it does while a Bluetooth HT
+            # runs another mode - and YAAC then opens the HT's port.
+            c = "\n".join(l for l in c.splitlines() if "Serial_TNC" not in l)
             open(prefs, "w").write(c)
         except OSError as e:
             log.warning("pool: YAAC prefs KISS patch: %s", e)
@@ -2974,6 +3284,9 @@ class PoolEngine:
         if self._vara_running(8400 if mode.endswith("fm") else 8300):
             return False, ("VARA is already in use on that port — one per port. "
                            "Close the other VARA app first.")
+        if _port_up(8080):
+            return False, ("Pat is already running (port 8080) for another "
+                           "Winlink mode — stop it first.")
         modem = "fm" if mode.endswith("fm") else "hf"
         procs = []
         port = 0
@@ -3030,7 +3343,14 @@ class PoolEngine:
                 subprocess.run(["wineserver", "-k"], stderr=subprocess.DEVNULL)
             return False, "VARA %s never opened TCP %d" % (modem.upper(), vport)
         procs.append(subprocess.Popen(["pat", "http"]))
-        self._wait_port(8080, 30)
+        if not self._wait_port(8080, 30) or procs[-1].poll() is not None:
+            for p in procs:
+                try: p.kill()
+                except Exception: pass
+            if not any(st["mode"] in self.VARA_MODES or st.get("vara")
+                       for st in self._rigs.values()):
+                subprocess.run(["wineserver", "-k"], stderr=subprocess.DEVNULL)
+            return False, "Pat never opened its web port 8080"
         if mission:
             # Scheduled mission: launch Pat's headless auto-mission (connects
             # the RMS, transfers, reports on UDP 7456, exits) instead of the

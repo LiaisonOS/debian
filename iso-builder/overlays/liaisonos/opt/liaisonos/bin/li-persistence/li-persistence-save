@@ -765,6 +765,46 @@ if [[ -d "${HOME}/.local/share/liaisonos/mesh25" ]]; then
     save_dir "${HOME}/.local/share/liaisonos/mesh25" "${PERSISTENCE_PATH}/configs/mesh25/parked" "Mesh25 parked mail"
 fi
 
+# --- Mesh25, what the 3.0 build writes and the lines above do not cover ---
+# (mail by callsign, one settings file and one data folder per radio copy,
+# the "already asked" markers, the ATAK identity). Without these a Live USB
+# station lost its mail and each radio's history at every reboot.
+M25_P="${PERSISTENCE_PATH}/configs/mesh25"
+M25_SHARE="${HOME}/.local/share/liaisonos"
+m25_n=0
+mkdir -p "$M25_P/mailboxes"
+for f in "$M25_SHARE/qtchattervox"/mail-*.json "$M25_SHARE/qtchattervox/mail.json.assigned-to"; do
+    [[ -f "$f" ]] && cp "$f" "$M25_P/mailboxes/" 2>/dev/null && m25_n=$((m25_n+1))
+done
+[[ $m25_n -gt 0 ]] && log "✓ Saved: Mesh25 mailboxes by callsign ($m25_n file(s))"
+m25_n=0
+mkdir -p "$M25_P/conf"
+for f in "${HOME}/.config/liaisonos"/Mesh25.conf "${HOME}/.config/liaisonos"/Mesh25-*.conf "${HOME}/.config/liaisonos"/mesh25-nets.json; do
+    [[ -f "$f" ]] && cp "$f" "$M25_P/conf/" 2>/dev/null && m25_n=$((m25_n+1))
+done
+[[ $m25_n -gt 0 ]] && log "✓ Saved: Mesh25 settings, one per radio ($m25_n file(s))"
+[[ -f "$M25_SHARE/mesh25/.adopted-by" ]] && mkdir -p "$M25_P/markers" && cp "$M25_SHARE/mesh25/.adopted-by" "$M25_P/markers/adopted-by" 2>/dev/null
+for d in "$M25_SHARE"/mesh25-*/; do
+    [[ -d "$d" ]] || continue
+    m25_name=$(basename "$d"); m25_n=0
+    while IFS= read -r -d '' f; do
+        rel="${f#"$d"}"
+        mkdir -p "$M25_P/copies/$m25_name/$(dirname "$rel")"
+        cp "$f" "$M25_P/copies/$m25_name/$rel" 2>/dev/null && m25_n=$((m25_n+1))
+    done < <(find "$d" -type f ! -name '*.log' ! -name '*.lock' -print0 2>/dev/null)
+    log "✓ Saved: Mesh25 data of the copy $m25_name ($m25_n file(s))"
+done
+for d in "$M25_SHARE"/Mesh25 "$M25_SHARE"/Mesh25-*; do
+    [[ -d "$d" ]] || continue
+    m25_name=$(basename "$d"); m25_n=0
+    for f in "$d"/*.crt "$d"/*.key "$d"/*.p12; do
+        [[ -f "$f" ]] || continue
+        mkdir -p "$M25_P/appdata/$m25_name"
+        cp "$f" "$M25_P/appdata/$m25_name/" 2>/dev/null && m25_n=$((m25_n+1))
+    done
+    [[ $m25_n -gt 0 ]] && log "✓ Saved: Mesh25 ATAK identity of $m25_name ($m25_n file(s))"
+done
+
 # --- POTACAT (POTA spot aggregator / logger — Electron userData) ---
 # The app sets its Electron name to "POTACAT" at runtime, so its userData is
 # ~/.config/POTACAT (uppercase) - the lowercase guard never matched and the

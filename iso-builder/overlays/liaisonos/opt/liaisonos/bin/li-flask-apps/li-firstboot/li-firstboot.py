@@ -1083,6 +1083,9 @@ def get_disk_space(path):
         print(f"[DISK_SPACE] Error getting space for {path}: {e}")
         return None
 
+_tiledir_measured = {}     # key's tiledir path -> (bytes, files), measured once
+
+
 def get_data_files_info(usb_path):
     """
     Get info about large data files on USB that can be copied to HDD.
@@ -1142,13 +1145,21 @@ def get_data_files_info(usb_path):
     # YAAC map data (the key's tiledir: a very large number of small files)
     tiledir = usb / "tiledir"
     if tiledir.is_dir():
-        for root, _dirs, names in os.walk(tiledir):
-            for name in names:
-                try:
-                    info['yaac_tiledir']['total_bytes'] += os.lstat(os.path.join(root, name)).st_size
-                    info['yaac_tiledir']['file_count'] += 1
-                except OSError:
-                    pass
+        # Measuring this folder means visiting every one of its files. It is
+        # done once per key and kept: the next page asks for the same numbers.
+        key = str(tiledir)
+        kept = _tiledir_measured.get(key)
+        if kept is None:
+            nbytes = count = 0
+            for root, _dirs, names in os.walk(tiledir):
+                for name in names:
+                    try:
+                        nbytes += os.lstat(os.path.join(root, name)).st_size
+                        count += 1
+                    except OSError:
+                        pass
+            kept = _tiledir_measured[key] = (nbytes, count)
+        info['yaac_tiledir']['total_bytes'], info['yaac_tiledir']['file_count'] = kept
         info['yaac_tiledir']['total_mb'] = round(info['yaac_tiledir']['total_bytes'] / (1024**2), 1)
 
     # Calculate total
@@ -1955,8 +1966,10 @@ def data_transfer():
     # Get HDD space (home directory)
     hdd_space = get_disk_space(str(Path.home()))
     
-    # Check if there's enough space for all data
-    space_ok = hdd_space and hdd_space['free'] > data_info['total_bytes']
+    # Enough space for what is ticked by default? The YAAC map data is its own
+    # unticked choice, so it does not count here (it has its own check).
+    default_bytes = data_info['total_bytes'] - data_info['yaac_tiledir']['total_bytes']
+    space_ok = hdd_space and hdd_space['free'] > default_bytes
     
     return render_template('data_transfer.html',
                           usb_path=usb_path,
@@ -1982,27 +1995,54 @@ _copy_progress = {
 }
 
 
+class _CopyStopped(Exception):
+    """The operator pressed "Stop the copy" while a file was being written."""
+
+
 def _copy_with_progress(src_path, dst_path, progress):
-    """Copy a file with byte-level progress updates."""
+    """Copy a file with byte-level progress updates.
+
+    The file is written under a temporary name and takes its real name only
+    when it is complete, so a copy cut short (disk full, key pulled, power
+    loss, Stop) never leaves a file that looks copied. The Stop button is
+    obeyed between two blocks, not only between two files."""
     import shutil
     file_size = src_path.stat().st_size
     progress['current_file'] = src_path.name
     progress['file_size'] = file_size
     progress['current_bytes'] = 0
 
+    part_path = dst_path.with_name(dst_path.name + '.part')
     buf_size = 1024 * 1024  # 1MB chunks
-    with open(src_path, 'rb') as fsrc, open(dst_path, 'wb') as fdst:
-        while True:
-            buf = fsrc.read(buf_size)
-            if not buf:
-                break
-            fdst.write(buf)
-            progress['current_bytes'] += len(buf)
-            progress['bytes_done'] += len(buf)
+    try:
+        with open(src_path, 'rb') as fsrc, open(part_path, 'wb') as fdst:
+            while True:
+                if _copy_cancel.is_set():
+                    raise _CopyStopped()
+                buf = fsrc.read(buf_size)
+                if not buf:
+                    break
+                fdst.write(buf)
+                progress['current_bytes'] += len(buf)
+                progress['bytes_done'] += len(buf)
+        # Preserve timestamps
+        shutil.copystat(src_path, part_path)
+        os.replace(part_path, dst_path)
+    except BaseException:
+        try:
+            os.unlink(part_path)
+        except OSError:
+            pass
+        raise
 
-    # Preserve timestamps
-    import shutil
-    shutil.copystat(src_path, dst_path)
+
+def _needs_copy(src_file, dst_file):
+    """True when the destination is missing or is not the whole file (a copy
+    cut short by an earlier version left files that are too small)."""
+    try:
+        return dst_file.stat().st_size != src_file.stat().st_size
+    except OSError:
+        return True
 
 
 def _collect_files(usb, categories):
@@ -2018,7 +2058,7 @@ def _collect_files(usb, categories):
                 TILESET_DIR.mkdir(parents=True, exist_ok=True)
                 for f in src.glob("*.mbtiles"):
                     dst_file = TILESET_DIR / f.name
-                    if not dst_file.exists():
+                    if _needs_copy(f, dst_file):
                         files.append((f, dst_file, cat))
 
         elif cat == 'yaac_tiledir':
@@ -2034,7 +2074,7 @@ def _collect_files(usb, categories):
                         if not os.path.isfile(f):          # a broken link, or gone meanwhile
                             continue
                         dst_file = YAAC_TILEDIR / f.relative_to(usb_tiledir)
-                        if linked or not dst_file.exists():
+                        if linked or _needs_copy(f, dst_file):
                             files.append((f, dst_file, 'tiledir'))
 
         elif cat == 'maps':
@@ -2043,7 +2083,7 @@ def _collect_files(usb, categories):
                 PBF_MAP_DIR.mkdir(parents=True, exist_ok=True)
                 for f in src.glob("*.pbf"):
                     dst_file = PBF_MAP_DIR / f.name
-                    if not dst_file.exists():
+                    if _needs_copy(f, dst_file):
                         files.append((f, dst_file, cat))
 
             navit_src = usb / "navit-maps"
@@ -2051,7 +2091,7 @@ def _collect_files(usb, categories):
                 NAVIT_MAP_DIR.mkdir(parents=True, exist_ok=True)
                 for f in navit_src.glob("*.bin"):
                     dst_file = NAVIT_MAP_DIR / f.name
-                    if not dst_file.exists():
+                    if _needs_copy(f, dst_file):
                         files.append((f, dst_file, cat))
 
         elif cat == 'wikipedia':
@@ -2060,7 +2100,7 @@ def _collect_files(usb, categories):
                 ZIM_DIR.mkdir(parents=True, exist_ok=True)
                 for f in src.glob("*.zim"):
                     dst_file = ZIM_DIR / f.name
-                    if not dst_file.exists():
+                    if _needs_copy(f, dst_file):
                         files.append((f, dst_file, cat))
 
         elif cat == 'yaac_mapcache':
@@ -2105,8 +2145,20 @@ def _copy_worker(usb_path, categories):
             _copy_progress['active'] = False
             return
 
+        # Does what was ticked fit? Asked before the first byte is written.
+        _space = get_disk_space(str(Path.home()))
+        if _space and total_bytes > _space['free']:
+            _copy_progress['results'].append(
+                "✗ Not enough space: the selection needs %.1f GB and %.1f GB is free. "
+                "Nothing was copied - untick something and start again."
+                % (total_bytes / (1024**3), _space['free'] / (1024**3)))
+            _copy_progress['done'] = True
+            _copy_progress['active'] = False
+            return
+
         tile_total = sum(1 for f in file_list if f[2] == 'tiledir')
         tile_done = 0
+        tile_errors = 0
         made_dirs = set()
         for src_file, dst_file, cat in file_list:
             if _copy_cancel.is_set():
@@ -2128,24 +2180,50 @@ def _copy_worker(usb_path, categories):
                     tile_done += 1
                     _copy_progress['left']['yaac_tiledir'] -= 1
                     continue
-                # Handle yaac_mapcache: remove existing symlink/file first
-                if cat == 'yaac_mapcache':
-                    if dst_file.is_symlink() or dst_file.exists():
-                        dst_file.unlink()
-
+                # yaac_mapcache: an existing file or link is replaced by the
+                # complete new file (never removed before the copy succeeded)
                 _copy_with_progress(src_file, dst_file, _copy_progress)
                 fix_ownership(dst_file, recursive=False)
                 _copy_progress['files_done'] += 1
                 _copy_progress['left'][cat] -= 1
                 _copy_progress['results'].append(f"✓ Copied: {src_file.name}")
 
+            except _CopyStopped:
+                left = _copy_progress['files_total'] - _copy_progress['files_done']
+                _copy_progress['results'].append(
+                    f"⏹ Stopped by you: {_copy_progress['files_done']} of {_copy_progress['files_total']} files copied, "
+                    f"{left} left on the USB key. What was copied is kept.")
+                _copy_progress['cancelled'] = True
+                break
             except Exception as e:
+                import errno as _errno
+                left = _copy_progress['files_total'] - _copy_progress['files_done']
+                if isinstance(e, OSError) and e.errno == _errno.ENOSPC:
+                    # A full disk fails every file that follows: stop here.
+                    _copy_progress['results'].append(
+                        f"✗ Disk full while copying {src_file.name}: copy stopped. "
+                        f"{_copy_progress['files_done']} of {_copy_progress['files_total']} files copied, {left} not copied.")
+                    break
+                if not usb.exists() or not os.path.exists(src_file.parent):
+                    _copy_progress['results'].append(
+                        f"✗ The USB key is no longer there ({src_file.name}): copy stopped. "
+                        f"{_copy_progress['files_done']} of {_copy_progress['files_total']} files copied, {left} not copied.")
+                    break
                 _copy_progress['files_done'] += 1
-                _copy_progress['results'].append(f"✗ Error: {src_file.name}: {e}")
+                if cat == 'tiledir':
+                    # one line per failed tile would be thousands of lines:
+                    # the first three are shown, all are counted
+                    tile_errors += 1
+                    if tile_errors <= 3:
+                        _copy_progress['results'].append(f"✗ Error: {src_file.name}: {e}")
+                else:
+                    _copy_progress['results'].append(f"✗ Error: {src_file.name}: {e}")
 
         if tile_total:
             mark = '✓' if tile_done == tile_total else '⏹'
             _copy_progress['results'].append(f"{mark} YAAC map data: {tile_done} of {tile_total} files copied")
+            if tile_errors:
+                _copy_progress['results'].append(f"✗ YAAC map data: {tile_errors} file(s) could not be copied")
         # Fix tiledir ownership if it was copied (once for the whole folder)
         if tile_done and YAAC_TILEDIR.exists() and not YAAC_TILEDIR.is_symlink():
             _copy_progress['current_file'] = 'YAAC map data: setting file ownership…'

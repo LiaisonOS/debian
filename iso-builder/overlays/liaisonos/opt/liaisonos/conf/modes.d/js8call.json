@@ -56,6 +56,5 @@
         }
     ],
     "post_start": [],
-    "kill_all_first": true,
-    "requires_bands": ["HF"]
+    "kill_all_first": true
 }
