@@ -10,10 +10,10 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://liaisonos.com/download.html">
   <meta property="og:title" content="Download LiaisonOS — Ham Radio Linux ISO">
-  <meta property="og:description" content="Download LiaisonOS v3.0 — Debian 13 live and installable ISO for ham radio emergency digital communications. Boot from USB, connect your radio, and you are on the air.">
+  <meta property="og:description" content="Download LiaisonOS v3.0.1 — Debian 13 live and installable ISO for ham radio emergency digital communications. Boot from USB, connect your radio, and you are on the air.">
   <meta property="og:image" content="https://liaisonos.com/imgs/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Download LiaisonOS v3.0">
+  <meta name="twitter:title" content="Download LiaisonOS v3.0.1">
   <meta name="twitter:description" content="Debian 13 live ISO for ham radio EMCOMM. QtDashboard, Touch Mode, JS8Call, Pat-Winlink, VARA, VarAC, fldigi — ready to go.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
@@ -218,6 +218,9 @@
       <div class="notice" style="border-left-color:#FFA500; border-color:rgba(255,165,0,0.35); background:rgba(255,165,0,0.06);">
         <strong style="color:#FFA500;">Upgrading a permanent install to 3.0 —</strong> there is no in-place update from an earlier version. 3.0 changes too much underneath. Do it in three steps: <strong>1. Back up everything</strong> with <em>Save</em> (persistence) to your USB key, and check the save completed. <strong>2. Reinstall from scratch</strong> with the 3.0 ISO. <strong>3. Restore your backup</strong> from the key at first boot &mdash; your settings, mail, logs and radio profiles come back. A key saved by an earlier version is read as it is. <strong>One-way step:</strong> the first save made by 3.0 renames the folder on your key from <code>et-config</code> to <code>li-config</code>, and from then on that key <strong>no longer works with a 2.x version</strong>. If you may need to go back to 2.x, keep a copy of the <code>et-config</code> folder somewhere else before your first 3.0 save. <a href="blog/liaisonos-persistence.html" style="color:#36b5c6; font-weight:600;">How persistence works &rarr;</a>
       </div>
+      <div class="notice" style="border-left-color:#5fd9ea;">
+        <strong>3.0.1 &mdash; the fix release of the new 3.0.</strong> Nothing new to learn: 3.0.1 is 3.0 with the corrections that came out of a full review and the field tests &mdash; in the Dashboard, Radio Config, Winlink, Mesh25, APRS Beacon, GPS Sync, the propagation tool and the first-boot setup. <strong>Data2G is at its release version (1.0.0), no longer a beta.</strong>
+      </div>
       <div class="whats-new">
         <p class="whats-new-title">What's new in v3.0</p>
         <ul>
@@ -239,18 +242,18 @@
 
     </div>
 
-    <a class="dl-primary" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.iso">
+    <a class="dl-primary" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.1.iso">
       <div class="dl-primary-icon">⬇</div>
       <div class="dl-primary-meta">
         <p class="dl-primary-label"><span class="il il-en">Latest release</span><span class="il il-fr">Dernière version</span></p>
-        <p class="dl-primary-filename">liaisonos-debian13-v3.0.iso</p>
+        <p class="dl-primary-filename">liaisonos-debian13-v3.0.1.iso</p>
         <p class="dl-primary-info">~5.0 GB &nbsp;&middot;&nbsp; <span class="il il-en">Released</span> <span id="rel-date"></span></p>
       </div>
       <span class="dl-primary-arrow">→</span>
     </a>
 
     <div class="stats">
-      <div class="stat-card"><p class="stat-label">Version</p><p class="stat-val">3.0</p></div>
+      <div class="stat-card"><p class="stat-label">Version</p><p class="stat-val">3.0.1</p></div>
       <div class="stat-card"><p class="stat-label">Base</p><p class="stat-val">Debian 13</p></div>
       <div class="stat-card"><p class="stat-label">Architecture</p><p class="stat-val">x86_64</p></div>
       <div class="stat-card"><p class="stat-label">License</p><p class="stat-val">Ms-PL</p></div>
@@ -261,8 +264,8 @@
     </div>
 
     <div class="checksum-row">
-      <span class="checksum-label">SHA256 - v3.0</span>
-      <span class="checksum-val" id="hashval">179b3ad1ff16970e02129f0f7588ea8318eb38d1ba4270b136c148377f03f78b</span>
+      <span class="checksum-label">SHA256 - v3.0.1</span>
+      <span class="checksum-val" id="hashval">ef8b55b938f6c917b1650bb9c9e0089c349f71e4493e83ddfd7919c01a21c1cc</span>
       <button class="copy-btn" onclick="copyHash('hashval')"><span class="il il-en">Copy</span><span class="il il-fr">Copier</span></button>
     </div>
 
@@ -278,10 +281,10 @@
       </thead>
       <tbody>
         <tr>
-          <td><span class="fname">liaisonos-debian13-v3.0.iso</span><span class="badge-latest">latest</span></td>
+          <td><span class="fname">liaisonos-debian13-v3.0.1.iso</span><span class="badge-latest">latest</span></td>
           <td>~5.0 GB</td>
           <td id="tbl-date"></td>
-          <td><a class="dl-btn" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.iso">⬇ Download</a></td>
+          <td><a class="dl-btn" href="https://releases.liaisonos.com/ISO/liaisonos-debian13-v3.0.1.iso">⬇ Download</a></td>
         </tr>
         <tr>
           <td><span class="fname">Mesh25Remote.apk</span><span class="badge-latest">v1.0</span></td>
@@ -290,9 +293,9 @@
           <td><a class="dl-btn" href="https://releases.liaisonos.com/APK/Mesh25Remote.apk">⬇ Download</a></td>
         </tr>
         <tr>
-          <td><span class="fname">Mesh25.apk</span><span class="badge-latest">v1.1</span></td>
-          <td>17.45 MB</td>
-          <td>2026-12-08</td>
+          <td><span class="fname">Mesh25.apk</span><span class="badge-latest">v1.2</span></td>
+          <td>21.87 MB</td>
+          <td>2026-12-30</td>
           <td><a class="dl-btn" href="https://releases.liaisonos.com/APK/Mesh25.apk">⬇ Download</a></td>
         </tr>
         <tr>
